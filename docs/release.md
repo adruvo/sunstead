@@ -1,0 +1,144 @@
+# Release
+
+How Sunstead is sold and what in that process needs the owner's accounts. Nothing has been run
+against an own Steamworks app yet; the adapter is checked with Valve's test app 480.
+
+## Model
+
+Premium game on Steam (Windows, Linux, Steam Deck), target price 11.99 USD. A free demo as a
+separate Steam app: the first week. No in-game purchases. DLC is possible, none is planned.
+
+## Builds
+
+```
+tools\export.cmd          build\windows, build\linux          full game
+tools\export.cmd demo     build\windows-demo, build\linux-demo  feature tag "demo"
+```
+
+The demo is the same project exported with `custom_features="demo"`. `is_demo()` is then
+true, `is_full_game()` false and no DLC is owned. Limit content in game code by asking
+`is_full_game()`; do not ship content the demo must not reveal (exclude it with the
+preset's exclude filter).
+
+Export templates for 4.7.2 must be installed (Editor > Manage Export Templates, or the
+official `.tpz` from the Godot GitHub release). CI installs them itself.
+
+## Steam
+
+### Needs the owner
+
+- Steamworks partner account, the app fee per game, tax and bank data.
+- Creating the app, the demo app and DLC apps (each gets an app id) and their depots.
+- Store pages, capsule art, age rating survey, review by Valve (allow days to weeks).
+- A build machine login for SteamCMD (Steam Guard code on first login).
+
+### GodotSteam
+
+The GodotSteam 4.24 GDExtension is set up in `addons/godotsteam/`. Its binaries are not in
+git (they contain Valve's Steamworks redistributables); `tools\fetch_godotsteam.cmd`
+downloads the pinned release, and `tools\export.cmd` and CI call it. See
+`docs/steam-integration.md` for the license reasoning, the verified calls and the update
+steps.
+
+To make a Steam build:
+
+1. `tools\fetch_godotsteam.cmd` (once per clone).
+2. Set `GameConfig.STEAM_APP_ID`. No `steam_appid.txt` is needed: the adapter passes the id
+   to `steamInitEx`, and keeps the id Steam itself set when Steam starts the game.
+3. Start the game with Steam running. The log line must say `Platform: steam`.
+4. `tools\steam_check.cmd` must end with 0 failed (adjust the names at the top of
+   `tools\steam_check.gd` to the game's stats, achievement first).
+5. `tools\export.cmd` puts the GodotSteam library and `steam_api64.dll` /
+   `libsteam_api.so` next to the executable. They must be in the depot.
+
+If the extension is missing, Steam is not running, or the game is started with
+`--no-steam` (or `NO_STEAM=1`), the game uses `NullBackend` and still works.
+
+A demo is its own Steam app. Started from Steam it gets its app id from Steam, so the same
+code serves the full game and the demo.
+
+### Store page and rich presence
+
+- `Platform.backend.open_store_page()` opens the game's store page in the overlay, or in
+  the browser when there is no overlay. Use it for the demo's "get the full game" button
+  with the full game's app id.
+- `set_rich_presence(key, value)`: for localized texts define tokens in Steamworks > Rich
+  Presence and set the key `steam_display`.
+
+### Demo
+
+- Create the demo as its own app in Steamworks ("Associated Packages & DLC" > add demo).
+- Upload the `demo` export with `ci/steam/app_build_demo.vdf`.
+- The demo save carries over: both builds use the same user folder and file name. Set the same
+  Auto-Cloud root for both apps.
+
+### DLC
+
+- Create each DLC in Steamworks; it gets an app id. Add it to `GameConfig.DLC_APP_IDS`.
+- Ownership is asked with `isDLCInstalled` through `owns_dlc(id)`.
+- DLC content ships in the base depot (unlock only) or in a DLC depot (extra `.pck` loaded
+  with `ProjectSettings.load_resource_pack`). Loading a pack is not built.
+
+### Achievements and stats
+
+- Define them in Steamworks > Stats & Achievements with the same API names as the constants
+  in `GameConfig`, then publish the Steamworks changes (they are not live before that).
+- Code: `Platform.backend.unlock_achievement(id)`, `set_stat_int`, `add_stat_int`,
+  `set_stat_float`, then `store_stats()` at checkpoints (end of run), not every frame.
+- Stats are loaded by the Steam client before the game starts; nothing has to be requested.
+- A stat marked "increment only" in Steamworks refuses a lower value: `set_stat_*` then
+  returns false. An int stat cannot be written as float and the other way round.
+
+### Cloud saves
+
+Steam Auto-Cloud, no code: Steamworks > Cloud > enable, set quota, add a root for
+Windows (`WinAppDataRoaming`, sub directory = `custom_user_dir_name`, pattern `save.json`)
+and Linux (`LinuxXdgDataHome`, sub directory `godot/app_userdata/<name>` unless a custom
+user dir is set; check the real path with a Linux build first). Sync `save.json` only, not
+settings (they are per machine) and not `.bak` files.
+
+### SteamPipe upload
+
+```
+tools\export.cmd
+tools\export.cmd demo
+steamcmd +login <build_account> +run_app_build <full path>\ci\steam\app_build.vdf +quit
+steamcmd +login <build_account> +run_app_build <full path>\ci\steam\app_build_demo.vdf +quit
+```
+
+Replace the placeholder ids in `ci/steam/*.vdf` first. `SetLive` is empty on purpose: the
+build is uploaded, then set live on a beta branch by hand, tested from the Steam client,
+and only then moved to `default`. Automating the upload in CI needs the build account's
+credentials as repository secrets (`config.vdf` / TOTP); not set up.
+
+### Steam Deck
+
+Test at 1280x800 with a gamepad only (`tools\autoplay.cmd 1280x800` for layout, a real
+Deck for input). The Linux export is what Deck runs natively. Deck Verified needs: all
+text readable, gamepad glyphs shown, no launcher, on-screen keyboard for text entry.
+
+## Before every release
+
+- `tools\lint.cmd`, `tools\run_tests.cmd --headless`, `tools\coverage_report.cmd` green.
+- `tools\screenshots.cmd` reviewed at all three sizes.
+- Save from the previous public version loads (add it as a fixture).
+- Version bumped in `project.godot` and in both Windows presets of `export_presets.cfg`
+  (`file_version`, `product_version`; `app_icon_test.gd` compares them).
+- `python tools/check_exe.py build/windows/Sunstead.exe` takes the icon, name and version out
+  of the exe and compares them with ours. CI does it for the full game and the demo.
+- Exported build started once by hand on each platform.
+
+## AI disclosure for the Steam content survey
+
+Steam asks for generated content that ships with the game. All of it was made with the help of
+an AI model that wrote code and text; no image, sound or voice model was used:
+
+| Content | How it is made |
+| --- | --- |
+| Models (buildings, trees, rocks) | Blender scripts in `art/blender/` |
+| Textures | numpy script `art/textures/build_textures.py` |
+| Sounds and music | numpy script `art/audio/build_audio.py`, no samples |
+| Texts, English and Slovak | written with an AI model, `locale/*.csv` |
+| Code and shaders | written with an AI model |
+
+Nothing is generated while the game runs.

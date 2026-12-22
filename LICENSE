@@ -1,0 +1,9 @@
+Copyright (c) 2026 Adruvo. All rights reserved.
+
+The source code is published for reference. No permission is granted to use, copy, modify
+or distribute this software or its assets without prior written permission of the
+copyright holder.
+
+Third party parts keep their own licenses: gdUnit4 (MIT, addons/gdUnit4/LICENSE),
+GodotSteam (MIT, addons/godotsteam/license.md), fonts (SIL Open Font License 1.1, files
+next to the fonts in assets/fonts).
