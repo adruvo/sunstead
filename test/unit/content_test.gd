@@ -136,3 +136,23 @@ static func _run_offering(island: IslandDef, pack: StringName) -> RunState:
 		if run.offer(0).id == pack or run.offer(1).id == pack:
 			return run
 	return null
+
+
+## Winter has no sun-hungry crops and every winter island lies in winter, over the solstice.
+func test_winter_islands_keep_to_winter_buildings_and_days() -> void:
+	for hungry: StringName in [
+		Buildings.VINEYARD,
+		Buildings.ORCHARD,
+		Buildings.BEEHIVES,
+		Buildings.GLASSHOUSE,
+		Buildings.SUNDIAL_GARDEN,
+	]:
+		assert_bool(WinterIslands.KINDS.has(hungry)).is_false()
+	assert_bool(WinterIslands.KINDS.has(Buildings.ICE_HOUSE)).is_true()
+	for island: IslandDef in [
+		WinterIslands.frostmere(), WinterIslands.lantern_key(), WinterIslands.longnight()
+	]:
+		assert_int(island.season).is_equal(Seasons.Season.WINTER)
+		assert_int(island.first_day).is_greater_equal(WinterIslands.FIRST_DAY)
+		var last_day: int = island.first_day + island.days_per_week * (island.weeks - 1)
+		assert_int(last_day).is_greater(355)
