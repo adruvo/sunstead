@@ -64,35 +64,91 @@ theme/custom="res://src/ui/theme/main_theme.tres"
 
 ui_accept={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":4194309), Object(InputEventKey,"keycode":4194310), Object(InputEventKey,"keycode":32), Object(InputEventJoypadButton,"button_index":0)]
+"events": [Object(InputEventKey,"keycode":4194309), Object(InputEventKey,"keycode":4194310), Object(InputEventJoypadButton,"button_index":0)]
 }
 ui_cancel={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"keycode":4194305), Object(InputEventJoypadButton,"button_index":1)]
 }
-move_left={
+place={
 "deadzone": 0.3,
-"events": [Object(InputEventKey,"physical_keycode":65), Object(InputEventKey,"physical_keycode":4194319), Object(InputEventJoypadButton,"button_index":13), Object(InputEventJoypadMotion,"axis":0,"axis_value":-1.0)]
+"events": [Object(InputEventMouseButton,"button_index":1), Object(InputEventKey,"physical_keycode":4194309), Object(InputEventJoypadButton,"button_index":0)]
 }
-move_right={
+rotate={
 "deadzone": 0.3,
-"events": [Object(InputEventKey,"physical_keycode":68), Object(InputEventKey,"physical_keycode":4194321), Object(InputEventJoypadButton,"button_index":14), Object(InputEventJoypadMotion,"axis":0,"axis_value":1.0)]
+"events": [Object(InputEventKey,"physical_keycode":82), Object(InputEventJoypadButton,"button_index":2)]
 }
-move_up={
+next_card={
 "deadzone": 0.3,
-"events": [Object(InputEventKey,"physical_keycode":87), Object(InputEventKey,"physical_keycode":4194320), Object(InputEventJoypadButton,"button_index":11), Object(InputEventJoypadMotion,"axis":1,"axis_value":-1.0)]
+"events": [Object(InputEventKey,"physical_keycode":4194306), Object(InputEventJoypadButton,"button_index":10)]
 }
-move_down={
+prev_card={
 "deadzone": 0.3,
-"events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventKey,"physical_keycode":4194322), Object(InputEventJoypadButton,"button_index":12), Object(InputEventJoypadMotion,"axis":1,"axis_value":1.0)]
+"events": [Object(InputEventKey,"physical_keycode":4194306,"shift_pressed":true), Object(InputEventJoypadButton,"button_index":9)]
 }
-action_primary={
+hour_back={
 "deadzone": 0.3,
-"events": [Object(InputEventKey,"physical_keycode":32), Object(InputEventJoypadButton,"button_index":0)]
+"events": [Object(InputEventKey,"physical_keycode":44), Object(InputEventJoypadMotion,"axis":4,"axis_value":1.0)]
 }
-action_secondary={
+hour_forward={
 "deadzone": 0.3,
-"events": [Object(InputEventKey,"physical_keycode":4194325), Object(InputEventJoypadButton,"button_index":2)]
+"events": [Object(InputEventKey,"physical_keycode":46), Object(InputEventJoypadMotion,"axis":5,"axis_value":1.0)]
+}
+timelapse={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":32), Object(InputEventJoypadButton,"button_index":3)]
+}
+undo={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":90,"ctrl_pressed":true), Object(InputEventJoypadButton,"button_index":4)]
+}
+orbit_left={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":81), Object(InputEventJoypadMotion,"axis":2,"axis_value":-1.0)]
+}
+orbit_right={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":69), Object(InputEventJoypadMotion,"axis":2,"axis_value":1.0)]
+}
+zoom_in={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":61), Object(InputEventJoypadMotion,"axis":3,"axis_value":-1.0)]
+}
+zoom_out={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":45), Object(InputEventJoypadMotion,"axis":3,"axis_value":1.0)]
+}
+pan_up={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":87)]
+}
+pan_down={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":83)]
+}
+pan_left={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":65)]
+}
+pan_right={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":68)]
+}
+cursor_up={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":4194320), Object(InputEventJoypadButton,"button_index":11), Object(InputEventJoypadMotion,"axis":1,"axis_value":-1.0)]
+}
+cursor_down={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":4194322), Object(InputEventJoypadButton,"button_index":12), Object(InputEventJoypadMotion,"axis":1,"axis_value":1.0)]
+}
+cursor_left={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":4194319), Object(InputEventJoypadButton,"button_index":13), Object(InputEventJoypadMotion,"axis":0,"axis_value":-1.0)]
+}
+cursor_right={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":4194321), Object(InputEventJoypadButton,"button_index":14), Object(InputEventJoypadMotion,"axis":0,"axis_value":1.0)]
 }
 pause={
 "deadzone": 0.3,

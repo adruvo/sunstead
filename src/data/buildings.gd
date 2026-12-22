@@ -117,7 +117,7 @@ static func _mushroom_shed() -> BuildingKind:
 	kind.material = &"timber"
 	kind.box(Vector3(0.18, 0.0, 0.2), Vector3(0.82, 0.45, 0.8))
 	kind.box(Vector3(0.12, 0.45, 0.14), Vector3(0.88, 0.62, 0.86))
-	kind.box(Vector3(0.3, 0.62, 0.3), Vector3(0.7, 0.75, 0.7))
+	kind.box(Vector3(0.12, 0.62, 0.3), Vector3(0.88, 0.76, 0.7))
 	return kind.probe(Vector3(0.5, 0.77, 0.5))
 
 
@@ -130,7 +130,8 @@ static func _watchtower() -> BuildingKind:
 	kind.material = &"stone"
 	kind.box(Vector3(0.22, 0.0, 0.22), Vector3(0.78, 2.9, 0.78))
 	kind.box(Vector3(0.14, 2.9, 0.14), Vector3(0.86, 3.25, 0.86))
-	return kind.box(Vector3(0.3, 3.25, 0.3), Vector3(0.7, 3.5, 0.7))
+	kind.box(Vector3(0.18, 3.25, 0.18), Vector3(0.82, 3.38, 0.82))
+	return kind.box(Vector3(0.32, 3.38, 0.32), Vector3(0.68, 3.6, 0.68))
 
 
 static func _windmill() -> BuildingKind:
@@ -153,6 +154,8 @@ static func _chapel() -> BuildingKind:
 	kind.counts = COTTAGE
 	kind.material = &"stone"
 	kind.box(Vector3(0.1, 0.0, 0.2), Vector3(1.45, 0.8, 0.8))
-	kind.box(Vector3(0.06, 0.8, 0.28), Vector3(1.45, 1.15, 0.72))
+	kind.box(Vector3(0.06, 0.8, 0.14), Vector3(1.45, 0.98, 0.86))
+	kind.box(Vector3(0.06, 0.98, 0.32), Vector3(1.45, 1.15, 0.68))
 	kind.box(Vector3(1.45, 0.0, 0.25), Vector3(1.9, 1.9, 0.75))
-	return kind.box(Vector3(1.55, 1.9, 0.38), Vector3(1.8, 3.2, 0.62))
+	kind.box(Vector3(1.48, 1.9, 0.3), Vector3(1.87, 2.5, 0.7))
+	return kind.box(Vector3(1.6, 2.5, 0.42), Vector3(1.75, 3.2, 0.58))

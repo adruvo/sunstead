@@ -2,22 +2,22 @@ class_name SaveMigrations
 extends RefCounted
 ## Save format versions and the chain that upgrades old files step by step.
 ##
-## To change the format: bump CURRENT_VERSION, add _vN_to_vN+1, add it to migrate(),
-## add test/fixtures/saves/vN+1.json and a test. Never edit an old step.
+## To change the format: bump CURRENT_VERSION, add _vN_to_vN+1, call it from migrate(),
+## add test/fixtures/save_vN+1.json and a test. Never edit an old step.
 ##
-## v1: {version, score}
-## v2: {version, best_score, runs}
-## v3: {version, profile: {best_score, runs, pickups}, unlocked: [], daily: {}}
+## v1: {version, progress: {islands: {id: {best, suns, runs}}}, run: {} or
+##     {island, seed, actions}, hints_seen: [], stats: {placements, days_watched}}
 
-const CURRENT_VERSION: int = 3
+const CURRENT_VERSION: int = 1
 
 
 static func defaults() -> Dictionary:
 	return {
 		"version": CURRENT_VERSION,
-		"profile": {"best_score": 0, "runs": 0, "pickups": 0},
-		"unlocked": [],
-		"daily": {},
+		"progress": {"islands": {}},
+		"run": {},
+		"hints_seen": [],
+		"stats": {"placements": 0, "days_watched": 0},
 	}
 
 
@@ -39,57 +39,32 @@ static func can_migrate(data: Dictionary) -> bool:
 	return version >= 1 and version <= CURRENT_VERSION
 
 
-## Returns upgraded data at CURRENT_VERSION, or an empty dictionary when the version is
-## unknown (missing, zero, or newer than this build).
+## Returns data at CURRENT_VERSION with every missing key filled in, or an empty dictionary
+## when the version is unknown (missing, zero, or newer than this build).
 static func migrate(data: Dictionary) -> Dictionary:
 	if not can_migrate(data):
 		return {}
 	var result: Dictionary = data.duplicate(true)
-	var version: int = version_of(result)
-	while version < CURRENT_VERSION:
-		match version:
-			1:
-				result = _v1_to_v2(result)
-			2:
-				result = _v2_to_v3(result)
-		version += 1
-		result["version"] = version
+	result["version"] = CURRENT_VERSION
 	return _fill_missing(result, defaults())
 
 
-static func _v1_to_v2(data: Dictionary) -> Dictionary:
-	var score: int = _int_of(data.get("score", 0))
-	return {"version": 2, "best_score": score, "runs": 1 if score > 0 else 0}
-
-
-static func _v2_to_v3(data: Dictionary) -> Dictionary:
-	return {
-		"version": 3,
-		"profile":
-		{
-			"best_score": _int_of(data.get("best_score", 0)),
-			"runs": _int_of(data.get("runs", 0)),
-			"pickups": 0,
-		},
-		"unlocked": [],
-		"daily": {},
-	}
-
-
-## Adds keys that exist in the template but not in the data. Keeps everything else.
+## Adds keys that exist in the template but not in the data, and replaces values whose type
+## does not match the template. Keeps everything else. The template must be a fresh
+## defaults() copy, its values are moved into the data.
 static func _fill_missing(data: Dictionary, template: Dictionary) -> Dictionary:
 	for key: Variant in template:
-		if not data.has(key):
-			data[key] = template[key]
-		elif data[key] is Dictionary and template[key] is Dictionary:
+		var wanted: Variant = template[key]
+		if not data.has(key) or typeof(data[key]) != typeof(wanted):
+			if not (_is_number(data.get(key)) and _is_number(wanted)):
+				data[key] = wanted
+				continue
+		if data[key] is Dictionary and wanted is Dictionary:
 			var child: Dictionary = data[key]
-			var child_template: Dictionary = template[key]
+			var child_template: Dictionary = wanted
 			data[key] = _fill_missing(child, child_template)
 	return data
 
 
-static func _int_of(value: Variant) -> int:
-	if value is int or value is float:
-		var number: float = value
-		return int(number)
-	return 0
+static func _is_number(value: Variant) -> bool:
+	return value is int or value is float

@@ -1,33 +1,40 @@
 class_name Palette
 extends RefCounted
-## Colors used by code (theme builder, custom drawing). Change the look of a game here,
-## then run tools/build_theme.cmd to regenerate the theme resource.
+## Colours used by code (theme builder, HUD drawing). They follow docs/art-bible.md: lime
+## wash paper, ink text, sun gold focus. Run tools/build_theme.cmd after a change.
 
-const BACKGROUND_DEEP: Color = Color("0a0e19")
-const BACKGROUND: Color = Color("111829")
-const BACKGROUND_GLOW: Color = Color("1d2a4d")
-const SURFACE: Color = Color("171f36")
-const SURFACE_RAISED: Color = Color("222c4b")
-const SURFACE_HOVER: Color = Color("2c3961")
-const OUTLINE: Color = Color("35426d")
-const OUTLINE_BRIGHT: Color = Color("5567a3")
-const TEXT: Color = Color("eef2fb")
-const TEXT_DIM: Color = Color("9ca8c9")
-const ACCENT: Color = Color("ffb454")
-const ACCENT_BRIGHT: Color = Color("ffc878")
-const ACCENT_TEXT: Color = Color("1d1404")
+const BACKGROUND_DEEP: Color = Color("17485a")
+const BACKGROUND: Color = Color("2a221e")
+const BACKGROUND_GLOW: Color = Color("3e9c98")
+const SURFACE: Color = Color("f3e9d6")
+const SURFACE_RAISED: Color = Color("fbf4e6")
+const SURFACE_HOVER: Color = Color("fff9ee")
+const OUTLINE: Color = Color("d9c7a6")
+const OUTLINE_BRIGHT: Color = Color("b79b6c")
+const TEXT: Color = Color("2a221e")
+const TEXT_DIM: Color = Color("6b5a4c")
+const TEXT_ON_DARK: Color = Color("fbf4e6")
+const ACCENT: Color = Color("f2b33d")
+const ACCENT_BRIGHT: Color = Color("ffcb5c")
+const ACCENT_TEXT: Color = Color("2a221e")
+const ACCENT_DEEP: Color = Color("8a5a0e")
+const SHADE: Color = Color("41557f")
+const EMBER: Color = Color("e0743a")
+const DUSK: Color = Color("5a4775")
 
-## Set by Settings. When on, meaning is never carried by red against green.
+## Set by Settings. When on, gains and losses use orange and blue, never red against green
+## (the icons stay either way).
 static var color_safe: bool = false
 
 
 static func positive() -> Color:
-	return Color("4cc9f0") if color_safe else Color("5fd38d")
+	return Color("f09a2e") if color_safe else Color("e9b640")
 
 
 static func negative() -> Color:
-	return Color("f77f00") if color_safe else Color("ff6b6b")
+	return Color("3f6fd8") if color_safe else Color("c2433a")
 
 
-static func pickup() -> Color:
-	return Color("4cc9f0") if color_safe else Color("59e0c2")
+## Colour of a building's wish (sun wish gold, shade wish blue), same in both modes.
+static func wish(wants_light: bool) -> Color:
+	return ACCENT if wants_light else SHADE

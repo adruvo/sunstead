@@ -1,0 +1,112 @@
+class_name ModelLibrary
+extends RefCounted
+## The building and nature models from assets/models, dressed with the game's materials.
+## Models are named <id>_<variant> in the files (see art/blender/buildings.py).
+
+const BUILDINGS_PATH: String = "res://assets/models/buildings.glb"
+const NATURE_PATH: String = "res://assets/models/nature.glb"
+const VARIANTS: int = 3
+const FEATURE_MODELS: Dictionary[IslandFeature.Kind, String] = {
+	IslandFeature.Kind.ROUND_TREE: "round_tree",
+	IslandFeature.Kind.PINE: "pine",
+	IslandFeature.Kind.ROCK: "rock",
+}
+
+var materials: Materials = Materials.new()
+var _sources: Dictionary[String, Node3D] = {}
+
+
+func _init() -> void:
+	for path: String in [BUILDINGS_PATH, NATURE_PATH]:
+		var scene: PackedScene = load(path)
+		if scene == null:
+			push_error("Cannot load models from %s" % path)
+			continue
+		var root: Node = scene.instantiate()
+		for child: Node in root.get_children():
+			if child is Node3D:
+				var model: Node3D = child
+				root.remove_child(model)
+				model.transform = Transform3D.IDENTITY
+				materials.dress(model)
+				_sources[String(model.name)] = model
+		root.free()
+
+
+## Frees the source models. Call when the library is no longer needed.
+func release() -> void:
+	for model: Node3D in _sources.values():
+		model.free()
+	_sources.clear()
+
+
+func has_model(model_name: String) -> bool:
+	return _sources.has(model_name)
+
+
+## A new copy of a model, or an empty node (and an error) when it is missing.
+func make(model_name: String) -> Node3D:
+	if not _sources.has(model_name):
+		push_error("No model named %s" % model_name)
+		return Node3D.new()
+	var copy: Node3D = _sources[model_name].duplicate()
+	return copy
+
+
+func building(id: StringName, variant: int) -> Node3D:
+	return make("%s_%d" % [id, posmod(variant, VARIANTS)])
+
+
+func feature(kind: IslandFeature.Kind, variant: int) -> Node3D:
+	return make("%s_%d" % [FEATURE_MODELS[kind], posmod(variant, VARIANTS)])
+
+
+## The first mesh found in a model, for MultiMesh dressing (tufts, flowers).
+func mesh_of(model_name: String) -> Mesh:
+	if not _sources.has(model_name):
+		push_error("No model named %s" % model_name)
+		return null
+	var instance: MeshInstance3D = _first_mesh(_sources[model_name])
+	if instance == null:
+		return null
+	var copy: Mesh = instance.mesh.duplicate()
+	for surface: int in copy.get_surface_count():
+		copy.surface_set_material(surface, instance.get_surface_override_material(surface))
+	return copy
+
+
+## Bounds of a model in its own frame without its moving parts (the windmill's sails).
+## The content test holds them against the scored boxes.
+func bounds_of(model_name: String) -> AABB:
+	if not _sources.has(model_name):
+		return AABB()
+	return _bounds(_sources[model_name], Transform3D.IDENTITY)
+
+
+func _bounds(node: Node3D, parent: Transform3D) -> AABB:
+	var here: Transform3D = parent * node.transform
+	var result: AABB = AABB()
+	var started: bool = false
+	if node is MeshInstance3D:
+		var instance: MeshInstance3D = node
+		result = here * instance.mesh.get_aabb()
+		started = true
+	for child: Node in node.get_children():
+		if child is Node3D and not String(child.name).ends_with("_sails"):
+			var child_3d: Node3D = child
+			var part: AABB = _bounds(child_3d, here)
+			if part.size == Vector3.ZERO:
+				continue
+			result = result.merge(part) if started else part
+			started = true
+	return result
+
+
+static func _first_mesh(node: Node) -> MeshInstance3D:
+	if node is MeshInstance3D:
+		return node
+	for child: Node in node.get_children():
+		var found: MeshInstance3D = _first_mesh(child)
+		if found:
+			return found
+	return null

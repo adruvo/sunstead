@@ -1,0 +1,124 @@
+class_name IslandSession
+extends RefCounted
+## One run as the game plays it: the RunState plus everything around the rules that must
+## happen after each action: saving the action list, progress, stats, achievements and
+## rich presence. The scene drives it; the rules stay in RunState.
+
+signal applied(action: RunAction, week_before: int)
+
+var run: RunState
+var island_id: StringName
+## True when the finished run set a new best on this island.
+var new_best: bool = false
+var _save: Dictionary
+var _backend: PlatformBackend
+var _persist: Callable
+
+
+## save_data is the loaded save (Save.data), persist writes it to disk (Save.save_game).
+func _init(
+	island_run: RunState, save_data: Dictionary, backend: PlatformBackend, persist: Callable
+) -> void:
+	run = island_run
+	island_id = island_run.island.id
+	_save = save_data
+	_backend = backend
+	_persist = persist
+	_presence()
+
+
+static func start(
+	id: StringName,
+	run_seed: int,
+	save_data: Dictionary,
+	backend: PlatformBackend,
+	persist: Callable
+) -> IslandSession:
+	var island: IslandDef = Islands.by_id(id)
+	var session: IslandSession = IslandSession.new(
+		RunState.new(island, run_seed), save_data, backend, persist
+	)
+	session._store_run()
+	return session
+
+
+## The run saved in the profile, replayed; null when there is none or it is broken.
+static func resume(
+	save_data: Dictionary, backend: PlatformBackend, persist: Callable
+) -> IslandSession:
+	var saved: Dictionary = Progress.saved_run(save_data)
+	if saved.is_empty():
+		return null
+	var island: IslandDef = Islands.by_id(StringName(str(saved.get("island", ""))))
+	if island == null:
+		push_error("Saved run names an unknown island: %s" % str(saved.get("island")))
+		Progress.clear_run(save_data)
+		return null
+	var actions: Array[RunAction] = []
+	var stored: Variant = saved.get("actions", [])
+	var items: Array = stored if stored is Array else []
+	for item: Variant in items:
+		var action: RunAction = null
+		if item is Dictionary:
+			var entry: Dictionary = item
+			action = RunAction.from_dict(entry)
+		if action == null:
+			push_error("Saved run has a broken action: %s" % str(item))
+			break
+		actions.append(action)
+	var run_seed: int = Progress.run_seed(save_data)
+	var replayed: RunState = RunState.replay(island, run_seed, actions)
+	return IslandSession.new(replayed, save_data, backend, persist)
+
+
+func apply(action: RunAction) -> bool:
+	var week_before: int = run.week
+	if not run.apply(action):
+		return false
+	if action.type == RunAction.Type.PLACE:
+		Progress.add_stat(_save, "placements", 1)
+		_backend.add_stat_int(GameConfig.STAT_PLACEMENTS, 1)
+		_backend.unlock_achievement(GameConfig.ACHIEVEMENT_FIRST_LIGHT)
+	if run.week > week_before:
+		_backend.unlock_achievement(GameConfig.ACHIEVEMENT_FIRST_WEEK)
+	if run.suns() >= 1:
+		_backend.unlock_achievement(GameConfig.ACHIEVEMENT_ONE_SUN)
+	if run.suns() >= 3:
+		_backend.unlock_achievement(GameConfig.ACHIEVEMENT_THREE_SUNS)
+	if run.phase == RunState.Phase.ENDED:
+		_finish()
+	else:
+		_store_run()
+	_presence()
+	_backend.store_stats()
+	applied.emit(action, week_before)
+	return true
+
+
+func best() -> int:
+	return Progress.best(_save, island_id)
+
+
+## Counts a watched day (time-lapse) for the stats.
+func watched_day() -> void:
+	Progress.add_stat(_save, "days_watched", 1)
+	_backend.add_stat_int(GameConfig.STAT_DAYS_WATCHED, 1)
+
+
+func _finish() -> void:
+	new_best = Progress.record_run(_save, island_id, run.score, run.suns())
+	Progress.clear_run(_save)
+	_backend.clear_rich_presence()
+	_persist.call()
+
+
+func _store_run() -> void:
+	var list: Array[Dictionary] = []
+	for action: RunAction in run.actions:
+		list.append(action.to_dict())
+	Progress.set_run(_save, island_id, run.seed_value, list)
+	_persist.call()
+
+
+func _presence() -> void:
+	_backend.set_rich_presence("status", "%s, week %d" % [String(island_id), run.week + 1])

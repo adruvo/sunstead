@@ -23,6 +23,7 @@ func _ready() -> void:
 	add_child(dim)
 	_content = CenterContainer.new()
 	add_child(_content)
+	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel = PanelContainer.new()
 	_panel.custom_minimum_size = Vector2(620.0, 0.0)
 	_content.add_child(_panel)

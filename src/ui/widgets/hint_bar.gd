@@ -2,6 +2,8 @@ class_name HintBar
 extends HBoxContainer
 ## Row of input hints ("Enter Select", "A Select") that follows the last used device.
 
+## Label style of the words; HudSmallLabel reads over the 3D world.
+var text_variation: StringName = &"DimLabel"
 var _actions: Array[StringName] = []
 var _labels: Array[String] = []
 
@@ -59,7 +61,7 @@ func _rebuild() -> void:
 		cap.add_child(cap_label)
 		add_child(cap)
 		var text: Label = Label.new()
-		text.theme_type_variation = &"DimLabel"
+		text.theme_type_variation = text_variation
 		text.text = _labels[index]
 		add_child(text)
 		var gap: Control = Control.new()

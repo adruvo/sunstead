@@ -1,10 +1,10 @@
 keys,en,sk
 GAME_TITLE,Sunstead,Sunstead
-GAME_TAGLINE,"A starting point for small, polished games.","Východisko pre malé, vyladené hry."
+GAME_TAGLINE,Every building casts a shadow.,Každá stavba vrhá tieň.
 MENU_PLAY,Play,Hrať
 MENU_SETTINGS,Settings,Nastavenia
 MENU_QUIT,Quit,Ukončiť
-MENU_BEST_SCORE,Best score: {score},Najlepšie skóre: {score}
+MENU_BEST_SCORE,"{island}: best {score}, {suns} of 3 suns","{island}: najlepšie {score}, slnká {suns} z 3"
 MENU_DEMO_BADGE,Demo,Demo
 COMMON_BACK,Back,Späť
 COMMON_CANCEL,Cancel,Zrušiť
@@ -17,58 +17,85 @@ HINT_QUIT,Quit,Ukončiť
 HINT_CHANGE,Change,Zmeniť
 HINT_RESUME,Resume,Pokračovať
 HINT_PAUSE,Pause,Pauza
-HINT_LEFT,Left,Vľavo
-HINT_RIGHT,Right,Vpravo
-HINT_UP,Up,Hore
-HINT_DOWN,Down,Dole
 SETTINGS_TITLE,Settings,Nastavenia
 SETTINGS_AUDIO,Audio,Zvuk
 SETTINGS_MASTER,Master volume,Celková hlasitosť
 SETTINGS_MUSIC,Music,Hudba
 SETTINGS_SFX,Sound effects,Zvukové efekty
-SETTINGS_DISPLAY,Display,Obraz
 SETTINGS_WINDOW_MODE,Window mode,Režim okna
 SETTINGS_WINDOW_WINDOWED,Windowed,V okne
 SETTINGS_WINDOW_BORDERLESS,Borderless,Bez okrajov
 SETTINGS_WINDOW_FULLSCREEN,Fullscreen,Celá obrazovka
 SETTINGS_VSYNC,Vertical sync,Vertikálna synchronizácia
 SETTINGS_UI_SCALE,Interface size,Veľkosť rozhrania
-SETTINGS_ACCESSIBILITY,Game and accessibility,Hra a prístupnosť
 SETTINGS_LANGUAGE,Language,Jazyk
 SETTINGS_LANGUAGE_SYSTEM,System,Podľa systému
 SETTINGS_REDUCED_MOTION,Reduced motion,Obmedziť pohyb
-SETTINGS_SCREEN_SHAKE,Screen shake,Otrasy obrazovky
 SETTINGS_COLOR_SAFE,Color-safe palette,Paleta pre farbosleposť
-SETTINGS_HAPTICS,Vibration,Vibrácie
 SETTINGS_CONTROLS,Controls,Ovládanie
 SETTINGS_PRESS_KEY,Press a key...,Stlač kláves...
 SETTINGS_RESET_CONTROLS,Reset controls,Obnoviť ovládanie
 SETTINGS_RESET,Reset all,Obnoviť všetko
 SETTINGS_RESET_TITLE,Reset all settings?,Obnoviť všetky nastavenia?
-SETTINGS_RESET_TEXT,"Volume, display, language and controls return to their defaults.","Hlasitosť, obraz, jazyk aj ovládanie sa vrátia na pôvodné hodnoty."
+SETTINGS_RESET_TEXT,"Graphics, sound, language and controls return to their defaults.","Grafika, zvuk, jazyk aj ovládanie sa vrátia na pôvodné hodnoty."
 SETTINGS_RESET_CONFIRM,Reset,Obnoviť
-ACTION_MOVE_UP,Move up,Pohyb hore
-ACTION_MOVE_DOWN,Move down,Pohyb dole
-ACTION_MOVE_LEFT,Move left,Pohyb vľavo
-ACTION_MOVE_RIGHT,Move right,Pohyb vpravo
-ACTION_ACTION_PRIMARY,Primary action,Hlavná akcia
-ACTION_ACTION_SECONDARY,Secondary action,Vedľajšia akcia
+SETTINGS_GRAPHICS,Graphics,Grafika
+SETTINGS_QUALITY,Quality,Kvalita
+SETTINGS_QUALITY_LOW,Low,Nízka
+SETTINGS_QUALITY_DECK,Steam Deck,Steam Deck
+SETTINGS_QUALITY_HIGH,High,Vysoká
+SETTINGS_QUALITY_ULTRA,Ultra,Ultra
+SETTINGS_RENDER_SCALE,Render scale,Rozlíšenie vykresľovania
+SETTINGS_SHADOWS,Shadow detail,Detail tieňov
+SETTINGS_LEVEL_LOW,Low,Nízky
+SETTINGS_LEVEL_MEDIUM,Medium,Stredný
+SETTINGS_LEVEL_HIGH,High,Vysoký
+SETTINGS_SSAO,Ambient occlusion,Tieňovanie v kútoch (SSAO)
+SETTINGS_GLOW,Glow,Žiara
+SETTINGS_AMBIENCE,Ambience,Zvuky prostredia
+SETTINGS_INTERFACE,Interface and accessibility,Rozhranie a prístupnosť
+SETTINGS_SHOW_NUMBERS,Show score changes as numbers,Zobraziť zmeny skóre číslom
+SETTINGS_HINTS,Tips,Tipy
+SETTINGS_HINTS_RESET,Show all tips again,Znova ukázať všetky tipy
+SETTINGS_CURSOR_SPEED,Cursor speed (gamepad),Rýchlosť kurzora (gamepad)
+SETTINGS_INVERT_ORBIT,Invert camera turning,Obrátiť otáčanie kamery
+SETTINGS_KEYBOARD,Keyboard,Klávesnica
+SETTINGS_GAMEPAD,Gamepad,Gamepad
+SETTINGS_PRESS_BUTTON,Press a button...,Stlač tlačidlo...
+ACTION_PLACE,Place building,Postaviť budovu
+ACTION_ROTATE,Turn building,Otočiť budovu
+ACTION_NEXT_CARD,Next building,Ďalšia budova
+ACTION_PREV_CARD,Previous building,Predchádzajúca budova
+ACTION_HOUR_BACK,Earlier in the day,Skôr počas dňa
+ACTION_HOUR_FORWARD,Later in the day,Neskôr počas dňa
+ACTION_TIMELAPSE,Watch the day pass,Prehrať celý deň
+ACTION_UNDO,Undo last building,Vrátiť poslednú budovu
+ACTION_ORBIT_LEFT,Turn camera left,Otočiť kameru doľava
+ACTION_ORBIT_RIGHT,Turn camera right,Otočiť kameru doprava
+ACTION_ZOOM_IN,Zoom in,Priblížiť
+ACTION_ZOOM_OUT,Zoom out,Oddialiť
+ACTION_PAN_UP,Move view north,Posunúť pohľad na sever
+ACTION_PAN_DOWN,Move view south,Posunúť pohľad na juh
+ACTION_PAN_LEFT,Move view west,Posunúť pohľad na západ
+ACTION_PAN_RIGHT,Move view east,Posunúť pohľad na východ
+ACTION_CURSOR_UP,Cursor up,Kurzor hore
+ACTION_CURSOR_DOWN,Cursor down,Kurzor dole
+ACTION_CURSOR_LEFT,Cursor left,Kurzor vľavo
+ACTION_CURSOR_RIGHT,Cursor right,Kurzor vpravo
 ACTION_PAUSE,Pause,Pauza
 PAUSE_TITLE,Paused,Pauza
 PAUSE_RESUME,Resume,Pokračovať
 PAUSE_TO_MENU,Main menu,Hlavné menu
 PAUSE_TO_MENU_TITLE,Return to the main menu?,Vrátiť sa do hlavného menu?
-PAUSE_TO_MENU_TEXT,This run ends and your score is saved.,Táto hra sa skončí a skóre sa uloží.
-PAUSE_TO_MENU_CONFIRM,End run,Ukončiť hru
-GAME_SCORE,Score,Skóre
-GAME_GOAL,Collect the gems,Zbieraj drahokamy
-GAME_PAUSE,Pause,Pauza
+PAUSE_TO_MENU_TEXT,Your island waits for you. Continue it from the main menu.,Ostrov na teba počká. Pokračuj v ňom z hlavného menu.
+PAUSE_TO_MENU_CONFIRM,Main menu,Hlavné menu
 TOAST_NEW_BEST,New best score!,Nové najlepšie skóre!
 TOAST_SAVE_RECOVERED,Save restored from backup.,Uložená hra obnovená zo zálohy.
 TOAST_SAVE_RESET,The save file was damaged. Starting fresh.,Uložená hra bola poškodená. Začíname odznova.
 TOAST_SAVE_FAILED,Saving failed.,Ukladanie zlyhalo.
 TOAST_SETTINGS_RESET,Settings reset.,Nastavenia obnovené.
 TOAST_CONTROLS_RESET,Controls reset.,Ovládanie obnovené.
+TOAST_HINTS_RESET,Tips will show again.,Tipy sa znova zobrazia.
 BUILDING_COTTAGE,Cottage,Chalupa
 BUILDING_VINEYARD,Vineyard,Vinica
 BUILDING_DRYING_RACKS,Drying racks,Sušiarne
@@ -94,3 +121,39 @@ PACK_LARDER,Larder,Komora
 PACK_HEIGHTS,Heights,Výšiny
 PACK_ORCHARD_ROW,Orchard row,Rad sadov
 PACK_VILLAGE,Village,Dedinka
+MENU_CONTINUE,Continue,Pokračovať
+HUD_ROTATE,Turn,Otočiť
+HUD_DAY,Watch the day,Pozrieť deň
+HUD_UNDO,Undo,Späť
+HUD_WEEK_DATE,Week {week} of {weeks} · {day} {month},Týždeň {week} z {weeks} · {day}. {month}
+HUD_WEEK,Week {week},Týždeň {week}
+HUD_SUN_LOWER,The sun sits lower now.,Slnko už stojí nižšie.
+HUD_NEXT_WEEK,Next week at {score},Ďalší týždeň pri {score}
+HUD_NEXT_SUN,Next sun at {score},Ďalšie slnko pri {score}
+HUD_LAST_WEEK,Last week: place all you hold,"Posledný týždeň: postav všetko, čo máš"
+PACK_CHOOSE,Choose a pack,Vyber si balík
+RESULT_SEASON_DONE,The season is over,Sezóna sa skončila
+RESULT_HAND_EMPTY,Your hand is empty,Došli ti stavby
+RESULT_NO_ROOM,No room left for what you hold,"Pre to, čo máš, už niet miesta"
+RESULT_AGAIN,New island,Nový ostrov
+RESULT_NEW_BEST,A new best on this island!,Nový rekord na tomto ostrove!
+RESULT_BEST,Best on this island: {score},Rekord na tomto ostrove: {score}
+HINT_PACK,Pick a pack. Its buildings join your hand.,Vyber balík. Jeho stavby pribudnú do ruky.
+HINT_MOVE,Move to choose a spot. The fan on the ground is this building's shadow over the whole day.,Hýb sa a vyber miesto. Vejár na zemi je tieň tejto stavby počas celého dňa.
+HINT_CLOCK,Bright marks: hours in sun. Blue marks: hours in shade.,Svetlé značky: hodiny na slnku. Modré: hodiny v tieni.
+HINT_ROTATE,Its door faces away from the morning. Turn it with {rotate}.,Dvere má odvrátené od rána. Otoč ju tlačidlom {rotate}.
+HINT_DAY,Watch a whole day with {day}.,Celý deň si pozri tlačidlom {day}.
+HINT_WEEK,A week passes. The sun sits lower now and shadows grow longer.,Prešiel týždeň. Slnko stojí nižšie a tiene sa predlžujú.
+HINT_LOSS,A cloud means a building would lose sun here.,"Mráčik znamená, že stavba by tu prišla o slnko."
+MONTH_1,January,januára
+MONTH_2,February,februára
+MONTH_3,March,marca
+MONTH_4,April,apríla
+MONTH_5,May,mája
+MONTH_6,June,júna
+MONTH_7,July,júla
+MONTH_8,August,augusta
+MONTH_9,September,septembra
+MONTH_10,October,októbra
+MONTH_11,November,novembra
+MONTH_12,December,decembra
