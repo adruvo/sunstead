@@ -69,3 +69,28 @@ TOAST_SAVE_RESET,The save file was damaged. Starting fresh.,Uložená hra bola p
 TOAST_SAVE_FAILED,Saving failed.,Ukladanie zlyhalo.
 TOAST_SETTINGS_RESET,Settings reset.,Nastavenia obnovené.
 TOAST_CONTROLS_RESET,Controls reset.,Ovládanie obnovené.
+BUILDING_COTTAGE,Cottage,Chalupa
+BUILDING_VINEYARD,Vineyard,Vinica
+BUILDING_DRYING_RACKS,Drying racks,Sušiarne
+BUILDING_ORCHARD,Orchard,Sad
+BUILDING_CELLAR,Cellar,Pivnica
+BUILDING_MUSHROOM_SHED,Mushroom shed,Hubáreň
+BUILDING_WATCHTOWER,Watchtower,Strážna veža
+BUILDING_WINDMILL,Windmill,Veterný mlyn
+BUILDING_CHAPEL,Chapel,Kaplnka
+WISH_COTTAGE,Wants morning sun on its door.,Chce ranné slnko na dverách.
+WISH_VINEYARD,Wants sun on its rows all day.,Chce slnko na riadkoch celý deň.
+WISH_DRYING_RACKS,Wants the midday sun.,Chce poludňajšie slnko.
+WISH_ORCHARD,Wants afternoon sun on its crowns.,Chce popoludňajšie slnko na korunách.
+WISH_CELLAR,Wants to stay in the shade.,Chce zostať v tieni.
+WISH_MUSHROOM_SHED,Wants deep shade all day.,Chce hlboký tieň celý deň.
+WISH_WATCHTOWER,Counts every building within three cells. Throws the longest shadow.,Ráta každú stavbu do troch polí. Vrhá najdlhší tieň.
+WISH_WINDMILL,"Wants high ground: the higher, the better.","Chce vyvýšené miesto: čím vyššie, tým lepšie."
+WISH_CHAPEL,Counts the cottages within four cells.,Ráta chalupy do štyroch polí.
+ISLAND_EMBERHOLLOW,Emberhollow,Žeravá dolina
+PACK_HEARTH,Hearth,Ohnisko
+PACK_HARVEST,Harvest,Oberačka
+PACK_LARDER,Larder,Komora
+PACK_HEIGHTS,Heights,Výšiny
+PACK_ORCHARD_ROW,Orchard row,Rad sadov
+PACK_VILLAGE,Village,Dedinka
