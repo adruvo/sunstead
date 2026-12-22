@@ -20,6 +20,7 @@ const SOUNDS: Array[StringName] = [
 	&"place_leaves",
 	&"place_hives",
 	&"place_glass",
+	&"place_ice",
 	&"invalid",
 	&"loss",
 	&"week_bell",
@@ -39,7 +40,7 @@ const SOUNDS: Array[StringName] = [
 	&"score_8",
 	&"score_9",
 ]
-const MUSIC: Array[StringName] = [&"music_menu", &"music_island", &"music_end"]
+const MUSIC: Array[StringName] = [&"music_menu", &"music_island", &"music_end", &"music_finale"]
 const AMBIENCE: Array[StringName] = [&"amb_sea", &"amb_wind", &"amb_birds", &"amb_crickets"]
 const SCORE_STEPS: int = 10
 const SFX_PLAYERS: int = 10

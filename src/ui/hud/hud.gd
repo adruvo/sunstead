@@ -154,9 +154,9 @@ func set_playing_visible(shown: bool) -> void:
 	_date_panel.visible = shown
 
 
-## Month (1-12) and day of a day of the year (1-365).
+## Month (1-12) and day of a day of the year (1-365; later days run into the next year).
 static func date_of(day_of_year: int) -> Vector2i:
-	var left: int = clampi(day_of_year, 1, 365)
+	var left: int = posmod(day_of_year - 1, 365) + 1
 	for month: int in MONTH_DAYS.size():
 		if left <= MONTH_DAYS[month]:
 			return Vector2i(month + 1, left)

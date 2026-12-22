@@ -3,7 +3,7 @@ shader_type spatial;
 // per vertex (from the named materials in materials.gd), UV2.x picks the grey detail layer
 // (plaster, grain, courses, tiles, leaves, cloth) and UV2.y carries flags (1 window glass,
 // 2 foliage, 3 a deciduous crown that follows the season). One draw call per mesh instead
-// of one per named material.
+// of one per named material. In winter snow lies on what faces up.
 
 uniform sampler2DArray details : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray normals : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -20,6 +20,10 @@ uniform vec3 crown_b : source_color = vec3(0.66, 0.29, 0.16);
 uniform vec3 crown_c : source_color = vec3(0.78, 0.45, 0.18);
 uniform float blossom = 0.0;
 uniform vec3 blossom_colour : source_color = vec3(0.96, 0.86, 0.88);
+// Winter: snow on every surface that faces up (roofs, crowns, ledges), broken at the edge
+// by the detail map so it lies in clumps; never on window glass.
+uniform float snow = 0.0;
+uniform vec3 snow_colour : source_color = vec3(0.93, 0.95, 0.98);
 
 varying flat float layer;
 varying flat float flags;
@@ -27,6 +31,10 @@ varying flat float tree_pick;
 
 float hash2(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float luma_of(vec3 c) {
+	return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
 void vertex() {
@@ -54,9 +62,17 @@ void fragment() {
 	NORMAL_MAP_DEPTH = normal_depth;
 	float glass = 1.0 - step(0.5, abs(flags - 1.0));
 	float foliage = max(1.0 - step(0.5, abs(flags - 2.0)), crown);
+	float cover = 0.0;
+	if (snow > 0.0) {
+		vec3 world_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		float clump = luma_of(detail) - 0.5;
+		cover = smoothstep(0.42, 0.72, world_normal.y + clump * 0.45) * snow * (1.0 - glass);
+		ALBEDO = mix(albedo, snow_colour * (0.92 + 0.08 * luma_of(detail)), cover);
+		ROUGHNESS = mix(COLOR.a, 0.6, cover);
+	}
 	EMISSION = glow_colour * glow * 2.2 * glass;
 	SPECULAR = mix(0.5, 0.8, glass);
-	RIM = 0.35 * foliage;
+	RIM = 0.35 * foliage * (1.0 - cover);
 	RIM_TINT = 0.6;
-	BACKLIGHT = min(albedo * 1.2, vec3(1.0)) * 0.35 * foliage;
+	BACKLIGHT = min(albedo * 1.2, vec3(1.0)) * 0.35 * foliage * (1.0 - cover);
 }

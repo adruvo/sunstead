@@ -1,9 +1,14 @@
 class_name ChimneySmoke
 extends GPUParticles3D
-## Thin smoke from every cottage chimney, one particle system for the whole village (one
-## draw call). Drifts with a light wind and fades. Hidden with reduced effects.
+## Thin smoke from every cottage chimney and from landmarks that burn (the beacon), one
+## particle system for the whole island (one draw call). Drifts with a light wind and
+## fades. Hidden with reduced effects.
 
 const CHIMNEY_TOPS: Dictionary[StringName, Vector3] = {&"cottage": Vector3(0.73, 1.33, 0.43)}
+## Landmarks with a fire on top: the height of the fire above their ground. A beacon's
+## smoke is thicker than a chimney's (its point is fed several times).
+const LANDMARK_FIRES: Dictionary[StringName, float] = {Landmarks.BEACON_CAIRN: 2.08}
+const FIRE_WEIGHT: int = 3
 const PER_CHIMNEY: int = 9
 const PUFF_SIZE: float = 0.26
 
@@ -43,9 +48,13 @@ func _ready() -> void:
 	emitting = false
 
 
-## Puts the emitters on the chimneys of the placed buildings.
+## Puts the emitters on the chimneys of the placed buildings and on burning landmarks.
 func rebuild(state: IslandState) -> void:
 	var points: PackedVector3Array = PackedVector3Array()
+	for feature: IslandFeature in state.terrain.features:
+		if feature.kind == IslandFeature.Kind.LANDMARK and LANDMARK_FIRES.has(feature.landmark):
+			for weight: int in FIRE_WEIGHT:
+				points.append(feature.position + Vector3.UP * LANDMARK_FIRES[feature.landmark])
 	for placed: Placement in state.placements:
 		if CHIMNEY_TOPS.has(placed.kind.id):
 			points.append(BuildingView.model_transform(placed) * CHIMNEY_TOPS[placed.kind.id])

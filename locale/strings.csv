@@ -210,3 +210,26 @@ PACK_NETS,Nets,Siete
 PACK_HARBOUR,Harbour,Prístav
 PACK_COURTYARD,Courtyard,Nádvorie
 PACK_PRESS,Cider press,Lis na mušt
+SEASON_WINTER,Winter,Zima
+BUILDING_ICE_HOUSE,Ice house,Ľadovňa
+WISH_ICE_HOUSE,Wants shade in the afternoon so the ice keeps.,"Chce poobede tieň, aby sa ľad udržal."
+PACK_ICE_HARVEST,Ice harvest,Zber ľadu
+PACK_ICE_FISHING,Ice fishing,Rybolov na ľade
+PACK_COLD_STORE,Cold store,Chladné zásoby
+PACK_MILLS,Mills,Mlyny
+ISLAND_FROSTMERE,Frostmere,Mrazivé pleso
+ISLAND_LANTERN_KEY,Lantern Key,Lampášový ostrov
+ISLAND_LONGNIGHT,Longnight,Dlhá noc
+LESSON_FROSTMERE,A frozen lake fills the middle and a frozen waterfall stands on the western ridge. The village rings the ice.,Stred vypĺňa zamrznuté pleso a na západnom hrebeni stojí zamrznutý vodopád. Dedina obkolesuje ľad.
+LESSON_LANTERN_KEY,A thin ring of land round a frozen lagoon. The old arch in the south throws a shadow with a hole in it.,Úzky prstenec zeme okolo zamrznutej lagúny. Starý oblúk na juhu vrhá tieň s dierou uprostred.
+LESSON_LONGNIGHT,The lowest sun of the year. Every shadow crosses half the island; only the hilltop sees the whole day.,Najnižšie slnko roka. Každý tieň prejde pol ostrova; celý deň vidí len vrchol kopca.
+HINT_CONTINUE,Continue,Pokračovať
+RESULT_FINALE,The longest night,Najdlhšia noc
+FINALE_LONGEST_NIGHT,"The longest night of the year comes to Longnight.","Na Dlhú noc prichádza najdlhšia noc roka."
+FINALE_WINDOWS,"One by one, the windows light.","Okná sa rozsvecujú jedno za druhým."
+FINALE_TOTALS,A year of light. Islands with a sun: {islands} · Suns: {suns} · Buildings: {buildings},Rok svetla. Ostrovy so slnkom: {islands} · Slnká: {suns} · Stavby: {buildings}
+FINALE_SUNRISE,"And then the sun comes back.","A potom sa slnko vráti."
+FINALE_YEAR_TURNED,The year has turned.,Rok sa obrátil.
+FINALE_THANKS,Thank you for playing.,Ďakujeme za hru.
+FINALE_CREDITS_ART,"Made in Godot. Every model, sound and shader made by hand for this game.","Vytvorené v Godote. Každý model, zvuk a shader vznikol ručne pre túto hru."
+FINALE_CREDITS_TOOLS,"Fonts: Figtree and Young Serif (SIL Open Font License).","Písma: Figtree a Young Serif (SIL Open Font License)."

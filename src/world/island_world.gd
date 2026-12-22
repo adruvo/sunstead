@@ -11,6 +11,8 @@ const COAST_FOAM: float = 0.8
 ## Land higher than this adds its peak to the framing, with room above it for a landmark.
 const PEAK_SHOWN: float = 1.5
 const PEAK_HEADROOM: float = 1.6
+## Room kept around a landmark when the island is framed, world units.
+const LANDMARK_ROOM: float = 0.6
 
 var library: ModelLibrary
 var sky: SkyRig
@@ -51,12 +53,18 @@ func setup(island_run: RunState) -> void:
 	water = WaterView.new()
 	add_child(water)
 	water.build(Vector2(field.width, field.depth) * 0.5)
+	var snow: float = look["snow"]
+	if snow > 0.0:
+		IceView.new().build_into(self, field)
 	var nature: IslandNature = IslandNature.new()
 	nature.name = "Nature"
 	add_child(nature)
 	nature.build(terrain, library, run.island.recipe.seed_value)
 	_dressing = GroundDressing.new()
 	_dressing.name = "Dressing"
+	_dressing.grass_share = look["grass"]
+	var flowers: float = look["flowers"]
+	_dressing.flower_share = minf(flowers, 1.0)
 	add_child(_dressing)
 	_dressing.build(terrain, library, run.island.recipe.seed_value)
 	village = VillageGround.new()
@@ -98,20 +106,14 @@ func coast_circle() -> Vector3:
 	return run.island.recipe.bounding_circle()
 
 
-## Points around the land (the hull of every land cell, pushed out a little for the beach
-## foam), at sea level. The camera frames these.
-## The points the camera keeps in view: the coast outline, the tops of the landmarks (sea
-## stacks stand off the coast) and, above the highest land, room for what stands there (a
-## fell with a stone ring must not leave the screen).
+## The points the camera keeps in view: the coast outline, every corner of the landmarks
+## (sea stacks stand off the coast; their foot in the sea must show as well as their top)
+## and, above the highest land, room for what stands there (a fell with a stone ring must
+## not leave the screen).
 func frame_points() -> PackedVector3Array:
 	var field: Heightfield = run.state.terrain.heightfield
 	var points: PackedVector3Array = outline_of(field)
-	for feature: IslandFeature in run.state.terrain.features:
-		if feature.kind == IslandFeature.Kind.LANDMARK:
-			var top: float = 0.0
-			for part: AABB in feature.boxes:
-				top = maxf(top, part.end.y)
-			points.append(Vector3(feature.position.x, top, feature.position.z))
+	points.append_array(landmark_points())
 	var peak: Vector3 = Vector3(0.0, -INF, 0.0)
 	for z: int in field.depth:
 		for x: int in field.width:
@@ -120,6 +122,18 @@ func frame_points() -> PackedVector3Array:
 				peak = Vector3(x + 0.5, field.cell_max(cell), z + 0.5)
 	if peak.y > PEAK_SHOWN:
 		points.append(peak + Vector3.UP * PEAK_HEADROOM)
+	return points
+
+
+## Every corner of the landmarks' boxes with some room around them, at least at sea level.
+func landmark_points() -> PackedVector3Array:
+	var points: PackedVector3Array = PackedVector3Array()
+	for feature: IslandFeature in run.state.terrain.features:
+		if feature.kind == IslandFeature.Kind.LANDMARK:
+			for part: AABB in feature.boxes:
+				var padded: AABB = part.grow(LANDMARK_ROOM)
+				for corner: int in 8:
+					points.append(padded.get_endpoint(corner).max(Vector3.ZERO))
 	return points
 
 
@@ -240,6 +254,11 @@ func _add_life(coast: Vector3) -> void:
 	_walkers = Walkers.new()
 	_walkers.setup(library, run.state.terrain.heightfield)
 	_life.add_child(_walkers)
+	var snow: float = Seasons.look(run.island.season)["snow"]
+	if snow > 0.0:
+		var snowfall: Snowfall = Snowfall.new()
+		snowfall.setup(coast)
+		_life.add_child(snowfall)
 	_boat = SailingBoat.new()
 	_boat.setup(library, coast)
 	add_child(_boat)

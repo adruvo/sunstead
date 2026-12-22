@@ -13,6 +13,9 @@ const PITCH_FAR_DEGREES: float = 42.0
 ## Screen margins (left, top, right, bottom as shares of the view) kept free when the
 ## whole island is framed: the top leaves room for the score card.
 const FRAME_MARGINS: Vector4 = Vector4(0.015, 0.105, 0.015, 0.0)
+## The score card at the top middle (shares of the view). The coast may pass under it, the
+## points in keep_clear (the landmarks) may not.
+const CARD_AREA: Rect2 = Rect2(0.36, 0.0, 0.28, 0.19)
 const EASE: float = 7.0
 
 var camera: Camera3D
@@ -21,6 +24,8 @@ var zoom: float = 0.6
 ## Extra slow turn in degrees per second (menu showcase).
 var drift: float = 0.0
 var invert_orbit: bool = false
+## Points that whole-island framing keeps out from under the score card.
+var keep_clear: PackedVector3Array = PackedVector3Array()
 var _focus: Vector3 = Vector3.ZERO
 var _yaw: float = 0.0
 var _shown_zoom: float = 0.6
@@ -173,6 +178,10 @@ func _fits(coast: PackedVector3Array) -> bool:
 			return false
 		var screen: Vector2 = camera.unproject_position(point)
 		if screen.x < low.x or screen.y < low.y or screen.x > high.x or screen.y > high.y:
+			return false
+	var card: Rect2 = Rect2(CARD_AREA.position * size, CARD_AREA.size * size)
+	for point: Vector3 in keep_clear:
+		if camera.is_position_behind(point) or card.has_point(camera.unproject_position(point)):
 			return false
 	return true
 

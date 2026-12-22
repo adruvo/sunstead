@@ -18,6 +18,7 @@ const SAVE_PATH: String = "user://autoplay_save.json"
 var argument: String = "play"
 
 var _do: AutoplayDriver
+var _pointer: AutoplayPointer
 var _player: GreedyPlayer = GreedyPlayer.new(77)
 
 
@@ -25,6 +26,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var size: Vector2i = DisplayServer.window_get_size()
 	_do = AutoplayDriver.new(get_tree(), "%dx%d" % [size.x, size.y])
+	_pointer = AutoplayPointer.new(_do, get_viewport())
 	for path: String in [SETTINGS_PATH, SAVE_PATH, SAVE_PATH + ".bak"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
@@ -81,16 +83,16 @@ func _play() -> void:
 	var select: Node = get_tree().current_scene.find_child("IslandSelect", true, false)
 	_do.expect(select != null, "play did not open the island map")
 	await _do.shot("island_select")
+	# The pack is chosen with a key pressed while the island still fades in and loads, as
+	# an impatient player does: the press must reach the pack choice, not get lost.
+	await _do.key(KEY_ENTER)
 	await _do.key(KEY_ENTER)
 	var island: IslandScene = await _island()
 	if island == null:
 		return
 	_do.expect(island.run().island.tutorial, "a new profile did not start on the tutorial island")
-	await _do.wait(1.0)
-	await _do.shot("pack_choice")
-	await _do.key(KEY_ENTER)
-	await _do.wait(0.4)
-	_do.expect(island.mode == IslandScene.Mode.PLACE, "a pack choice did not start placing")
+	await _do.until(func() -> bool: return island.mode == IslandScene.Mode.PLACE)
+	_do.expect(island.mode == IslandScene.Mode.PLACE, "a key pressed while loading was lost")
 	for count: int in 3:
 		await _place_next(island, count == 1)
 	await _do.shot("placing")
@@ -132,8 +134,12 @@ func _play() -> void:
 		_do.fail("continue did not open the island")
 		return
 	await _play_to_end(island)
+	await _do.until(func() -> bool: return _scene_name() == "MainMenu")
+	_do.scene_named("MainMenu")
 
 
+## Leaves to the menu from the pause menu and presses Continue at once, while the menu
+## still fades in: the kept press must open the island again.
 func _to_menu_and_back(placed: int) -> void:
 	for step: int in 2:
 		await _do.key(KEY_DOWN)
@@ -141,15 +147,6 @@ func _to_menu_and_back(placed: int) -> void:
 	await _do.wait(0.3)
 	await _do.key(KEY_RIGHT)
 	await _do.key(KEY_ENTER)
-	await _do.wait(2.5)
-	_do.scene_named("MainMenu")
-	for attempt: int in 20:
-		if _focus_name() == "Continue" and not SceneRouter.is_transitioning:
-			break
-		await _do.wait(0.25)
-	_do.expect(_focus_name() == "Continue", "the menu did not focus Continue")
-	_do.expect(not SceneRouter.is_transitioning, "the fade into the menu never ended")
-	await _do.shot("menu_continue")
 	await _do.key(KEY_ENTER)
 	var island: IslandScene = await _island()
 	if island:
@@ -189,13 +186,45 @@ func _play_to_end(island: IslandScene, prefix: String = "") -> void:
 			]
 		)
 	)
+	if Islands.is_last(island.run().island.id) and island.run().suns() >= 1:
+		await _finale()
+		return
 	for step: int in 3:
 		if _focus_name() != "Menu":
 			await _do.key(KEY_RIGHT)
 	_do.expect(_focus_name() == "Menu", "the results have no main menu button")
 	await _do.key(KEY_ENTER)
-	await _do.wait(2.0)
-	_do.scene_named("MainMenu")
+
+
+## The end of the campaign: the results lead on, the night plays with shots at dusk, in
+## the night and at sunrise, a press skips to the title and the next one returns home.
+func _finale() -> void:
+	for step: int in 3:
+		if _focus_name() != "Next":
+			await _do.key(KEY_LEFT)
+	_do.expect(_focus_name() == "Next", "the last island's results do not lead on")
+	await _do.key(KEY_ENTER)
+	await _do.until(func() -> bool: return _scene_name() == "Finale")
+	_do.expect(_scene_name() == "Finale", "the finale did not open")
+	for row: Array in [[9.0, "finale_dusk"], [22.0, "finale_night"], [34.0, "finale_sunrise"]]:
+		var moment: float = row[0]
+		var shot_name: String = row[1]
+		var finale: Finale = get_tree().current_scene as Finale
+		if finale == null:
+			return
+		await _do.wait(maxf(moment - finale.time, 0.0))
+		await _do.shot(shot_name)
+	await _do.key(KEY_ENTER)
+	await _do.wait(3.5)
+	await _do.shot("finale_title")
+	await _do.key(KEY_ENTER)
+	await _do.until(func() -> bool: return _scene_name() == "MainMenu")
+	_do.expect(_scene_name() == "MainMenu", "the finale did not return to the menu")
+
+
+func _scene_name() -> String:
+	var scene: Node = get_tree().current_scene
+	return String(scene.name) if scene != null else ""
 
 
 func _focus_name() -> String:
@@ -208,20 +237,20 @@ func _tour() -> void:
 	for id: StringName in Islands.CAMPAIGN:
 		Progress.unlock(Save.data, String(id))
 	var only: String = DevTools.argument(DevTools.user_arguments(), "--island")
+	for step: int in 2:
+		if _focus_name() != "Play":
+			await _do.key(KEY_UP)
 	for id: StringName in Islands.CAMPAIGN:
 		if _do.failed:
 			return
 		if not only.is_empty() and only != String(id):
 			continue
-		for attempt: int in 20:
-			if not SceneRouter.is_transitioning:
-				break
-			await _do.wait(0.25)
-		for step: int in 2:
-			if _focus_name() != "Play":
-				await _do.key(KEY_UP)
+		# Play is pressed at once, while the menu may still fade in from the last island.
 		await _do.key(KEY_ENTER)
-		await _do.wait(0.8)
+		await _do.until(
+			func() -> bool:
+				return get_tree().current_scene.find_child("IslandSelect", true, false) != null
+		)
 		for step: int in Islands.CAMPAIGN.size():
 			await _do.key(KEY_LEFT)
 		for step: int in Islands.CAMPAIGN.size():
@@ -234,7 +263,7 @@ func _tour() -> void:
 		var island: IslandScene = await _island()
 		if island == null:
 			return
-		await _do.wait(1.0)
+		await _do.wait(0.4)
 		await _do.shot("%s_pack" % id)
 		await _do.key(KEY_ENTER)
 		for count: int in 3:
@@ -255,7 +284,7 @@ func _place_next(island: IslandScene, with_pad: bool) -> void:
 	if with_pad:
 		await _do.pad(JOY_BUTTON_A)
 	else:
-		await _do.click(await _bring_into_view(island, target))
+		await _do.click(await _pointer.into_view(island, target))
 	await _do.wait(0.15)
 	if (
 		island.run().state.placements.size() == before
@@ -303,60 +332,10 @@ func _point_at_best(island: IslandScene, with_pad: bool) -> Vector2i:
 	var turned: Vector2i = kind.turned_size(move.rotation)
 	var target: Vector2i = move.cell + (turned - Vector2i.ONE) / 2
 	if with_pad:
-		await _pad_to(island, target)
+		await _pointer.pad_to(island, target)
 	else:
-		await _do.mouse_to(await _bring_into_view(island, target))
+		await _do.mouse_to(await _pointer.into_view(island, target))
 	return target
-
-
-## Pans the view with the WASD keys until a cell is well inside the screen, away from the
-## HUD, and returns where it is on screen.
-func _bring_into_view(island: IslandScene, target: Vector2i) -> Vector2:
-	var field: Heightfield = island.run().state.terrain.heightfield
-	var point: Vector3 = Vector3(target.x + 0.5, 0.0, target.y + 0.5)
-	point.y = field.height_at(point.x, point.z)
-	var area: Rect2 = get_viewport().get_visible_rect()
-	var safe: Rect2 = area.grow_individual(
-		-area.size.x * 0.22, -area.size.y * 0.2, -area.size.x * 0.22, -area.size.y * 0.3
-	)
-	for attempt: int in 30:
-		await _do.wait(0.12)
-		var screen: Vector2 = island.camera.camera.unproject_position(point)
-		if safe.has_point(screen):
-			return screen
-		var keys: Array[Key] = []
-		if screen.x < safe.position.x:
-			keys.append(KEY_A)
-		elif screen.x > safe.end.x:
-			keys.append(KEY_D)
-		if screen.y < safe.position.y:
-			keys.append(KEY_W)
-		elif screen.y > safe.end.y:
-			keys.append(KEY_S)
-		await _do.hold(keys, 0.15)
-	return island.camera.camera.unproject_position(point)
-
-
-func _pad_to(island: IslandScene, target: Vector2i) -> void:
-	var buttons: Dictionary[JoyButton, Vector2i] = {
-		JOY_BUTTON_DPAD_UP: Vector2i(0, -1),
-		JOY_BUTTON_DPAD_DOWN: Vector2i(0, 1),
-		JOY_BUTTON_DPAD_LEFT: Vector2i(-1, 0),
-		JOY_BUTTON_DPAD_RIGHT: Vector2i(1, 0),
-	}
-	for attempt: int in 60:
-		var gap: Vector2i = target - island.cursor.cell
-		if gap == Vector2i.ZERO:
-			return
-		for button: JoyButton in buttons:
-			var step: Vector2i = island.camera.grid_step(buttons[button])
-			if (
-				(step.x != 0 and signi(step.x) == signi(gap.x))
-				or (step.y != 0 and signi(step.y) == signi(gap.y))
-			):
-				await _do.pad(button)
-				break
-	_do.fail("the pad cursor did not reach %s" % str(target))
 
 
 func _settle(island: IslandScene) -> void:

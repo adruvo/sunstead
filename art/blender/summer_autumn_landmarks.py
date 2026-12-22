@@ -15,15 +15,8 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh  # noqa: E402
 import kit  # noqa: E402
-from kit import Part, g  # noqa: E402
+from kit import Part, g, ring  # noqa: E402
 from mathutils import Matrix  # noqa: E402
-
-
-def ring(count, radius, centre=(0.0, 0.0), phase=0.0):
-    """Points around a centre in game (x, z), with their angle in degrees."""
-    for i in range(count):
-        angle = phase + 2 * math.pi * i / count
-        yield i, centre[0] + radius * math.cos(angle), centre[1] + radius * math.sin(angle), math.degrees(angle)
 
 
 def beam(part, x, p0, p1, name, thick=0.035, bevel=0.0):
@@ -371,17 +364,18 @@ def nest(part, x, z, y, seed):
 
 
 def rookery_stack():
+    """A broad foot in the surf narrowing to a turf crown crowded with rooks' nests: a stack,
+    not a table, so it reads from across the island."""
     part = Part("landmark_rookery_stack")
-    layers = stack_profile(9, (0.8, 0.74), 0.92, 4)
+    layers = stack_profile(11, (0.8, 0.74), 0.5, 4)
     stack_layers(part, layers, 21)
-    part.blob((0.0, 2.0, 0.0), (0.72, 0.16, 0.66), "rock", rings=5, sides=12, seed=8, rough=0.08)
-    part.blob((0.0, 2.1, 0.0), (0.66, 0.08, 0.6), "mound", rings=5, sides=12, seed=9, rough=0.1)
-    for i, (x, z) in enumerate(((-0.33, -0.24), (0.05, -0.27), (0.36, -0.12), (-0.32, 0.18), (0.0, 0.08),
-                                (0.3, 0.24))):
-        nest(part, x, z, 2.12, i)
-    guano(part, layers, (3, 5, 6, 7, 8, 8), 1.1)
-    for i, x, z, _ in ring(6, 0.62, phase=0.5):
-        part.blob((x, 2.12, z), (0.07, 0.04, 0.06), "grass_tuft", rings=3, sides=6, seed=i, rough=0.3)
+    part.blob((0.0, 2.6, 0.0), (0.4, 0.14, 0.36), "rock", rings=5, sides=12, seed=8, rough=0.1)
+    part.blob((0.0, 2.7, 0.0), (0.36, 0.07, 0.32), "mound", rings=5, sides=12, seed=9, rough=0.12)
+    for i, (x, z) in enumerate(((-0.2, -0.12), (0.08, -0.18), (0.22, 0.04), (-0.16, 0.15), (0.06, 0.16))):
+        nest(part, x, z, 2.72, i)
+    guano(part, layers, (3, 5, 6, 7, 8, 9, 10), 1.1)
+    for i, x, z, _ in ring(6, 0.32, phase=0.5):
+        part.blob((x, 2.72, z), (0.06, 0.04, 0.05), "grass_tuft", rings=3, sides=6, seed=i, rough=0.3)
     return part.done()
 
 

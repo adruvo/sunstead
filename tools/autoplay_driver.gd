@@ -22,6 +22,14 @@ func wait(seconds: float) -> void:
 	await _tree.create_timer(seconds, true, false, true).timeout
 
 
+## Waits until a condition holds, at most a number of seconds, checking every frame.
+func until(condition: Callable, seconds: float = 20.0) -> void:
+	var waited: float = 0.0
+	while condition.call() != true and waited < seconds:
+		await _tree.process_frame
+		waited += _tree.root.get_process_delta_time()
+
+
 ## Press and release on separate frames, then give the game a moment to react. Each wait
 ## is at least one frame, so slow renderers (CI) spend two frames per key, not three.
 func key(keycode: Key, shift: bool = false, ctrl: bool = false) -> void:

@@ -204,6 +204,21 @@ def place_glass(rng):
     return fade(loud(room(sig, rng, 1.0, 0.25, 0.25), 0.62))
 
 
+def place_ice(rng):
+    """Boots in snow, a stone thud, then sawn ice blocks knocking together."""
+    length = 1.1
+    crunch = band(noise(rng, length), 900, 7000, 2)
+    grains = (rng.random(int(length * RATE)) > 0.985).astype(float)
+    crunch *= band(grains, 0, 3000, 1) * 6.0 + 0.2
+    crunch *= envelope(length, 0.01, 0.09)
+    sig = crunch * 0.5 + thud(rng, length, 90, 1500, 0.05, body_freq=85) * 0.8
+    for i, freq in enumerate([2349.3, 2793.8, 3520.0]):
+        start = int((0.12 + 0.09 * i) * RATE)
+        clink = bell(freq, 0.5) * np.exp(-seconds(0.5) * 9) * (0.22 - 0.04 * i)
+        sig[start:start + len(clink)] += clink[: len(sig) - start]
+    return fade(loud(room(sig, rng, 1.0, 0.22, 0.22), 0.62))
+
+
 def invalid(rng):
     sig = thud(rng, 0.14, 300, 1500, 0.02, body_freq=150)
     return fade(loud(sig, 0.35))
@@ -402,19 +417,33 @@ def music_end(rng):
     return piece(rng, ["G", "D", "Em", "A"], 4, 60, 0.6, 2)
 
 
+def music_finale(rng):
+    """The campaign's end: slower, with a bell on every chord, like the year turning."""
+    progression = ["G", "D", "Bm", "A", "G", "Em", "A", "D"]
+    body = piece(rng, progression, 4, 54, 0.4, 2)
+    chord_len = 4 * 60.0 / 54
+    for i, name in enumerate(progression * 2):
+        start = int(i * chord_len * RATE)
+        ring = bell(CHORDS[name][2] * 2, 4.0) * 0.06
+        end = min(len(body), start + len(ring))
+        body[start:end] += ring[: end - start]
+    return loud(body, 0.55)
+
+
 SOUNDS = {
     "ui_hover": ui_hover, "ui_click": ui_click, "ui_confirm": ui_confirm, "ui_back": ui_back, "ui_error": ui_error,
     "cursor_step": cursor_step, "card_pick": card_pick, "rotate": rotate,
     "place_timber": place_timber, "place_stone": place_stone, "place_earth": place_earth,
     "place_cloth": place_cloth, "place_leaves": place_leaves, "place_hives": place_hives,
-    "place_glass": place_glass, "invalid": invalid, "loss": loss,
+    "place_glass": place_glass, "place_ice": place_ice, "invalid": invalid, "loss": loss,
     "week_bell": week_bell, "pack_open": pack_open, "undo": undo,
     "timelapse_start": timelapse_start, "timelapse_end": timelapse_end, "season_end": season_end,
 }
 for _i in range(len(PENTATONIC)):
     SOUNDS["score_%d" % _i] = score_tick(_i)
 LOOPS = {"amb_sea": amb_sea, "amb_wind": amb_wind, "amb_birds": amb_birds, "amb_crickets": amb_crickets,
-         "music_menu": music_menu, "music_island": music_island, "music_end": music_end}
+         "music_menu": music_menu, "music_island": music_island, "music_end": music_end,
+         "music_finale": music_finale}
 
 
 def main():

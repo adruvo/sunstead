@@ -3,7 +3,8 @@ extends RefCounted
 ## The one-of-a-kind landmark of each island: its footprint in cells and its scored boxes.
 ## Local frame: the origin is the middle of the footprint on the ground, x east, y up,
 ## z south, before the landmark's quarter turn. The models in art/blender/landmarks.py and
-## art/blender/summer_autumn_landmarks.py (named landmark_<id>) hug these boxes;
+## art/blender/summer_autumn_landmarks.py and art/blender/winter_landmarks.py (named
+## landmark_<id>) hug these boxes;
 ## test/unit/world_test.gd checks it. Sea stacks stand on the sea bed, so their boxes
 ## reach below the ground of their cell.
 
@@ -16,6 +17,9 @@ const STONE_RING: StringName = &"stone_ring"
 const CIDER_MILL: StringName = &"cider_mill"
 const SEA_STACK: StringName = &"sea_stack"
 const ROOKERY_STACK: StringName = &"rookery_stack"
+const FROZEN_FALLS: StringName = &"frozen_falls"
+const LANTERN_ARCH: StringName = &"lantern_arch"
+const YULE_FIR: StringName = &"yule_fir"
 
 ## id: [footprint, [box from, box to, ...]]
 const TABLE: Dictionary[StringName, Array] = {
@@ -23,10 +27,10 @@ const TABLE: Dictionary[StringName, Array] = {
 	[
 		Vector2i(1, 1),
 		[
-			Vector3(-0.38, -0.05, -0.38),
-			Vector3(0.38, 0.62, 0.38),
-			Vector3(-0.16, 0.62, -0.16),
-			Vector3(0.16, 1.55, 0.16),
+			Vector3(-0.45, -0.05, -0.45),
+			Vector3(0.45, 0.84, 0.45),
+			Vector3(-0.2, 0.84, -0.2),
+			Vector3(0.2, 2.12, 0.2),
 		],
 	],
 	GREAT_WILLOW:
@@ -112,9 +116,47 @@ const TABLE: Dictionary[StringName, Array] = {
 		Vector2i(2, 2),
 		[
 			Vector3(-0.9, -1.2, -0.85),
-			Vector3(0.9, 2.2, 0.85),
-			Vector3(-0.5, 2.2, -0.4),
-			Vector3(0.5, 2.45, 0.4),
+			Vector3(0.9, 1.1, 0.85),
+			Vector3(-0.62, 1.1, -0.58),
+			Vector3(0.62, 2.55, 0.58),
+			Vector3(-0.42, 2.55, -0.38),
+			Vector3(0.42, 2.85, 0.38),
+		],
+	],
+	FROZEN_FALLS:
+	[
+		Vector2i(2, 2),
+		[
+			Vector3(-0.95, -0.1, -0.9),
+			Vector3(0.95, 1.45, 0.9),
+			Vector3(-0.55, 1.45, -0.6),
+			Vector3(0.55, 1.95, 0.3),
+		],
+	],
+	LANTERN_ARCH:
+	[
+		Vector2i(3, 1),
+		[
+			Vector3(-1.45, -0.1, -0.4),
+			Vector3(-0.8, 1.25, 0.4),
+			Vector3(0.8, -0.1, -0.4),
+			Vector3(1.45, 1.25, 0.4),
+			Vector3(-1.45, 1.25, -0.36),
+			Vector3(1.45, 1.75, 0.36),
+		],
+	],
+	YULE_FIR:
+	[
+		Vector2i(1, 1),
+		[
+			Vector3(-0.12, 0.0, -0.12),
+			Vector3(0.12, 0.4, 0.12),
+			Vector3(-0.48, 0.35, -0.48),
+			Vector3(0.48, 1.6, 0.48),
+			Vector3(-0.34, 1.6, -0.34),
+			Vector3(0.34, 2.6, 0.34),
+			Vector3(-0.16, 2.6, -0.16),
+			Vector3(0.16, 3.35, 0.16),
 		],
 	],
 }

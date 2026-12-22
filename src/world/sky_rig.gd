@@ -108,6 +108,11 @@ func set_season(look: Dictionary) -> void:
 	_sun_share = look["sun_share"]
 	_sky_tint = look["sky_tint"]
 	_sky_share = look["sky_share"]
+	# Shade lit by a cool colour instead of only the sky: the long blue shadows of winter.
+	var shade: Color = look["shade_tint"]
+	var shade_share: float = look["shade_share"]
+	environment.ambient_light_color = shade
+	environment.ambient_light_sky_contribution = 1.0 - 0.6 * shade_share
 
 
 func apply_settings(data: SettingsData) -> void:

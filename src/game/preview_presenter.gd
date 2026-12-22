@@ -4,6 +4,9 @@ extends Node3D
 ## ground, and for each building the placement changes a ring on the ground and a badge
 ## with what it would win or lose.
 
+## Highest the result badge floats above the building's base.
+const BADGE_CEILING: float = 1.5
+
 var fan: ShadowFan
 var clock: SunClock
 var ghost: Ghost
@@ -48,8 +51,7 @@ func show_preview(preview: PlacementPreview, ghost_at: Placement, path: SunPath)
 		badges.finish()
 		return
 	clock.show_for(preview, path)
-	var top: float = preview.placement.bounds().end.y
-	badges.add(Vector3(centre.x, top, centre.y), preview.delta, true)
+	badges.add(Vector3(centre.x, _badge_height(preview.placement), centre.y), preview.delta, true)
 	var rings: Dictionary[Rect2, int] = {}
 	for index: int in preview.changes:
 		var view: BuildingView = _world.view_at(index)
@@ -60,7 +62,16 @@ func show_preview(preview: PlacementPreview, ghost_at: Placement, path: SunPath)
 		badges.add(Vector3(middle.x, other.bounds().end.y, middle.y), preview.changes[index])
 		rings[VillageGround.footprint(other)] = preview.changes[index]
 	badges.finish()
-	fan.show_for(preview.placement, path, rings)
+	var kind: BuildingKind = preview.placement.kind
+	var reach: float = kind.radius if kind.rule == BuildingKind.Rule.NEIGHBOURS else 0.0
+	fan.show_for(preview.placement, path, rings, reach)
+
+
+## Where the result of the building in hand floats: over its body, but never higher than
+## BADGE_CEILING above its base, so a spire or a lighthouse does not carry it up under
+## the score card.
+static func _badge_height(placed: Placement) -> float:
+	return minf(placed.bounds().end.y, placed.base + BADGE_CEILING)
 
 
 func clear() -> void:

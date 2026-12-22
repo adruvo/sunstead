@@ -2,8 +2,8 @@ class_name Islands
 extends RefCounted
 ## The hand-shaped campaign islands, in campaign order. Each is data: a shape recipe, a
 ## landmark, a season calendar, a pack table and sun goals (docs/gdd.md, "Campaign
-## islands"). The islands themselves live in SpringIslands, SummerIslands and
-## AutumnIslands.
+## islands"). The islands themselves live in SpringIslands, SummerIslands, AutumnIslands
+## and WinterIslands.
 
 const FIRSTLIGHT_SKERRY: StringName = &"firstlight_skerry"
 const WILLOW_HOLM: StringName = &"willow_holm"
@@ -14,6 +14,9 @@ const LARK_FELL: StringName = &"lark_fell"
 const EMBERHOLLOW: StringName = &"emberhollow"
 const CIDER_POINT: StringName = &"cider_point"
 const ROOKSTACK: StringName = &"rookstack"
+const FROSTMERE: StringName = &"frostmere"
+const LANTERN_KEY: StringName = &"lantern_key"
+const LONGNIGHT: StringName = &"longnight"
 ## Campaign order: finishing one (one sun) opens the next.
 const CAMPAIGN: Array[StringName] = [
 	FIRSTLIGHT_SKERRY,
@@ -25,6 +28,9 @@ const CAMPAIGN: Array[StringName] = [
 	EMBERHOLLOW,
 	CIDER_POINT,
 	ROOKSTACK,
+	FROSTMERE,
+	LANTERN_KEY,
+	LONGNIGHT,
 ]
 
 
@@ -48,11 +54,22 @@ static func by_id(id: StringName) -> IslandDef:
 			return AutumnIslands.cider_point()
 		ROOKSTACK:
 			return AutumnIslands.rookstack()
+		FROSTMERE:
+			return WinterIslands.frostmere()
+		LANTERN_KEY:
+			return WinterIslands.lantern_key()
+		LONGNIGHT:
+			return WinterIslands.longnight()
 	return null
 
 
 static func ids() -> Array[StringName]:
 	return CAMPAIGN.duplicate()
+
+
+## True for the island whose first sun ends the campaign.
+static func is_last(id: StringName) -> bool:
+	return CAMPAIGN.back() == id
 
 
 ## The island after this one in the campaign, &"" for the last.

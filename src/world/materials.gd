@@ -82,6 +82,8 @@ const TABLE: Dictionary[StringName, Array] = {
 	&"verdigris": [Color("5f9c8a"), Detail.ROOF, 0.6],
 	&"guano": [Color("ebe6da"), Detail.STONE, 0.95],
 	&"wet_wood": [Color("4a3a2c"), Detail.WOOD, 0.55],
+	&"lamp_lens": [Color("ffe2a0"), Detail.NONE, 0.1],
+	&"ice_block": [Color("bcdbe8"), Detail.NONE, 0.06],
 }
 const DETAIL_FILES: Dictionary[Detail, String] = {
 	Detail.PLASTER: "plaster",
@@ -93,12 +95,16 @@ const DETAIL_FILES: Dictionary[Detail, String] = {
 }
 const TEXTURE_FOLDER: String = "res://assets/textures/"
 const GLOWING: Array[StringName] = [
-	&"glass", &"glass_stained", &"glass_clear", &"ember_coals", &"lantern_glass"
+	&"glass", &"glass_stained", &"glass_clear", &"ember_coals", &"lantern_glass", &"lamp_lens"
 ]
+## Clear glass you can see through (glasshouse panes, lighthouse lanterns): drawn as a
+## second surface with the glass shader. Window glass stays dark and solid.
+const CLEAR: Array[StringName] = [&"glass_clear", &"lantern_glass"]
 const FOLIAGE: Array[Detail] = [Detail.LEAVES]
 ## Crowns of the round trees and bushes: the season repaints them (model shader).
 const CROWNS: Array[StringName] = [&"leaf_autumn_gold", &"leaf_autumn_red", &"leaf_autumn_orange"]
 const MODEL_SHADER: Shader = preload("res://src/world/shaders/model.gdshader")
+const GLASS_SHADER: Shader = preload("res://src/world/shaders/glass.gdshader")
 const LAYER_PIXELS: int = 512
 ## Vertex flags read by the model shader.
 const FLAG_GLASS: float = 1.0
@@ -106,6 +112,8 @@ const FLAG_FOLIAGE: float = 2.0
 const FLAG_CROWN: float = 3.0
 
 static var _model_material: ShaderMaterial
+static var _glass_material: ShaderMaterial
+static var _glow_scale: float = 1.0
 
 
 ## The one material every baked model uses. Built once: two texture arrays of the detail
@@ -132,6 +140,18 @@ static func model_material() -> ShaderMaterial:
 	_model_material.set_shader_parameter("details", colours)
 	_model_material.set_shader_parameter("normals", bumps)
 	return _model_material
+
+
+## The see-through material of clear glass (CLEAR).
+static func glass_material() -> ShaderMaterial:
+	if _glass_material == null:
+		_glass_material = ShaderMaterial.new()
+		_glass_material.shader = GLASS_SHADER
+	return _glass_material
+
+
+static func is_clear(surface_name: StringName) -> bool:
+	return surface_name in CLEAR
 
 
 ## What a named surface puts into its vertices for the model shader: linear albedo with
@@ -162,13 +182,16 @@ static func has_material(surface_name: StringName) -> bool:
 ## Paints the deciduous crowns for a season (src/data/seasons.gd look).
 static func set_season(look: Dictionary) -> void:
 	var material: ShaderMaterial = model_material()
-	for key: String in ["crown_mix", "crown_a", "crown_b", "crown_c", "blossom"]:
+	for key: String in ["crown_mix", "crown_a", "crown_b", "crown_c", "blossom", "snow"]:
 		material.set_shader_parameter(key, look[key])
+	_glow_scale = look["window_glow"]
 
 
-## Lamps behind the windows: 0 by day, 1 at dusk.
+## Lamps behind the windows: 0 by day, 1 at dusk (brighter in winter, by the season's
+## window_glow).
 static func set_window_glow(amount: float) -> void:
-	model_material().set_shader_parameter("glow", clampf(amount, 0.0, 1.0))
+	for material: ShaderMaterial in [model_material(), glass_material()]:
+		material.set_shader_parameter("glow", clampf(amount, 0.0, 1.0) * _glow_scale)
 
 
 static func _layer(path: String, fallback: Color) -> Image:

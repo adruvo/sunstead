@@ -57,6 +57,11 @@ func run() -> RunState:
 	return session.run
 
 
+## The scene router hands kept key presses over once the island has loaded.
+func accepts_input() -> bool:
+	return mode != Mode.LOADING
+
+
 func _build() -> void:
 	world = IslandWorld.new()
 	world.name = "World"
@@ -67,6 +72,8 @@ func _build() -> void:
 	add_child(camera)
 	var field: Heightfield = session.run.state.terrain.heightfield
 	camera.set_bounds(Rect2(3.0, 3.0, field.width - 6.0, field.depth - 6.0))
+	camera.heading = session.run.island.view_heading
+	camera.keep_clear = world.landmark_points()
 	camera.frame_island(world.frame_points(), true)
 	presenter = PreviewPresenter.new()
 	presenter.name = "Preview"
@@ -87,6 +94,7 @@ func _build() -> void:
 	add_child(clock)
 	clock.hour_changed.connect(_on_hour_changed)
 	clock.day_finished.connect(_on_day_finished)
+	clock.set_season(Seasons.look(session.run.island.season))
 	clock.set_path(session.run.state.sun)
 	clock.zoom = camera.zoom
 	_pause = IslandPause.new()
@@ -129,7 +137,7 @@ func _enter_phase() -> void:
 		RunState.Phase.PLACE:
 			mode = Mode.PLACE
 			if state.count_in_hand(cursor.building) <= 0:
-				cursor.building = _first_in_hand()
+				cursor.building = state.first_in_hand(Buildings.ORDER)
 			_hint(Onboarding.MOVE)
 		RunState.Phase.ENDED:
 			_show_results()
@@ -157,7 +165,7 @@ func place() -> void:
 	_moves_since_hint += 1
 	if onboarding.placed():
 		hud.show_hint("")
-	if session.run.actions.size() >= 4 and _count_places() == 3:
+	if session.run.actions.size() >= 4 and session.run.place_count() == 3:
 		_hint(Onboarding.DAY)
 	_after_action(preview)
 
@@ -351,21 +359,6 @@ func _hint(key: String) -> void:
 		)
 
 
-func _first_in_hand() -> StringName:
-	for id: StringName in Buildings.ORDER:
-		if session.run.count_in_hand(id) > 0:
-			return id
-	return &""
-
-
-func _count_places() -> int:
-	var count: int = 0
-	for action: RunAction in session.run.actions:
-		if action.type == RunAction.Type.PLACE:
-			count += 1
-	return count
-
-
 func _nudge_camera(view: BuildingView) -> void:
 	if Juice.reduced_motion:
 		return
@@ -384,6 +377,10 @@ func _on_again() -> void:
 
 
 func _on_next() -> void:
+	if Islands.is_last(session.island_id):
+		Finale.run_shown = session.run
+		SceneRouter.go_to_finale()
+		return
 	island_requested = Islands.next_of(session.island_id)
 	SceneRouter.go_to_game()
 

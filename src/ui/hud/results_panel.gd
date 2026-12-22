@@ -74,11 +74,14 @@ func _ready() -> void:
 
 
 ## opened is the island this run opened in the campaign (&"" when none). The next island
-## button shows when the next island is open.
+## button shows when the next island is open; on the last island, once it has a sun, it
+## leads to the end of the year instead.
 func show_result(run: RunState, best: int, new_best: bool, opened: StringName = &"") -> void:
 	_title.text = ENDING_KEYS[run.ending]
 	var next: StringName = Islands.next_of(run.island.id)
-	next_button.visible = next != &"" and Progress.is_unlocked(Save.data, String(next))
+	var finale: bool = Islands.is_last(run.island.id) and run.suns() >= 1
+	next_button.text = "RESULT_FINALE" if finale else "RESULT_NEXT"
+	next_button.visible = finale or (next != &"" and Progress.is_unlocked(Save.data, String(next)))
 	again_button.theme_type_variation = &"" if next_button.visible else &"PrimaryButton"
 	_opened.visible = opened != &""
 	if opened != &"":

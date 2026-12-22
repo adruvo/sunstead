@@ -70,6 +70,23 @@ func hand_size() -> int:
 	return total
 
 
+## The first building of an order that is in the hand, &"" when the hand is empty.
+func first_in_hand(order: Array[StringName]) -> StringName:
+	for id: StringName in order:
+		if count_in_hand(id) > 0:
+			return id
+	return &""
+
+
+## How many place actions the log holds, undone ones included.
+func place_count() -> int:
+	var count: int = 0
+	for action: RunAction in actions:
+		if action.type == RunAction.Type.PLACE:
+			count += 1
+	return count
+
+
 func count_in_hand(building: StringName) -> int:
 	return hand.get(building, 0)
 

@@ -129,3 +129,20 @@ func test_pack_deck_varies_and_respects_allowed_packs() -> void:
 		assert_int(PackDef.new(&"x").with(Buildings.COTTAGE, 2).with(Buildings.CELLAR, 3).size())
 		. is_equal(5)
 	)
+
+
+func test_first_in_hand_and_place_count_follow_the_log() -> void:
+	var run: RunState = _run()
+	assert_str(String(run.first_in_hand(Buildings.ORDER))).is_empty()
+	run.apply(RunAction.pick(0))
+	var first: StringName = run.first_in_hand(Buildings.ORDER)
+	assert_int(run.count_in_hand(first)).is_greater(0)
+	for id: StringName in Buildings.ORDER.slice(0, Buildings.ORDER.find(first)):
+		assert_int(run.count_in_hand(id)).is_equal(0)
+	var player: GreedyPlayer = GreedyPlayer.new(4)
+	run.apply(player.best_move(run))
+	assert_int(run.place_count()).is_equal(1)
+	run.apply(RunAction.undo())
+	assert_int(run.place_count()).is_equal(1)
+	run.apply(player.best_move(run))
+	assert_int(run.place_count()).is_equal(2)

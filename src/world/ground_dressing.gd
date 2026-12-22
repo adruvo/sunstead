@@ -32,6 +32,9 @@ const BEACH_TOP: float = 0.34
 const FLAT_STEP: float = 0.35
 const PATH_CLEARANCE: float = 0.26
 
+## Shares of grass tufts and wild flowers that stand up (Seasons look "grass", "flowers").
+var grass_share: float = 1.0
+var flower_share: float = 1.0
 var _multis: Array[MultiMesh] = []
 var _transforms: Array[Array] = []
 var _layer: PackedInt32Array = PackedInt32Array()
@@ -113,8 +116,9 @@ func _dress_cell(field: Heightfield, cell: Vector2i, by_tree: bool, by_rock: boo
 		return
 	var tufts: int = 3 if step <= FLAT_STEP else 2
 	for count: int in tufts:
-		_put(field, cell, TUFT, 0.8, 1.5)
-	var flower_chance: float = 0.04 + 0.6 * smoothstep(0.15, 0.55, patch)
+		if grass_share >= 1.0 or _rng.randf() < grass_share:
+			_put(field, cell, TUFT, 0.8, 1.5)
+	var flower_chance: float = (0.04 + 0.6 * smoothstep(0.15, 0.55, patch)) * flower_share
 	for count: int in 2:
 		if _rng.randf() < flower_chance:
 			_put(field, cell, FLOWERS, 0.9, 1.5)

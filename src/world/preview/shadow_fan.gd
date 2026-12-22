@@ -7,8 +7,9 @@ extends Node3D
 ## - lines: the outline of every second sample's shadow, coloured by the hour (morning
 ##   blue, midday gold, evening ember), drawn like a soft brush stroke: a dark wash under it
 ##   so it reads on any ground, a faint glow of its own colour and a core with soft edges
-##   and round joins; and a ring under every neighbour the placement changes (gain gold,
-##   loss red).
+##   and round joins; a ring under every neighbour the placement changes (gain gold,
+##   loss red); and for buildings that count their neighbours, a dashed circle of their
+##   reach painted on the ground.
 ## Shadows are the scored boxes pushed along the sun, so the fan shows what the score uses.
 
 const REGION: float = 26.0
@@ -33,6 +34,8 @@ const PAINT_MIX: float = 0.06
 const PAPER: Color = Color("fff1da")
 const RING_WIDTH: float = 6.0
 const RING_GROW: float = 0.14
+const REACH_DASHES: int = 48
+const REACH_WIDTH: float = 5.0
 
 var _fill_viewport: SubViewport
 var _line_viewport: SubViewport
@@ -44,6 +47,9 @@ var _outlines: Array[PackedVector2Array] = []
 var _outline_colours: Array[Color] = []
 var _rings: Array[Rect2] = []
 var _ring_colours: Array[Color] = []
+## Reach circle in line pixels: centre and radius (0: none).
+var _reach_centre: Vector2 = Vector2.ZERO
+var _reach_radius: float = 0.0
 var _wash_lines: Array[Line2D] = []
 var _glow_lines: Array[Line2D] = []
 var _core_lines: Array[Line2D] = []
@@ -72,8 +78,11 @@ func _ready() -> void:
 
 
 ## Draws the fan of a placement for a sun path, with rings under the changed neighbours
-## (world footprint, points won or lost). Hidden when placed is null.
-func show_for(placed: Placement, path: SunPath, changed: Dictionary[Rect2, int] = {}) -> void:
+## (world footprint, points won or lost) and the reach of a building that counts its
+## neighbours (radius in cells, 0 for none). Hidden when placed is null.
+func show_for(
+	placed: Placement, path: SunPath, changed: Dictionary[Rect2, int] = {}, reach: float = 0.0
+) -> void:
 	if placed == null:
 		hide_fan()
 		return
@@ -98,6 +107,9 @@ func show_for(placed: Placement, path: SunPath, changed: Dictionary[Rect2, int] 
 		var scale: float = float(LINE_PIXELS) / REGION
 		_rings.append(Rect2((grown.position - corner) * scale, grown.size * scale))
 		_ring_colours.append(Palette.positive() if changed[area] >= 0 else Palette.negative())
+	var pixel_scale: float = float(LINE_PIXELS) / REGION
+	_reach_centre = (placed.centre() - corner) * pixel_scale
+	_reach_radius = reach * pixel_scale
 	_fill_canvas.queue_redraw()
 	_line_canvas.queue_redraw()
 	_update_strokes()
@@ -187,11 +199,36 @@ func _draw_fill() -> void:
 
 
 func _draw_rings() -> void:
+	if _reach_radius > 0.0:
+		_draw_reach()
 	for index: int in _rings.size():
 		var tint: Color = _ring_colours[index]
 		_line_canvas.draw_rect(_rings[index], Color(tint, 0.22), true)
 		_line_canvas.draw_rect(_rings[index], WASH, false, RING_WIDTH + 5.0, true)
 		_line_canvas.draw_rect(_rings[index], Color(tint, 0.95), false, RING_WIDTH, true)
+
+
+## The reach: a faint wash inside and a dashed gold circle over a dark wash, so it reads
+## on grass and sand without hiding the ground.
+func _draw_reach() -> void:
+	_line_canvas.draw_circle(_reach_centre, _reach_radius, Color(Palette.ACCENT, 0.07))
+	var step: float = TAU / REACH_DASHES
+	for dash: int in REACH_DASHES:
+		var start: float = dash * step
+		var end: float = start + step * 0.55
+		_line_canvas.draw_arc(
+			_reach_centre, _reach_radius, start, end, 6, WASH, REACH_WIDTH + 4.0, true
+		)
+		_line_canvas.draw_arc(
+			_reach_centre,
+			_reach_radius,
+			start,
+			end,
+			6,
+			Color(Palette.ACCENT, 0.9),
+			REACH_WIDTH,
+			true
+		)
 
 
 ## Points the pooled strokes at the current outlines: all washes first, then all glows,

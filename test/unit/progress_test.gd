@@ -137,3 +137,13 @@ func test_one_sun_opens_the_next_island() -> void:
 	assert_array(Progress.unlocked(junk)).contains_exactly(
 		[String(Islands.CAMPAIGN[0]), String(Islands.BELLROCK)]
 	)
+
+
+func test_campaign_totals_count_lit_islands_suns_and_buildings() -> void:
+	var data: Dictionary = SaveMigrations.defaults()
+	assert_object(Progress.campaign_totals(data)).is_equal(Vector3i.ZERO)
+	Progress.record_run(data, "emberhollow", 240, 2)
+	Progress.record_run(data, "longnight", 200, 1)
+	Progress.record_run(data, "frostmere", 40, 0)
+	Progress.add_stat(data, "placements", 57)
+	assert_object(Progress.campaign_totals(data)).is_equal(Vector3i(2, 3, 57))

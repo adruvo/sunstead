@@ -42,6 +42,7 @@ func set_season(look: Dictionary) -> void:
 	_material.set_shader_parameter("dry_amount", look["dry"])
 	_material.set_shader_parameter("russet_amount", look["russet"])
 	_material.set_shader_parameter("flower_amount", look["flowers"])
+	_material.set_shader_parameter("snow_amount", look["snow"])
 
 
 ## Shows the cell grid near a point (strength 0 hides it).

@@ -6,6 +6,8 @@ shader_type spatial;
 // - shore: a beach whose width wanders, shingle where it is narrow, a drift line, wet sand,
 //   and a sea bed that darkens with depth;
 // - slopes: bare earth on the shoulder, layered rock where it is steep;
+// - snow (winter): on flat ground, thinner on slopes and under pines, gone at the tide
+//   line, dry grass tips poking through in patches, a faint glitter;
 // - village (VillageGround texture): footpaths, trodden yards, contact shade at walls;
 // - preview: the shadow fan (hours of shade as a cool tint plus hour-coloured outlines),
 //   the cell grid near the cursor and the footprint of the building in hand.
@@ -38,6 +40,8 @@ uniform vec3 deep_bed : source_color = vec3(0.1, 0.22, 0.25);
 uniform float dry_amount = 1.0;
 uniform float russet_amount = 0.45;
 uniform float flower_amount = 1.0;
+uniform float snow_amount = 0.0;
+uniform vec3 snow_colour : source_color = vec3(0.93, 0.95, 0.98);
 uniform vec3 cursor = vec3(0.0, 0.0, -100.0);
 uniform float grid_radius = 3.5;
 uniform float grid_strength = 0.0;
@@ -132,13 +136,29 @@ void fragment() {
 	colour *= mix(1.0, 0.6, wet);
 	colour = mix(colour, deep_bed, smoothstep(-0.3, -3.5, height));
 
+	vec3 glow = vec3(0.0);
+	float snow_cover = 0.0;
+	if (snow_amount > 0.0) {
+		float level = smoothstep(0.4, 0.16, slope + wobble * 0.5);
+		float above_tide = smoothstep(0.03, 0.2, height + wobble + fringe);
+		float drift = smoothstep(0.2, 0.8, big.g * 0.7 + small.b * 0.5 + 0.1);
+		float tips = smoothstep(0.62, 0.9, speck.g * 0.7 + small.r * 0.5) * (1.0 - drift) * 0.55;
+		snow_cover = level * above_tide * mix(0.8, 1.0, drift) * (1.0 - hints.b * 0.55);
+		snow_cover = clamp(snow_cover - tips, 0.0, 1.0) * snow_amount;
+		vec3 snow = snow_colour * (0.94 + 0.06 * small.r);
+		colour = mix(colour, snow, snow_cover);
+		float glint = step(0.93, texture(macro, world_pos.xz * 11.0).r);
+		glow += vec3(0.9, 0.95, 1.0) * glint * snow_cover * 0.18;
+	}
+
 	vec3 n_grass = texture(grass_normal, uv).rgb;
 	vec3 n_sand = texture(sand_normal, uv * 1.3).rgb;
 	vec3 n_rock = texture(rock_normal, uv * 0.8).rgb;
 	vec3 n_soil = texture(soil_normal, uv).rgb;
 	vec3 n = mix(mix(n_grass, n_soil, soil_w), n_rock, rock_w);
 	n = mix(n, n_sand, sand_w);
-	float rough = mix(0.95, 0.55, wet);
+	n = mix(n, vec3(0.5, 0.5, 1.0), snow_cover * 0.75);
+	float rough = mix(mix(0.95, 0.55, wet), 0.62, snow_cover);
 	float occlusion = 1.0;
 
 	// Village: paths, yards and contact shade.
@@ -159,7 +179,6 @@ void fragment() {
 		occlusion = 1.0 - 0.5 * contact;
 	}
 
-	vec3 glow = vec3(0.0);
 	if (fan_area.w > 0.5) {
 		vec2 fan_uv = (world_pos.xz - fan_area.xy) / fan_area.z;
 		if (all(greaterThanEqual(fan_uv, vec2(0.0))) && all(lessThanEqual(fan_uv, vec2(1.0)))) {

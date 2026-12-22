@@ -11,6 +11,7 @@ const PLACE_SOUNDS: Dictionary[StringName, StringName] = {
 	&"leaves": &"place_leaves",
 	&"hives": &"place_hives",
 	&"glass": &"place_glass",
+	&"ice": &"place_ice",
 }
 
 

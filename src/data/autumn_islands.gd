@@ -32,7 +32,7 @@ static func emberhollow() -> IslandDef:
 	recipe.add_rocks(Vector2(21.0, 8.5), 2.0, 2)
 	island.recipe = recipe
 	island.season = Seasons.Season.AUTUMN
-	island.map_spot = Vector2(0.71, 0.76)
+	island.map_spot = Vector2(0.56, 0.77)
 	island.latitude = 46.0
 	island.first_day = FIRST_DAY
 	island.days_per_week = DAYS_PER_WEEK
@@ -97,7 +97,7 @@ static func cider_point() -> IslandDef:
 	recipe.add_rocks(Vector2(26.0, 5.0), 1.2, 3)
 	island.recipe = recipe
 	island.season = Seasons.Season.AUTUMN
-	island.map_spot = Vector2(0.87, 0.55)
+	island.map_spot = Vector2(0.66, 0.5)
 	island.latitude = 47.0
 	island.first_day = FIRST_DAY
 	island.days_per_week = DAYS_PER_WEEK
@@ -159,7 +159,7 @@ static func rookstack() -> IslandDef:
 	recipe.add_rocks(Vector2(24.0, 7.5), 1.4, 2)
 	island.recipe = recipe
 	island.season = Seasons.Season.AUTUMN
-	island.map_spot = Vector2(0.75, 0.24)
+	island.map_spot = Vector2(0.56, 0.24)
 	island.latitude = 49.0
 	island.first_day = FIRST_DAY + DAYS_PER_WEEK * 2
 	island.days_per_week = DAYS_PER_WEEK

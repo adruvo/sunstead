@@ -31,7 +31,7 @@ static func saltmeadow() -> IslandDef:
 	recipe.add_rocks(Vector2(27.0, 12.5), 1.4, 2)
 	island.recipe = recipe
 	island.season = Seasons.Season.SUMMER
-	island.map_spot = Vector2(0.43, 0.22)
+	island.map_spot = Vector2(0.33, 0.24)
 	island.latitude = 47.0
 	island.first_day = FIRST_DAY
 	island.days_per_week = DAYS_PER_WEEK
@@ -61,6 +61,8 @@ static func saltmeadow() -> IslandDef:
 			Buildings.COTTAGE, 1
 		),
 	]
+	# Harbour alone (a lighthouse and two huts) must carry the first week.
+	island.first_threshold = 16
 	island.starter_packs = PackedInt32Array([0, 1, 2])
 	island.suns = PackedInt32Array([140, 205, 260])
 	return island
@@ -87,7 +89,7 @@ static func hightide_isle() -> IslandDef:
 	recipe.add_rocks(Vector2(26.5, 19.0), 1.4, 2)
 	island.recipe = recipe
 	island.season = Seasons.Season.SUMMER
-	island.map_spot = Vector2(0.57, 0.44)
+	island.map_spot = Vector2(0.42, 0.5)
 	island.latitude = 46.0
 	island.first_day = FIRST_DAY
 	island.days_per_week = DAYS_PER_WEEK
@@ -150,7 +152,7 @@ static func lark_fell() -> IslandDef:
 	recipe.add_rocks(Vector2(10.0, 15.5), 1.4, 2)
 	island.recipe = recipe
 	island.season = Seasons.Season.SUMMER
-	island.map_spot = Vector2(0.44, 0.74)
+	island.map_spot = Vector2(0.32, 0.77)
 	island.latitude = 48.0
 	island.first_day = FIRST_DAY
 	island.days_per_week = DAYS_PER_WEEK

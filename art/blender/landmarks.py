@@ -13,62 +13,70 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 import kit  # noqa: E402
-from kit import Part  # noqa: E402
+from kit import Part, ring  # noqa: E402
 
 
-def ring(count, radius, phase=0.0):
-    """Points around the origin in game (x, z)."""
-    for i in range(count):
-        angle = phase + 2 * math.pi * i / count
-        yield i, radius * math.cos(angle), radius * math.sin(angle)
+# The cairn is built a size up from a person-high pile so it reads at whole-island zoom:
+# across by WIDE, up by TALL.
+WIDE = 1.2
+TALL = 1.35
 
 
 def cairn_stones(part):
     """Dry-stone courses that narrow towards the top, with lichen on the upper faces."""
-    part.blob((0.0, 0.18, 0.0), (0.26, 0.3, 0.26), "stone_dark", rings=6, sides=10, seed=3, rough=0.1)
-    courses = [(0.0, 0.26, 0.11, 9), (0.14, 0.21, 0.1, 8), (0.27, 0.16, 0.09, 7), (0.39, 0.1, 0.08, 6),
+    part.blob((0.0, 0.18 * TALL, 0.0), (0.26 * WIDE, 0.3 * TALL, 0.26 * WIDE), "stone_dark", rings=6, sides=10,
+              seed=3, rough=0.1)
+    courses = [(0.0, 0.26, 0.11, 10), (0.14, 0.21, 0.1, 9), (0.27, 0.16, 0.09, 8), (0.39, 0.1, 0.08, 6),
                (0.5, 0.05, 0.07, 4)]
     for course, (y, radius, size, count) in enumerate(courses):
-        for i, x, z in ring(count, radius, phase=course * 0.4):
+        y *= TALL
+        radius *= WIDE
+        size *= WIDE
+        for i, x, z, _ in ring(count, radius, phase=course * 0.4):
             stone = "stone" if (i + course) % 3 else "stone_dark"
             part.blob((x, y + size * 0.45, z), (size * 1.15, size * 0.55, size * 0.9), stone, rings=5, sides=8,
                       seed=i * 7 + course, rough=0.16)
             if (i * 5 + course) % 4 == 0:
                 part.blob((x * 0.95, y + size * 0.95, z * 0.95), (size * 0.6, size * 0.12, size * 0.5), "lichen",
                           rings=3, sides=7, seed=i + course, rough=0.25)
-    part.blob((0.0, 0.6, 0.0), (0.09, 0.05, 0.08), "stone", rings=5, sides=8, seed=11, rough=0.12)
+    part.blob((0.0, 0.6 * TALL, 0.0), (0.1, 0.06, 0.09), "stone", rings=5, sides=8, seed=11, rough=0.12)
 
 
-def fire_basket(part, base):
+def fire_basket(part, base, size=1.0):
     """Iron dish, a ring of upright bars with a top hoop, and a heap of glowing coals."""
-    part.lathe([(0.03, base), (0.08, base + 0.02), (0.125, base + 0.06), (0.118, base + 0.065),
-                (0.0, base + 0.03)], (0.0, 0.0), "iron", sides=12)
-    for i, x, z in ring(8, 0.135):
-        part.box((x - 0.008, base + 0.04, z - 0.008), (x + 0.008, base + 0.2, z + 0.008), "iron", bevel=0.0)
-    half = 0.135 * math.sin(math.pi / 8) + 0.008
-    for i, x, z in ring(8, 0.135 * math.cos(math.pi / 8), phase=math.pi / 8):
+    r = 0.135 * size
+    part.lathe([(0.03 * size, base), (0.08 * size, base + 0.02), (0.125 * size, base + 0.06),
+                (0.118 * size, base + 0.065), (0.0, base + 0.03)], (0.0, 0.0), "iron", sides=12)
+    for i, x, z, _ in ring(8, r):
+        part.box((x - 0.009, base + 0.04, z - 0.009), (x + 0.009, base + 0.2 * size, z + 0.009), "iron", bevel=0.0)
+    half = r * math.sin(math.pi / 8) + 0.008
+    for i, x, z, _ in ring(8, r * math.cos(math.pi / 8), phase=math.pi / 8):
         turn = math.degrees(math.atan2(z, x))
-        part.box((x - 0.007, base + 0.185, z - half), (x + 0.007, base + 0.2, z + half), "iron", bevel=0.0,
-                 turn=turn, pivot=(x, base + 0.19, z))
-    part.blob((0.0, base + 0.09, 0.0), (0.11, 0.07, 0.11), "ember_coals", rings=5, sides=10, seed=2, rough=0.2)
-    for i, x, z in ring(5, 0.05, phase=0.6):
-        part.blob((x, base + 0.15, z), (0.035, 0.03, 0.035), "ember_coals", rings=4, sides=6, seed=i, rough=0.3)
+        top = base + 0.19 * size
+        part.box((x - 0.008, top - 0.008, z - half), (x + 0.008, top + 0.008, z + half), "iron", bevel=0.0,
+                 turn=turn, pivot=(x, top, z))
+    part.blob((0.0, base + 0.09 * size, 0.0), (0.11 * size, 0.07 * size, 0.11 * size), "ember_coals", rings=5,
+              sides=10, seed=2, rough=0.2)
+    for i, x, z, _ in ring(5, 0.05 * size, phase=0.6):
+        part.blob((x, base + 0.15 * size, z), (0.035 * size, 0.03 * size, 0.035 * size), "ember_coals", rings=4,
+                  sides=6, seed=i, rough=0.3)
 
 
 def beacon_cairn():
     part = Part("landmark_beacon_cairn")
     cairn_stones(part)
-    part.lathe([(0.04, 0.45), (0.036, 1.25), (0.03, 1.3)], (0.0, 0.0), "timber_dark", sides=8)
-    for y in (0.72, 1.02, 1.24):
-        part.lathe([(0.045, y), (0.045, y + 0.025)], (0.0, 0.0), "iron", sides=8)
-    for i, x, z in ring(3, 0.0, phase=0.5):
-        part.box((-0.012, 0.52, -0.012), (0.012, 0.84, 0.012), "timber", bevel=0.005, turn=i * 120 + 30,
-                 tilt=18, pivot=(0.0, 0.84, 0.0))
-    fire_basket(part, 1.3)
-    for i, (y, z) in enumerate(((0.025, 0.3), (0.025, 0.36), (0.07, 0.33))):
-        part.box((0.04, y - 0.024, z - 0.024), (0.3, y + 0.024, z + 0.024), "driftwood", bevel=0.02, turn=-20 + 8 * i,
-                 pivot=(0.17, y, z))
-    for i, x, z in ring(5, 0.34, phase=2.2):
+    top = 1.84
+    part.lathe([(0.05, 0.6), (0.044, top - 0.05), (0.036, top)], (0.0, 0.0), "timber_dark", sides=8)
+    for y in (0.95, 1.4, top - 0.06):
+        part.lathe([(0.054, y), (0.054, y + 0.03)], (0.0, 0.0), "iron", sides=8)
+    for i, x, z, _ in ring(3, 0.0, phase=0.5):
+        part.box((-0.014, 0.66, -0.014), (0.014, 1.12, 0.014), "timber", bevel=0.005, turn=i * 120 + 30,
+                 tilt=18, pivot=(0.0, 1.12, 0.0))
+    fire_basket(part, top, 1.3)
+    for i, (y, z) in enumerate(((0.025, 0.36), (0.025, 0.42), (0.07, 0.39))):
+        part.box((0.06, y - 0.024, z - 0.024), (0.32, y + 0.024, z + 0.024), "driftwood", bevel=0.02, turn=-20 + 8 * i,
+                 pivot=(0.19, y, z))
+    for i, x, z, _ in ring(5, 0.4, phase=2.2):
         if i != 1:
             part.blob((x, 0.015, z), (0.04, 0.03, 0.035), "rock", rings=4, sides=6, seed=i + 20, rough=0.2)
     return part.done()
@@ -78,26 +86,26 @@ def willow_trunk(part):
     """A short, thick, twisted bole with root flares and four limbs that fork into the crown."""
     part.lathe([(0.23, 0.0), (0.2, 0.08), (0.17, 0.25), (0.18, 0.42), (0.21, 0.55), (0.16, 0.68)], (0.0, 0.0),
                "bark", sides=12)
-    for i, x, z in ring(6, 0.17, phase=0.3):
+    for i, x, z, _ in ring(6, 0.17, phase=0.3):
         part.blob((x, 0.03, z), (0.1, 0.06, 0.1), "bark", rings=4, sides=7, seed=i, rough=0.25)
-    for i, x, z in ring(5, 0.17, phase=1.1):
+    for i, x, z, _ in ring(5, 0.17, phase=1.1):
         part.blob((x * 0.8, 0.36 + 0.05 * (i % 2), z * 0.8), (0.07, 0.11, 0.07), "bark", rings=4, sides=7,
                   seed=i + 9, rough=0.3)
     limbs = [(15, 38, 0.095), (110, 30, 0.085), (200, 42, 0.09), (290, 34, 0.08), (60, 12, 0.07)]
     for turn, tilt, radius in limbs:
         part.box((-radius, 0.55, -radius), (radius, 1.28, radius), "bark", bevel=0.035, turn=turn, tilt=tilt,
                  pivot=(0.0, 0.58, 0.0))
-    for i, x, z in ring(4, 0.24, phase=0.8):
+    for i, x, z, _ in ring(4, 0.24, phase=0.8):
         part.blob((x, 0.6, z), (0.08, 0.08, 0.08), "bark", rings=4, sides=7, seed=i + 30, rough=0.3)
 
 
 def willow_crown(part):
     """A broad, low, soft dome of leaves whose rim hangs down into the curtain."""
     part.blob((0.0, 1.5, 0.0), (0.74, 0.36, 0.74), "willow_leaf", rings=8, sides=16, seed=4, rough=0.05)
-    for i, x, z in ring(12, 0.66, phase=0.2):
+    for i, x, z, _ in ring(12, 0.66, phase=0.2):
         part.blob((x, 1.3 + 0.04 * (i % 3), z), (0.24, 0.2, 0.24), "willow_leaf", rings=6, sides=9,
                   seed=i * 3, rough=0.06)
-    for i, x, z in ring(6, 0.32, phase=1.0):
+    for i, x, z, _ in ring(6, 0.32, phase=1.0):
         part.blob((x, 1.7 + 0.04 * (i % 2), z), (0.26, 0.16, 0.26), "willow_leaf", rings=6, sides=9,
                   seed=i * 5 + 1, rough=0.06)
 
@@ -107,7 +115,7 @@ def willow_curtain(part):
     are short, so the swing and the trunk show from the usual view."""
     rings_of_strands = ((0.86, 64, 1.28, 0.48), (0.74, 52, 1.32, 0.56), (0.6, 40, 1.36, 0.7))
     for layer, (radius, count, top, low) in enumerate(rings_of_strands):
-        for i, x, z in ring(count, radius, phase=layer * 0.07):
+        for i, x, z, _ in ring(count, radius, phase=layer * 0.07):
             angle = math.degrees(math.atan2(z, x)) % 360
             wobble = 0.09 * math.sin(i * 2.7 + layer) + 0.06 * math.sin(i * 5.3)
             bottom = (1.02 if 15 < angle < 105 else low) + wobble
@@ -141,7 +149,7 @@ def great_willow():
     willow_curtain(part)
     swing(part)
     ring_bench(part)
-    for i, x, z in ring(5, 0.66, phase=2.0):
+    for i, x, z, _ in ring(5, 0.66, phase=2.0):
         part.blob((x, 0.02, z), (0.09, 0.05, 0.08), "grass_tuft", rings=3, sides=7, seed=i, rough=0.25)
         for k in range(3):
             part.blob((x + 0.03 * (k - 1), 0.07, z + 0.02 * (k % 2)), (0.016, 0.014, 0.016),

@@ -2,11 +2,14 @@ extends Node
 ## Performance bench on the busiest island: the menu's showcase village (30 buildings)
 ## opened as a run, the cursor sweeping a new cell every frame (a fresh preview each
 ## frame, the worst case), then a full day time-lapse. Prints frame time statistics and
-## the preview cost; writes them to out/bench.json. Run: tools\bench.cmd [frames]
-## Vsync is turned off for the run. Needs a real window.
+## the preview cost; writes them to out/bench.json. Run: tools\bench.cmd [frames] [island]
+## With an island id (tools\bench.cmd 300 longnight) the bench opens that island with a
+## village the greedy player built over BUSY_MOVES moves instead (winter: snow, ice,
+## snowfall). Vsync is turned off for the run. Needs a real window.
 
 const SAVE_PATH: String = "user://bench_save.json"
 const SETTINGS_PATH: String = "user://bench_settings.cfg"
+const BUSY_MOVES: int = 45
 
 ## Frames to measure while sweeping, from --bench=N.
 var argument: String = "600"
@@ -23,10 +26,15 @@ func _ready() -> void:
 			DirAccess.remove_absolute(path)
 	Settings.use_path(SETTINGS_PATH)
 	Save.use_path(SAVE_PATH)
-	var actions: Array[Dictionary] = []
-	for entry: Dictionary in Showcase.ACTIONS:
-		actions.append(entry)
-	Progress.set_run(Save.data, Islands.EMBERHOLLOW, Showcase.SEED, actions)
+	var only: String = DevTools.argument(DevTools.user_arguments(), "--island")
+	if only.is_empty():
+		var actions: Array[Dictionary] = []
+		for entry: Dictionary in Showcase.ACTIONS:
+			actions.append(entry)
+		Progress.set_run(Save.data, Islands.EMBERHOLLOW, Showcase.SEED, actions)
+	elif not _busy_run(StringName(only)):
+		get_tree().quit(1)
+		return
 	IslandScene.resume_requested = true
 	var started: int = Time.get_ticks_msec()
 	SceneRouter.go_to_game()
@@ -48,6 +56,7 @@ func _ready() -> void:
 	var day: Dictionary = _stats(_times)
 	var preview: Dictionary = _stats(_previews)
 	var report: Dictionary = {
+		"island": String(island.run().island.id),
 		"buildings": island.run().state.placements.size(),
 		"island_open_ms": load_ms,
 		"sweep_frame_ms": sweep,
@@ -64,6 +73,22 @@ func _ready() -> void:
 	file.store_string(JSON.stringify(report, "\t"))
 	file.close()
 	get_tree().quit(0)
+
+
+## Saves a run on the island with the village a greedy player builds; false for an
+## unknown island.
+func _busy_run(id: StringName) -> bool:
+	var island: IslandDef = Islands.by_id(id)
+	if island == null:
+		printerr("BENCH: no island %s" % id)
+		return false
+	var run: RunState = RunState.new(island, Showcase.SEED)
+	GreedyPlayer.new(Showcase.SEED).play_out(run, BUSY_MOVES)
+	var actions: Array[Dictionary] = []
+	for action: RunAction in run.actions:
+		actions.append(action.to_dict())
+	Progress.set_run(Save.data, String(id), Showcase.SEED, actions)
+	return true
 
 
 func _sweep(island: IslandScene, frames: int) -> void:

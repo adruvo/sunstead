@@ -108,3 +108,31 @@ static func _name_key(id: StringName) -> String:
 
 static func _wish_key(id: StringName) -> String:
 	return "WISH_" + String(id).to_upper()
+
+
+## The first offer comes from the starter packs; each of them alone must carry a run past
+## the first week, or a player who picks it is stuck before anything happens.
+func test_every_starter_pack_reaches_the_first_threshold() -> void:
+	for id: StringName in Islands.CAMPAIGN:
+		var island: IslandDef = Islands.by_id(id)
+		for slot: int in island.starter_packs:
+			var wanted: StringName = island.packs[slot].id
+			for player_seed: int in [3, 5, 77]:
+				var run: RunState = _run_offering(island, wanted)
+				var message: String = "%s %s player %d" % [id, wanted, player_seed]
+				assert_object(run).override_failure_message(message).is_not_null()
+				if run == null:
+					continue
+				run.apply(RunAction.pick(0 if run.offer(0).id == wanted else 1))
+				var player: GreedyPlayer = GreedyPlayer.new(player_seed)
+				while run.week == 0 and run.phase == RunState.Phase.PLACE and player.step(run):
+					pass
+				assert_int(run.week).override_failure_message(message).is_greater_equal(1)
+
+
+static func _run_offering(island: IslandDef, pack: StringName) -> RunState:
+	for seed_value: int in range(1, 60):
+		var run: RunState = RunState.new(island, seed_value)
+		if run.offer(0).id == pack or run.offer(1).id == pack:
+			return run
+	return null

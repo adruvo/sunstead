@@ -14,33 +14,8 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 import kit  # noqa: E402
-from kit import Part  # noqa: E402
-
-
-def tile_roof(part, x0, x1, z0, z1, eave, ridge, tile, rows=5, overhang=0.03, thick=0.014):
-    """Rows of courses on both slopes of a gable along x, plus a ridge cap."""
-    mid = (z0 + z1) / 2
-    run = mid - z0
-    rise = ridge - eave
-    angle = math.degrees(math.atan2(rise, run))
-    length = math.hypot(run, rise)
-    for side in (-1, 1):
-        for row in range(rows):
-            share = (row + 0.5) / rows
-            z = mid + side * run * (1 - share)
-            y = eave + rise * share + 0.018
-            half = length / rows * 0.62
-            part.box((x0 - overhang, y - thick, z - half), (x1 + overhang, y + thick, z + half), tile,
-                     bevel=min(0.008, thick * 0.6), tilt=angle * side)
-    part.box((x0 - overhang, ridge - 0.01, mid - 0.035), (x1 + overhang, ridge + 0.035, mid + 0.035), tile,
-             bevel=0.012)
-
-
-def ring(count, radius, centre=(0.0, 0.0), phase=0.0):
-    """Points around a centre in game (x, z), with their angle in degrees."""
-    for i in range(count):
-        angle = phase + 2 * math.pi * i / count
-        yield i, centre[0] + radius * math.cos(angle), centre[1] + radius * math.sin(angle), math.degrees(angle)
+from building_parts import tile_roof  # noqa: E402
+from kit import Part, ring  # noqa: E402
 
 
 def hut_body(part, door):
@@ -60,7 +35,7 @@ def hut_body(part, door):
 
 def hut_roof(part, variant):
     if variant == 0:
-        tile_roof(part, 0.17, 0.83, 0.16, 0.76, 0.5, 0.73, "roof_slate", rows=5)
+        tile_roof(part, 0.17, 0.83, 0.16, 0.76, 0.5, 0.73, "roof_slate", rows=5, overhang=0.03)
     elif variant == 1:
         slope = math.hypot(0.3, 0.2)
         for side in (-1, 1):
@@ -72,7 +47,7 @@ def hut_roof(part, variant):
         for x in (0.22, 0.42, 0.62, 0.8):
             part.box((x - 0.008, 0.72, 0.4), (x + 0.008, 0.77, 0.52), "rope", bevel=0.0)
     else:
-        tile_roof(part, 0.17, 0.83, 0.16, 0.76, 0.5, 0.73, "planks_dark", rows=4, thick=0.012)
+        tile_roof(part, 0.17, 0.83, 0.16, 0.76, 0.5, 0.73, "planks_dark", rows=4, overhang=0.03, thick=0.012)
 
 
 def net_drape(part, x0, x1, top, z, drop, seed):
@@ -210,9 +185,19 @@ def gallery(part):
                      turn=angle, pivot=(x, y, z))
 
 
+def lamp(part):
+    """The lamp seen through the lantern glass: a brass pedestal and a ribbed lens."""
+    part.lathe([(0.06, 2.79), (0.035, 2.84), (0.05, 2.86)], (0.5, 0.5), "brass", sides=10)
+    lens = [(0.05, 2.86), (0.085, 2.9), (0.095, 2.95), (0.085, 3.0), (0.05, 3.04), (0.0, 3.05)]
+    part.lathe(lens, (0.5, 0.5), "lamp_lens", sides=14)
+    for y in (2.915, 2.95, 2.985):
+        part.lathe([(0.099, y - 0.006), (0.099, y + 0.006)], (0.5, 0.5), "brass", sides=14)
+
+
 def lantern(part, cap, cap_bands):
     """Glazed lantern room with mullions, a domed cap, a ball and a vane."""
     part.lathe([(0.2, 2.65), (0.2, 2.78), (0.0, 2.79)], (0.5, 0.5), "wall_white", sides=12)
+    lamp(part)
     part.lathe([(0.18, 2.78), (0.18, 3.1)], (0.5, 0.5), "lantern_glass", sides=12)
     for i, x, z, _ in ring(12, 0.182, (0.5, 0.5)):
         part.box((x - 0.008, 2.78, z - 0.008), (x + 0.008, 3.1, z + 0.008), "iron", bevel=0.0)

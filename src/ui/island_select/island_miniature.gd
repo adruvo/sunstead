@@ -11,6 +11,8 @@ const ROCK: Color = Color("a39a8c")
 const SHALLOW: Color = Color("6fb8b0")
 const PINE: Color = Color("3f5634")
 const LANDMARK: Color = Color("f2b33d")
+const SNOW: Color = Color("eef2f7")
+const ICE: Color = Color("bcd6e4")
 
 static var _cache: Dictionary[StringName, ImageTexture] = {}
 
@@ -32,12 +34,22 @@ static func paint(island: IslandDef) -> Image:
 		for x: int in PIXELS:
 			heights[y * PIXELS + x] = field.height_at((x + 0.5) * cell, (y + 0.5) * cell)
 	var image: Image = Image.create_empty(PIXELS, PIXELS, false, Image.FORMAT_RGBA8)
+	var snow: float = look["snow"]
 	var moss: Color = look["moss"]
 	var straw: Color = look["straw"]
+	moss = moss.lerp(SNOW, snow * 0.85)
+	straw = straw.lerp(SNOW, snow * 0.8)
+	var lake: Dictionary[Vector2i, bool] = {}
+	if snow > 0.0:
+		for water: Vector2i in IceView.lake_cells(field):
+			lake[water] = true
 	for y: int in PIXELS:
 		for x: int in PIXELS:
 			var here: float = heights[y * PIXELS + x]
-			image.set_pixel(x, y, _ground(heights, x, y, here, moss, straw, cell))
+			var colour: Color = _ground(heights, x, y, here, moss, straw, cell)
+			if lake.has(Vector2i(int((x + 0.5) * cell), int((y + 0.5) * cell))):
+				colour = ICE
+			image.set_pixel(x, y, colour)
 	for feature: IslandFeature in terrain.features:
 		_dot(image, feature, look, cell)
 	return image

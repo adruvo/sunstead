@@ -10,6 +10,9 @@ var season: Seasons.Season = Seasons.Season.AUTUMN
 var tutorial: bool = false
 ## Where the island sits on the season map of the island select screen, 0 to 1.
 var map_spot: Vector2 = Vector2(0.5, 0.5)
+## The camera heading (0 to 3, a quarter turn each) the island opens with, chosen so its
+## landmark faces the player. View only.
+var view_heading: int = 0
 var latitude: float = 46.0
 ## Day of the year of the first week and the days between weeks.
 var first_day: int = 265

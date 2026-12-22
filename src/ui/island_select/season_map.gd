@@ -16,6 +16,7 @@ const SEASON_TINTS: Dictionary[Seasons.Season, Color] = {
 	Seasons.Season.SPRING: Color("9fc06a"),
 	Seasons.Season.SUMMER: Color("f2c95a"),
 	Seasons.Season.AUTUMN: Color("e0843a"),
+	Seasons.Season.WINTER: Color("7fa3d6"),
 }
 const RADIUS: float = 26.0
 const WAVE_STEP: float = 96.0

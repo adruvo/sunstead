@@ -65,6 +65,9 @@ NOT_SHORE). The campaign is nine islands; the bot wins each one (testing.md).
 
 Frostmere, Lantern Key, Longnight; ice house; snow shading of materials; campaign end scene.
 Done: all 12 islands winnable, total length measured by bot and by hand play (5 to 8 h).
+Status: done 2026-12-22. Bot 8 seeds: every island won a sun, 5.7 h to one sun everywhere;
+the director's M2/M3 notes are fixed (input during fades, clear glass, landmark size and
+framing, reach ring, badge, shared Blender helpers).
 
 ## M5 - Endless and daily
 

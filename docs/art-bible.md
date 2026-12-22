@@ -61,7 +61,9 @@ Colour-safe mode swaps loss to `#3F6FD8` and gain to `#F09A2E` and keeps the ico
 | Sunset | 3 degrees | `#FF7B45` | `#4A5888` / `#E77B55` | 0.3 | Windows glow warm |
 
 Seasons shift the same table: spring greener and cooler, summer whiter sun and short shadows,
-autumn gold crowns and warmer light, winter pale sun, snow on roofs, blue ambient.
+autumn gold crowns and warmer light, winter pale sun, snow on roofs, blue ambient. The
+default hour is 15:00 unless the sun sets early: then it is 55 percent of the way from noon
+to sunset (a December island rests near 14:00 in low gold light, not in its sunset).
 
 ### Season looks (`src/data/seasons.gd`)
 
@@ -75,6 +77,24 @@ so dawn stays warm in every season).
 | Spring | Fresh moss green, little straw, no russet, many white and pink flowers | Fresh green, about one tree in three in white or pink blossom | Sun a little cooler, sky a little cleaner blue |
 | Summer | Drier: more straw, a touch of russet, olive litter | Deep green, no blossom | A whiter sun, a deeper blue sky |
 | Autumn | The slice look: straw, russet and leaf litter | Gold, red and orange as modelled | The slice look |
+| Winter | Snow over everything that faces up (drifts, grass tips through it, less under pines, glints), frozen lakes | Bare brown-grey crowns, pines dark under snow | Low warm sun, long blue shadows (shade lit by a cool blue instead of only the sky), windows glow 1.6x at dusk, snowfall |
+
+The table also carries the shade tint and share, the window glow scale, the snow amount and
+the ambience (birds, crickets, wind). Snow is a view effect only: the model shader lays it
+on faces whose world normal points up (never on glass), the terrain shader by slope above
+the tide line, and the ice view puts a sheet with cracks and drift over water the sea
+cannot reach (`IceView.lake_cells`).
+
+### Winter buildings and landmarks
+
+Ice house: three ways to keep lake ice into summer - a turf dome over a buried chamber
+with a stone portal, a corbelled beehive dome of stone courses with a thatched cap, and a
+stone ice barn with a louvred vent. Every variant has sawn ice blocks (`ice_block`) by the
+door, one a sled, one an ice saw. Landmarks: the frozen falls on Frostmere (a layered
+crag with a curtain of icicles and a frozen pool), the lantern arch on Lantern Key (a rock
+span on two piers hung with five iron lanterns whose lit lenses glow at dusk) and the yule
+fir on Longnight (a great fir in seven tiers with small lanterns at the bough tips and a
+gold star).
 
 ### Summer and autumn buildings and landmarks
 
@@ -108,6 +128,8 @@ hanging strands and a swing, a weathered bell rock with a timber bell frame and 
   (`src/world/shaders/model.gdshader`): each named material becomes vertex colour (albedo,
   roughness) and a detail layer in a texture array, so a model is one draw call. Window glass
   and foliage are flags on the vertices (lamp glow at dusk, rim and back light on leaves).
+  Clear glass (`glass_clear`, `lantern_glass`) is the exception: a second surface with
+  `glass.gdshader`, see-through in the middle of a pane and bright at grazing angles.
 
 ## Ground
 
@@ -271,5 +293,29 @@ banner covers the island's lower middle while it is shown.
 | The menu's own hint bar showed through under the season map | Hidden while the map is open |
 | Spring islands bunched at the left edge and the route crossed a marker | Spread along a zigzag; the summer column stays free for M3 |
 | The three spring islands must not read as recolours | Firstlight is a low skerry with a beach tail, Willow Holm a round wooded rise with a wide sand rim, Bellrock a long east-west spine; each has its own landmark |
-| Landmarks read small at whole-island zoom (the cairn most) | Open: they are modelled to their scoring boxes; scaling them up would change the rules |
-| Glass reads opaque (the model shader has no transparency) | Open: plants lean on the panes so green shows through |
+| Landmarks read small at whole-island zoom (the cairn most) | Fixed in M4 step 0: the beacon cairn and the rookery were enlarged together with their scoring boxes |
+| Glass reads opaque (the model shader has no transparency) | Fixed in M4 step 0: clear glass is its own surface with a glass shader (fresnel alpha, low roughness, glows at dusk) |
+
+### 2026-12-22, director's notes on M2 and M3
+
+| Finding | Fix |
+|---|---|
+| A press during a scene fade was dropped | The router buffers presses while a scene loads and replays them once the new screen accepts input (`InputBuffer`, `accepts_input()`); the autoplay no longer waits for fades |
+| Glass is opaque | `ModelBaker` splits each model into a solid surface and a clear glass surface (`glass_clear`, `lantern_glass`) drawn with `glass.gdshader`; the lighthouse lamp has a brass pedestal and a ribbed lit lens inside |
+| Landmarks small at whole-island zoom | Beacon cairn taller and wider with a burning ember basket that smokes; rookery stack reshaped as a tall stack with a cap and nests instead of a flat table, boxes resized with them |
+| Rookstack's stacks at the screen edge | The camera frames every corner of every landmark box with room around it, foot in the sea included, not only the top centre |
+| Huge yellow placement ellipse on Rookstack | The floating reach torus is gone; reach shows as a dashed gold circle painted on the ground under the fan |
+| "+7" floating beside the score panel | A tall building's own result badge sits at most 1.5 above its base, below the top of the screen |
+| `summer_buildings.py` copied `tile_roof` | Shared from `building_parts.py` (with a thickness parameter); `ring` is shared from `kit.py` by every script |
+
+### 2026-12-22, M4 winter (tour shots at 1280x800 and 1920x1080)
+
+| Finding | Fix or status |
+|---|---|
+| Winter read pink and lavender, not white: the view rested at 15:00, which on a December island is the sunset | The resting hour is mid-afternoon but at most 55 percent of the way from noon to sunset, so winter islands rest in low gold light; sun tint gold, shade a stronger blue |
+| Grass tufts and 3D flowers poked dark specks through the snow everywhere | The season look carries a grass share (winter 0.3) and no flowers stand in winter |
+| The yule fir sat under the score card | Framing keeps every landmark point out from under the score card (`CameraRig.keep_clear`); a test checks it on Longnight |
+| Map miniatures of the winter islands were green | Miniatures take the season's snow and show frozen lakes |
+| The frozen falls on the north crag were hidden behind the card and read as a white blob | Moved to the west ridge facing the camera; still small at whole-island zoom (open) |
+| Yule fir lights did not read at night | Bigger lit lenses on the bough tips and a bigger star |
+| Lantern Key's lagoon freezes, the lesson said "open to the sea" | The lesson names a frozen lagoon; the east cove stays open sea |

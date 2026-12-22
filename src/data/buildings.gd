@@ -17,6 +17,7 @@ const GLASSHOUSE: StringName = &"glasshouse"
 const FISHING_HUT: StringName = &"fishing_hut"
 const LIGHTHOUSE: StringName = &"lighthouse"
 const SUNDIAL_GARDEN: StringName = &"sundial_garden"
+const ICE_HOUSE: StringName = &"ice_house"
 const ORDER: Array[StringName] = [
 	COTTAGE,
 	VINEYARD,
@@ -32,6 +33,7 @@ const ORDER: Array[StringName] = [
 	FISHING_HUT,
 	LIGHTHOUSE,
 	SUNDIAL_GARDEN,
+	ICE_HOUSE,
 ]
 
 static var _all: Array[BuildingKind] = []
@@ -54,6 +56,7 @@ static func all() -> Array[BuildingKind]:
 			_fishing_hut(),
 			_lighthouse(),
 			_sundial_garden(),
+			_ice_house(),
 		]
 	return _all
 
@@ -256,3 +259,16 @@ static func _sundial_garden() -> BuildingKind:
 	kind.box(Vector3(0.08, 0.0, 0.08), Vector3(0.92, 0.12, 0.92))
 	kind.box(Vector3(0.4, 0.12, 0.4), Vector3(0.6, 0.45, 0.6))
 	return kind.probe(Vector3(0.5, 0.47, 0.5))
+
+
+## A stone ice house sunk in a turf mound, packed with lake ice under straw: the ice keeps
+## when the afternoon sun stays off the vent on its crown.
+static func _ice_house() -> BuildingKind:
+	var kind: BuildingKind = BuildingKind.new(ICE_HOUSE, Vector2i(1, 1))
+	kind.wants_light(BuildingKind.Rule.SHADE, SunPath.Span.AFTERNOON, 0.15, 0.6)
+	kind.value = 7
+	kind.material = &"ice"
+	kind.box(Vector3(0.1, 0.0, 0.1), Vector3(0.9, 0.38, 0.9))
+	kind.box(Vector3(0.22, 0.38, 0.22), Vector3(0.78, 0.62, 0.78))
+	kind.box(Vector3(0.4, 0.62, 0.4), Vector3(0.6, 0.76, 0.6))
+	return kind.probe(Vector3(0.5, 0.78, 0.5))

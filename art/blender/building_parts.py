@@ -3,8 +3,9 @@
 import math
 
 
-def tile_roof(part, x0, x1, z0, z1, eave, ridge, tile, rows=6, overhang=0.04):
-    """Rows of tile courses on both slopes of a gable, plus a ridge cap."""
+def tile_roof(part, x0, x1, z0, z1, eave, ridge, tile, rows=6, overhang=0.04, thick=0.014):
+    """Rows of tile courses (thick: half the course depth) on both slopes of a gable along
+    x, plus a ridge cap."""
     mid = (z0 + z1) / 2
     run = mid - z0
     rise = ridge - eave
@@ -16,8 +17,8 @@ def tile_roof(part, x0, x1, z0, z1, eave, ridge, tile, rows=6, overhang=0.04):
             z = mid + side * run * (1 - share)
             y = eave + rise * share + 0.018
             half = length / rows * 0.62
-            part.box((x0 - overhang, y - 0.014, z - half), (x1 + overhang, y + 0.014, z + half),
-                     tile, bevel=0.008, tilt=angle * side)
+            part.box((x0 - overhang, y - thick, z - half), (x1 + overhang, y + thick, z + half),
+                     tile, bevel=min(0.008, thick * 0.6), tilt=angle * side)
     part.box((x0 - overhang, ridge - 0.01, mid - 0.035), (x1 + overhang, ridge + 0.035, mid + 0.035),
              tile, bevel=0.012)
 

@@ -189,9 +189,9 @@ ridges, coast), trees and rocks, latitude, calendar, pack table, sun totals.
 | 7 | Autumn | Emberhollow | A bowl valley under a western ridge (vertical slice island) |
 | 8 | Autumn | Cider Point | A peninsula of orchards, little room |
 | 9 | Autumn | Rookstack | Cliffs and sea stacks that throw long shade |
-| 10 | Winter | Frostmere | A frozen lake in the middle |
-| 11 | Winter | Lantern Key | Thin island ring around a lagoon |
-| 12 | Winter | Longnight | The lowest sun of the year, a crowded hilltop |
+| 10 | Winter | Frostmere | A frozen lake in the middle, a frozen waterfall on the west ridge |
+| 11 | Winter | Lantern Key | Thin island ring around a frozen lagoon, a lantern arch |
+| 12 | Winter | Longnight | The lowest sun of the year, a crowded hilltop under the yule fir |
 
 Spring tuning (bot, 8 seeds, greedy): Firstlight Skerry 5 weeks, goals 90 / 135 / 165 (first sun kept low: the autoplay player, which turns and moves like a person, scored 93 and 112);
 Willow Holm 7 weeks, 110 / 165 / 215; Bellrock 8 weeks, 160 / 250 / 310. The spring
@@ -200,10 +200,38 @@ Summer (from 20 May, 11 days per week): Saltmeadow 7 weeks, 140 / 205 / 260; Hig
 8 weeks, 160 / 240 / 300; Lark Fell 8 weeks, 170 / 260 / 330. Autumn (from 22 September,
 9 days per week): Emberhollow 150 / 230 / 300; Cider Point 7 weeks, 140 / 210 / 270;
 Rookstack 8 weeks, starting two weeks later in the year, 200 / 270 / 300.
+Winter (from 24 November, 9 days per week, running over the new year; Longnight from
+6 December with 6 days per week, so it holds the solstice): Frostmere 7 weeks, 235 / 290 /
+320; Lantern Key 8 weeks, 240 / 295 / 335; Longnight 8 weeks, 220 / 280 / 330. Winter has
+no vineyard, orchard, beehives, glasshouse or sundial: the low sun cannot feed them. The
+first Frostmere run tuning showed why goals alone are not enough: with an Ice harvest pack
+of 2 ice houses and 2 cottages, 5 of 8 greedy runs stalled in the first week (score 12 to
+26), because an ice house wants shade and an empty island has none. The pack now brings 3
+cottages and a watchtower, the shade the ice houses need, and Frostmere's first week asks
+16 instead of 20; then every seed won a sun, and the goals went up so one sun is a decent
+run and three a very good one (bot: Frostmere 8 of 8 won a sun, 2 of 8 three suns;
+Lantern Key 8 of 8, 2 of 8; Longnight 7 of 8, 0 of 8 - the last island is the hardest).
+A content test now plays every starter pack alone with three greedy players and demands the
+first week: it caught Saltmeadow's Harbour pack and Longnight's shade packs falling short
+(the autoplay got stuck at 18 of 20 on Longnight), so Saltmeadow's first week asks 16 and
+Longnight's 14.
 
 Islands unlock in order; finishing an island (one sun) opens the next. Seasons unlock
 together with their first island. Length: 12 islands x 20 to 40 minutes, with retries,
 **5 to 8 hours** to see every island with one sun; 3 suns everywhere takes longer.
+Measured (`tools\bot.cmd 8`, length model in docs/testing.md): 5.7 hours to one sun
+everywhere, 16 to 33 minutes per island (Firstlight Skerry shortest; Hightide Isle,
+Emberhollow and Longnight longest).
+
+### The end of the campaign
+
+The first sun on Longnight ends the year. The results' lead button becomes "The longest
+night" and opens the finale: the player's own Longnight village from the yule fir outward,
+the afternoon sinking to dusk while the windows and lanterns light, snow, the long blue
+night, a bell, and the first sunrise of the new year; then the title, "The year has turned",
+what the year held (islands with a sun, suns, buildings placed) and the credits, over its
+own music. Any press skips to the title, the next returns to the menu. The campaign stays
+open: every island can be replayed for more suns.
 
 ## Endless and daily (1.0)
 
@@ -250,7 +278,10 @@ beach of Saltmeadow (3x1), the tide stone on Hightide Isle's sand bar (1x1), a s
 on the top of Lark Fell (3x3). Autumn: the cider mill at the root of Cider Point (2x2) and
 two sea stacks off Rookstack's western cliffs (a tall one, 1x1, and a rookery, 2x2), which
 stand in the sea and throw long evening shade over the island. Emberhollow has none; its
-ridge and pines are its face.
+ridge and pines are its face. Winter: the frozen falls on Frostmere's west ridge (2x2), the
+lantern arch on Lantern Key's south shore (3x1, a shadow with a hole in it) and the yule
+fir on top of Longnight's hill (1x1, the tallest thing on the island, so the hilltop is
+crowded and shaded at once).
 
 ## UX and controls
 
@@ -297,10 +328,13 @@ ridge and pines are its face.
 
 ## Audio
 
-- Music: three calm pieces (menu, island day, season end), acoustic-like tones made by code.
+- Music: four calm pieces (menu, island day, season end, and the finale: slower, with a
+  bell on every chord), acoustic-like tones made by code.
 - Ambience: sea on the shore, wind rising with zoom-out, birds by day, crickets at dusk during
-  the time-lapse.
-- SFX for every action: cursor step (very soft), pick a card, rotate, place (by material),
+  the time-lapse. Each season scales birds, crickets and wind (winter: few birds, no
+  crickets, more wind).
+- SFX for every action: cursor step (very soft), pick a card, rotate, place (by material: timber, stone, earth, cloth, leaves, hives, glass, ice - boots in
+  snow, a stone thud and sawn ice blocks knocking),
   invalid, score tick (pitch follows the result), loss tick, threshold bell, pack open, week
   turn swell, undo, time-lapse start and end, UI hover, click, back.
 

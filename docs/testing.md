@@ -53,7 +53,12 @@ failed step. It prints the time of every screenshot, so a slow step shows in the
 scenario goes through the season map and starts on the tutorial island (a new profile).
 `--autoplay=tour` (`tools\autoplay.cmd 1280x800 tour [island]`) opens every campaign island
 from the map and plays it to its end with shots `<island>_map`, `_pack`, `_preview`,
-`_busiest`, `_results`; it runs locally only (about 4 minutes per island).
+`_busiest`, `_results`; it runs locally only (about 4 minutes per island). After the first
+sun on the last island it opens the finale and shoots `finale_dusk`, `finale_night`,
+`finale_sunrise` and `finale_title`, then expects the menu. Pointing is done like a
+player (`tools/autoplay_pointer.gd`): pan with WASD until the cell is clear of the HUD, turn
+the view with E when a hill or a stack hides it. Nothing waits for scene fades: a press
+during a fade is kept and replayed by the router, and the autoplay checks that.
 `test/integration/island_flow_test.gd` covers the same flow headless in CI.
 
 CI runs the autoplay at 1280x800 on the Steam Deck preset (what a Deck owner starts with)
@@ -68,6 +73,17 @@ result among sampled spots) for several seeds (`tools\bot.cmd [seeds] [island]`)
 per island the suns reached, the score spread against the goals and the placements. It
 fails when an island is never won. It proves winnability and gives a length estimate; it
 does not prove fun.
+
+### Campaign length
+
+The bot prints minutes per run and per island and the campaign total. Model: 40 s per
+placement (reading the fan and the sun clock, turning, trying a few spots), 12 s per pack,
+10 s per week turning, 45 s per run for loading and the results; an island takes as many
+runs as the bot needs on average for its first sun. The 40 s is my own estimate from the
+real-input autoplay, which moves the pointer like a person but does not think (about 4
+minutes for a whole run of 30 to 40 placements): a first-time player reads every fan, so
+the estimate is 6 to 10 times slower than the autoplay. 2026-12-22, 8 seeds: 5.7 hours to
+one sun on all 12 islands (target 5 to 8). Not measured with a human player.
 
 ## Measured values
 
@@ -88,6 +104,19 @@ After M2 (2026-12-22, same command, the GPU at 99 percent from other Godot proce
 other projects, so only the draw calls and memory are comparable): 343 draw calls, video
 memory 329 MB, static 120 MB, preview CPU 3.0 ms mean; frame times 11.9 to 17.7 ms mean and
 island open 4.4 to 10.2 s were limited by the shared GPU, not measured clean.
+
+After M4 (2026-12-22, High preset, default 1600x900 window, vsync off, the GPU shared with
+nine Godot processes of other projects, so an upper bound), `tools\bench.cmd 300` and
+`tools\bench.cmd 300 longnight` (winter: snow shaders, ice, snowfall, 37 buildings):
+
+| Scene | Frame, cursor sweep mean / p95 / max | Frame, time-lapse mean / p95 | Preview CPU mean / p95 | Draw calls | Island open |
+|---|---|---|---|---|---|
+| Emberhollow showcase, 30 buildings | 7.94 / 11.67 / 46.0 ms | 6.43 / 7.14 ms | 3.11 / 5.14 ms | 340 | 2.7 s |
+| Longnight, 37 buildings | 9.91 / 13.33 / 33.6 ms | 9.48 / 13.33 ms | 1.69 / 4.10 ms | 296 | 3.7 s |
+
+Video memory 362 MB, static 127 MB. Longnight's frame is over the 8 ms High budget on this
+shared GPU and its island open is over the 2 s budget; neither was measured on an idle
+machine.
 
 Island open from the menu (replay included) 1.5 s, 366 draw calls (budget 600; 797 before the
 model shader and instancing), video memory 323 MB, static memory 112 MB. Before the review

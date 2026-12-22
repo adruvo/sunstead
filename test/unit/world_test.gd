@@ -47,16 +47,10 @@ func _check_model(library: ModelLibrary, model_name: String, boxes: AABB) -> voi
 
 
 ## Every material name in the model files is in the table, and every loaded model is
-## baked into single-surface meshes drawn with the one model material.
+## baked into one surface with the model material, plus a glass surface where it has
+## clear glass.
 func test_every_model_is_baked_with_known_materials() -> void:
-	for path: String in [
-		ModelLibrary.BUILDINGS_PATH,
-		ModelLibrary.NATURE_PATH,
-		ModelLibrary.PROPS_PATH,
-		ModelLibrary.LANDMARKS_PATH,
-		ModelLibrary.SUMMER_BUILDINGS_PATH,
-		ModelLibrary.SUMMER_AUTUMN_LANDMARKS_PATH,
-	]:
+	for path: String in ModelLibrary.PATHS:
 		var scene: PackedScene = load(path)
 		var root: Node = scene.instantiate()
 		for instance: Node in root.find_children("*", "MeshInstance3D", true, false):
@@ -71,16 +65,29 @@ func test_every_model_is_baked_with_known_materials() -> void:
 				)
 		root.free()
 	var library: ModelLibrary = ModelLibrary.new()
-	for model_name: String in ["cottage_0", "windmill_1", "pine_2", "boat_0", "villager_1"]:
+	var surfaces: Dictionary[String, int] = {
+		"cottage_0": 1,
+		"windmill_1": 1,
+		"pine_2": 1,
+		"boat_0": 1,
+		"villager_1": 1,
+		"glasshouse_0": 2,
+		"lighthouse_2": 2,
+	}
+	for model_name: String in surfaces:
 		var model: Node3D = library.make(model_name)
 		var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
 		if model is MeshInstance3D:
 			meshes.append(model)
 		assert_int(meshes.size()).override_failure_message(model_name).is_greater(0)
+		var counted: int = 0
 		for instance: Node in meshes:
-			var mesh_instance: MeshInstance3D = instance
-			assert_int(mesh_instance.mesh.get_surface_count()).is_equal(1)
-			assert_object(mesh_instance.material_override).is_same(Materials.model_material())
+			var mesh: Mesh = (instance as MeshInstance3D).mesh
+			counted = maxi(counted, mesh.get_surface_count())
+			assert_object(mesh.surface_get_material(0)).is_same(Materials.model_material())
+			if mesh.get_surface_count() > 1:
+				assert_object(mesh.surface_get_material(1)).is_same(Materials.glass_material())
+		assert_int(counted).override_failure_message(model_name).is_equal(surfaces[model_name])
 		model.free()
 	library.release()
 
@@ -146,6 +153,7 @@ func test_dates_and_clock_text() -> void:
 	assert_object(Hud.date_of(1)).is_equal(Vector2i(1, 1))
 	assert_object(Hud.date_of(265)).is_equal(Vector2i(9, 22))
 	assert_object(Hud.date_of(365)).is_equal(Vector2i(12, 31))
+	assert_object(Hud.date_of(375)).is_equal(Vector2i(1, 10))
 	assert_str(HourDial.clock_text(15.0)).is_equal("15:00")
 	assert_str(HourDial.clock_text(6.6)).is_equal("6:30")
 
@@ -190,3 +198,44 @@ func test_coast_outline_wraps_the_land_and_strokes_are_soft() -> void:
 	assert_float(profile.sample(0.0).a).is_equal(0.0)
 	assert_float(profile.sample(1.0).a).is_equal(0.0)
 	assert_float(profile.sample(0.5).a).is_equal(1.0)
+
+
+func test_winter_lays_snow_and_lights_windows_brighter() -> void:
+	var winter: Dictionary = Seasons.look(Seasons.Season.WINTER)
+	var winter_glow: float = winter["window_glow"]
+	for season: int in Seasons.KEYS.size():
+		var look: Dictionary = Seasons.look(season)
+		assert_dict(look).contains_keys(winter.keys())
+		var snow: float = look["snow"]
+		assert_float(snow).is_equal(1.0 if season == Seasons.Season.WINTER else 0.0)
+		var glow: float = look["window_glow"]
+		assert_float(glow).is_less_equal(winter_glow)
+
+
+func test_ice_covers_the_frozen_lake_and_never_the_sea() -> void:
+	var field: Heightfield = IslandShape.build(Islands.by_id(Islands.FROSTMERE).recipe).heightfield
+	var lake: Array[Vector2i] = IceView.lake_cells(field)
+	assert_int(lake.size()).is_greater(12)
+	assert_bool(lake.has(Vector2i(15, 16))).is_true()
+	assert_bool(lake.has(Vector2i.ZERO)).is_false()
+	for cell: Vector2i in lake:
+		assert_bool(field.is_land(cell)).is_false()
+	var ice: IceView = auto_free(IceView.new())
+	assert_bool(ice.build(field)).is_true()
+	var open_sea: Heightfield = (
+		IslandShape.build(Islands.by_id(Islands.ROOKSTACK).recipe).heightfield
+	)
+	assert_int(IceView.lake_cells(open_sea).size()).is_equal(0)
+
+
+func test_the_view_rests_earlier_when_the_winter_sun_sets_early() -> void:
+	var clock: DayClock = auto_free(DayClock.new())
+	clock.set_path(Islands.by_id(Islands.SALTMEADOW).sun_for_week(0))
+	assert_float(clock.hour).is_equal(DayClock.LATEST_REST)
+	var winter: SunPath = Islands.by_id(Islands.LONGNIGHT).sun_for_week(0)
+	clock.set_path(winter)
+	assert_float(clock.hour).is_less(DayClock.LATEST_REST)
+	assert_float(clock.hour).is_less(winter.sunset_hour() - 1.0)
+	clock.set_hour(10.0)
+	clock.set_path(Islands.by_id(Islands.LONGNIGHT).sun_for_week(1))
+	assert_float(clock.hour).is_equal(10.0)

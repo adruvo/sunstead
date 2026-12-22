@@ -12,6 +12,8 @@ src/data/      Content tables and file formats: buildings, islands, packs, save,
 src/core/      Engine helpers without rules: juice, input glyphs, dev tools, frame stats.
 src/platform/  PlatformBackend, NullBackend, SteamBackend, PlatformFactory.
 src/autoload/  Thin singletons: Events, Settings, Platform, Save, Audio, InputHints, SceneRouter.
+               SceneRouter fades between scenes; presses during a change are kept in an
+               InputBuffer and replayed once the new scene's accepts_input() says yes.
 src/world/     3D view: terrain (TerrainView, TerrainMesh), water, sky and sun, models
                (ModelLibrary, ModelBaker, Materials), building views, nature and dressing
                (IslandNature, GroundDressing, InstancedSet), the village (VillagePaths,
@@ -21,7 +23,7 @@ src/game/      The island scene (island.gd) and its parts: IslandSession (run + 
                Steam calls), IslandInput (raw input to intents), PlacementCursor, DayClock,
                PreviewPresenter, PlaceFeedback, IslandPause, Onboarding.
 src/ui/        Theme, icons, menus (the main menu over a living island), HUD widgets,
-               pack choice, results, settings, pause.
+               pack choice, results, settings, pause, the finale (the end of the campaign).
 ```
 
 Allowed directions: `game` -> `world`, `ui`, `sim`, `data`, `autoload`, `core`.
@@ -162,8 +164,12 @@ glow, filmic-like AgX tone mapping, volumetric fog off (depth fog only).
   outlines and neighbour rings) sampled by the terrain shader (a Decal cannot take a viewport
   texture).
 - Models: GLB files from Blender scripts. `ModelBaker` folds each mesh's named surfaces into
-  one surface (vertex colour = albedo and roughness, UV2 = detail layer and flags) for the one
-  shared model shader with texture arrays of the detail maps. Trees, rocks, boulders, dressing,
+  one solid surface (vertex colour = albedo and roughness, UV2 = detail layer and flags) for
+  the one shared model shader with texture arrays of the detail maps, plus one clear glass
+  surface (`glass_clear`, `lantern_glass`) drawn by `glass.gdshader` (blended, fresnel alpha,
+  dusk glow), so a glasshouse costs two draw calls. Snow is a uniform of the model and
+  terrain shaders set by the season look; frozen lakes are an `IceView` plane over water the
+  sea cannot reach; winter adds one `Snowfall` particle system. Trees, rocks, boulders, dressing,
   yard props and walkers are `MultiMesh` sets, one draw call per model.
 - Water: a shader plane; real depth from the depth buffer over the sea bed gives the colour
   ramp, caustics and the ragged foam.

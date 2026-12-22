@@ -29,7 +29,7 @@ static func firstlight_skerry() -> IslandDef:
 	island.recipe = recipe
 	island.season = Seasons.Season.SPRING
 	island.tutorial = true
-	island.map_spot = Vector2(0.12, 0.74)
+	island.map_spot = Vector2(0.1, 0.77)
 	island.latitude = 46.0
 	island.first_day = FIRST_DAY
 	island.days_per_week = DAYS_PER_WEEK
@@ -80,7 +80,7 @@ static func willow_holm() -> IslandDef:
 	recipe.add_rocks(Vector2(8.0, 8.0), 1.6, 2)
 	island.recipe = recipe
 	island.season = Seasons.Season.SPRING
-	island.map_spot = Vector2(0.29, 0.52)
+	island.map_spot = Vector2(0.21, 0.5)
 	island.latitude = 47.0
 	island.first_day = FIRST_DAY
 	island.days_per_week = DAYS_PER_WEEK
@@ -143,7 +143,7 @@ static func bellrock() -> IslandDef:
 	recipe.add_rocks(Vector2(19.5, 13.5), 1.4, 3)
 	island.recipe = recipe
 	island.season = Seasons.Season.SPRING
-	island.map_spot = Vector2(0.13, 0.27)
+	island.map_spot = Vector2(0.1, 0.24)
 	island.latitude = 45.0
 	island.first_day = FIRST_DAY
 	island.days_per_week = DAYS_PER_WEEK

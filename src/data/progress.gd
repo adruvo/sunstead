@@ -22,6 +22,18 @@ static func suns(data: Dictionary, id: String) -> int:
 	return _int(island(data, id)["suns"])
 
 
+## The campaign so far: islands with at least one sun, all suns won, buildings placed.
+static func campaign_totals(data: Dictionary) -> Vector3i:
+	var lit: int = 0
+	var all_suns: int = 0
+	for id: StringName in Islands.CAMPAIGN:
+		var won: int = suns(data, String(id))
+		all_suns += won
+		if won > 0:
+			lit += 1
+	return Vector3i(lit, all_suns, stat(data, "placements"))
+
+
 ## Seed of the saved run, 0 when there is none.
 static func run_seed(data: Dictionary) -> int:
 	return _int(saved_run(data).get("seed"))

@@ -9,6 +9,19 @@ const PROPS_PATH: String = "res://assets/models/props.glb"
 const LANDMARKS_PATH: String = "res://assets/models/landmarks.glb"
 const SUMMER_BUILDINGS_PATH: String = "res://assets/models/summer_buildings.glb"
 const SUMMER_AUTUMN_LANDMARKS_PATH: String = "res://assets/models/summer_autumn_landmarks.glb"
+const WINTER_BUILDINGS_PATH: String = "res://assets/models/winter_buildings.glb"
+const WINTER_LANDMARKS_PATH: String = "res://assets/models/winter_landmarks.glb"
+## Every model file, in the order they are loaded.
+const PATHS: Array[String] = [
+	BUILDINGS_PATH,
+	NATURE_PATH,
+	PROPS_PATH,
+	LANDMARKS_PATH,
+	SUMMER_BUILDINGS_PATH,
+	SUMMER_AUTUMN_LANDMARKS_PATH,
+	WINTER_BUILDINGS_PATH,
+	WINTER_LANDMARKS_PATH,
+]
 const VARIANTS: int = 3
 const FEATURE_MODELS: Dictionary[IslandFeature.Kind, String] = {
 	IslandFeature.Kind.ROUND_TREE: "round_tree",
@@ -21,14 +34,7 @@ var _sources: Dictionary[String, Node3D] = {}
 
 
 func _init() -> void:
-	for path: String in [
-		BUILDINGS_PATH,
-		NATURE_PATH,
-		PROPS_PATH,
-		LANDMARKS_PATH,
-		SUMMER_BUILDINGS_PATH,
-		SUMMER_AUTUMN_LANDMARKS_PATH,
-	]:
+	for path: String in PATHS:
 		var scene: PackedScene = load(path)
 		if scene == null:
 			push_error("Cannot load models from %s" % path)

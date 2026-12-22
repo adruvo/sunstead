@@ -152,6 +152,13 @@ class Part:
         return obj
 
 
+def ring(count, radius, centre=(0.0, 0.0), phase=0.0):
+    """Points around a centre in game (x, z): (index, x, z, angle in degrees)."""
+    for i in range(count):
+        angle = phase + 2 * math.pi * i / count
+        yield i, centre[0] + radius * math.cos(angle), centre[1] + radius * math.sin(angle), math.degrees(angle)
+
+
 def empty(name, at=(0, 0, 0), parent=None):
     obj = bpy.data.objects.new(name, None)
     obj.location = g(*at)
