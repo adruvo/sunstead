@@ -40,7 +40,7 @@ func _bus_db(bus: StringName) -> float:
 
 
 func test_audio_bus_layout() -> void:
-	for bus: StringName in [&"Master", &"Music", &"SFX", &"UI"]:
+	for bus: StringName in [&"Master", &"Music", &"SFX", &"UI", &"Ambience"]:
 		assert_int(AudioServer.get_bus_index(bus)).is_greater_equal(0)
 	assert_str(String(AudioServer.get_bus_send(AudioServer.get_bus_index(&"UI")))).is_equal(
 		"Master"
@@ -51,6 +51,8 @@ func test_volume_settings_reach_the_buses() -> void:
 	Settings.set_master_volume(0.5)
 	Settings.set_music_volume(0.25)
 	Settings.set_sfx_volume(0.0)
+	Settings.set_ambience_volume(0.5)
+	assert_float(_bus_db(&"Ambience")).is_equal_approx(linear_to_db(0.5), 0.01)
 	assert_float(_bus_db(&"Master")).is_equal_approx(linear_to_db(0.5), 0.01)
 	assert_float(_bus_db(&"Music")).is_equal_approx(linear_to_db(0.25), 0.01)
 	assert_bool(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX"))).is_true()
@@ -77,6 +79,56 @@ func test_simple_settings_apply() -> void:
 	assert_int(Settings.data.window_mode).is_equal(SettingsData.WindowMode.WINDOWED)
 
 
+func test_world_settings_are_stored_clamped_and_announced() -> void:
+	var keys: Array[StringName] = []
+	var record: Callable = func(key: StringName) -> void: keys.append(key)
+	Events.setting_changed.connect(record)
+	Settings.set_quality(SettingsData.Quality.LOW)
+	assert_float(Settings.data.render_scale).is_equal(0.75)
+	Settings.set_render_scale(3.0)
+	assert_float(Settings.data.render_scale).is_equal(SettingsData.RENDER_SCALE_MAX)
+	Settings.set_shadow_quality(-4)
+	assert_int(Settings.data.shadow_quality).is_equal(0)
+	Settings.set_ssao(true)
+	Settings.set_glow(true)
+	Settings.set_cursor_speed(0.1)
+	assert_float(Settings.data.cursor_speed).is_equal(SettingsData.CURSOR_SPEED_MIN)
+	Settings.set_invert_orbit(true)
+	Settings.set_show_numbers(false)
+	Events.setting_changed.disconnect(record)
+	(
+		assert_array(keys)
+		. is_equal(
+			[
+				&"quality",
+				&"render_scale",
+				&"shadow_quality",
+				&"ssao",
+				&"glow",
+				&"cursor_speed",
+				&"invert_orbit",
+				&"show_numbers",
+			]
+		)
+	)
+	assert_bool(Settings.data.ssao and Settings.data.glow and Settings.data.invert_orbit).is_true()
+	assert_bool(Settings.data.show_numbers).is_false()
+
+
+func test_reset_hints_clears_seen_hints_and_saves() -> void:
+	Progress.mark_hint(Save.data, "pack_choice")
+	Settings.reset_hints()
+	assert_bool(Progress.hint_seen(Save.data, "pack_choice")).is_false()
+	Save.load_game()
+	assert_bool(Progress.hint_seen(Save.data, "pack_choice")).is_false()
+
+
+func test_every_remappable_action_exists() -> void:
+	for action: StringName in Settings.REMAPPABLE_ACTIONS:
+		assert_bool(InputMap.has_action(action)).override_failure_message(String(action)).is_true()
+		assert_bool(InputMap.action_get_events(action).is_empty()).is_false()
+
+
 func test_language_setting_changes_locale() -> void:
 	Settings.set_language("sk")
 	assert_str(TranslationServer.get_locale()).is_equal("sk")
@@ -100,18 +152,14 @@ func test_settings_persist_and_are_applied_on_load() -> void:
 func test_rebind_replaces_only_the_same_device_kind() -> void:
 	var key: InputEventKey = InputEventKey.new()
 	key.physical_keycode = KEY_K
-	Settings.rebind(&"action_primary", key)
-	assert_str(InputGlyphs.action_text(&"action_primary", InputGlyphs.Device.KEYBOARD)).is_equal(
-		"K"
-	)
-	assert_str(InputGlyphs.action_text(&"action_primary", InputGlyphs.Device.GAMEPAD)).is_equal("A")
+	Settings.rebind(&"rotate", key)
+	assert_str(InputGlyphs.action_text(&"rotate", InputGlyphs.Device.KEYBOARD)).is_equal("K")
+	assert_str(InputGlyphs.action_text(&"rotate", InputGlyphs.Device.GAMEPAD)).is_equal("X")
 	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
 	pad.button_index = JOY_BUTTON_Y
-	Settings.rebind(&"action_primary", pad)
-	assert_str(InputGlyphs.action_text(&"action_primary", InputGlyphs.Device.GAMEPAD)).is_equal("Y")
-	assert_str(InputGlyphs.action_text(&"action_primary", InputGlyphs.Device.KEYBOARD)).is_equal(
-		"K"
-	)
+	Settings.rebind(&"rotate", pad)
+	assert_str(InputGlyphs.action_text(&"rotate", InputGlyphs.Device.GAMEPAD)).is_equal("Y")
+	assert_str(InputGlyphs.action_text(&"rotate", InputGlyphs.Device.KEYBOARD)).is_equal("K")
 	Settings.rebind(&"no_such_action", key)
 
 
@@ -138,13 +186,18 @@ func test_reset_to_defaults() -> void:
 	assert_float(_bus_db(&"Master")).is_equal_approx(0.0, 0.01)
 
 
+func _best() -> int:
+	var island: Dictionary = Progress.island(Save.data, "emberhollow")
+	return island["best"]
+
+
 func test_save_autoload_round_trip() -> void:
-	assert_int(SaveProfile.best_score(Save.data)).is_equal(0)
-	SaveProfile.record_run(Save.data, 33, 33)
+	assert_int(_best()).is_equal(0)
+	Progress.record_run(Save.data, "emberhollow", 33, 1)
 	assert_int(Save.save_game()).is_equal(OK)
 	Save.data = {}
 	Save.load_game()
-	assert_int(SaveProfile.best_score(Save.data)).is_equal(33)
+	assert_int(_best()).is_equal(33)
 
 
 func test_save_autoload_reports_recovery_with_a_toast() -> void:
@@ -155,20 +208,48 @@ func test_save_autoload_reports_recovery_with_a_toast() -> void:
 	await get_tree().process_frame
 	Events.toast_requested.disconnect(_on_toast)
 	assert_array(_toasts).contains(["TOAST_SAVE_RESET"])
-	assert_int(SaveProfile.best_score(Save.data)).is_equal(0)
+	assert_int(_best()).is_equal(0)
 
 
-func test_audio_has_placeholder_sounds_and_plays() -> void:
-	for sound: StringName in [&"ui_hover", &"ui_click", &"ui_confirm", &"ui_back", &"pickup"]:
-		assert_bool(Audio.has_sound(sound)).is_true()
+func test_every_sound_file_loads() -> void:
+	for sound: StringName in Audio.SOUNDS + Audio.MUSIC + Audio.AMBIENCE:
+		assert_bool(Audio.has_sound(sound)).override_failure_message(String(sound)).is_true()
+	assert_bool(Audio.has_sound(&"no_such_sound")).is_false()
+
+
+func test_audio_plays_without_errors() -> void:
 	Audio.play_ui(&"ui_click")
-	Audio.play_sfx(&"pickup", 0.1)
+	Audio.play_sfx(&"place_stone", 0.1, -3.0)
 	Audio.quiet_ui(0.01)
 	Audio.play_ui(&"ui_hover")
-	Audio.register(&"custom", SfxSynth.click())
-	assert_bool(Audio.has_sound(&"custom")).is_true()
-	Audio.play_music(SfxSynth.confirm())
+	Audio.play_score(-5)
+	Audio.play_score(4)
+	Audio.play_score(99)
+	Audio.play_music(&"music_menu")
+	Audio.play_music(&"music_menu")
+	assert_str(String(Audio.current_music())).is_equal("music_menu")
+	Audio.play_music(&"music_island")
+	assert_str(String(Audio.current_music())).is_equal("music_island")
 	Audio.stop_music()
+	assert_str(String(Audio.current_music())).is_equal("")
+
+
+func test_loops_are_set_to_loop() -> void:
+	for loop: StringName in Audio.MUSIC + Audio.AMBIENCE:
+		var path: String = Audio.FOLDER + String(loop) + ".ogg"
+		var stream: AudioStreamOggVorbis = load(path)
+		assert_bool(stream.loop).override_failure_message(String(loop)).is_true()
+
+
+func test_ambience_levels_are_clamped() -> void:
+	var levels: Dictionary[StringName, float] = {&"amb_sea": 3.0, &"amb_birds": -1.0}
+	Audio.set_ambience(levels)
+	assert_float(Audio.ambience_level(&"amb_sea")).is_equal(1.0)
+	assert_float(Audio.ambience_level(&"amb_birds")).is_equal(0.0)
+	var quiet: Dictionary[StringName, float] = {&"amb_sea": 0.0}
+	Audio.set_ambience(quiet)
+	assert_float(Audio.ambience_level(&"amb_sea")).is_equal(0.0)
+	assert_float(Audio.ambience_level(&"unknown")).is_equal(0.0)
 
 
 func test_buttons_get_ui_sounds_automatically() -> void:

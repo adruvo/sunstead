@@ -1,1 +1,18 @@
-{"version": 1, "score": 42}
+{
+	"version": 1,
+	"progress": {
+		"islands": {
+			"emberhollow": {"best": 182, "suns": 1, "runs": 3}
+		}
+	},
+	"run": {
+		"island": "emberhollow",
+		"seed": 41,
+		"actions": [
+			{"t": "pick", "i": 0},
+			{"t": "place", "k": "cottage", "x": 12, "z": 14, "r": 1}
+		]
+	},
+	"hints_seen": ["pack_choice", "first_move"],
+	"stats": {"placements": 57, "days_watched": 4}
+}

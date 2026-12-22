@@ -139,7 +139,9 @@ and one-line wish ("Wants morning sun on its door").
 
 - A pack is a themed set of buildings. Each island has a pack table. At the start and at every
   reached threshold the player chooses one of two packs drawn from the table with the run's
-  `SimRng`. The chosen pack is added to the hand.
+  `SimRng`. The chosen pack is added to the hand. The first offer comes only from the
+  island's starter packs (Emberhollow: Hearth, Harvest, Village), so a run never opens with
+  a hand that can only score in shade.
 - Slice pack table (Emberhollow):
 
 | Pack | Contents |
@@ -151,12 +153,15 @@ and one-line wish ("Wants morning sun on its door").
 | Orchard Row | 2 orchards, 1 vineyard, 1 cellar |
 | Village | 3 cottages, 1 drying rack, 1 mushroom shed |
 
-- Thresholds: `t(1) = 20`, `t(k) = t(k-1) + 18 + 6 * (k - 1)` (20, 44, 74, 110, ...). The
-  island's season has 8 weeks; the eighth threshold closes the season with the full bonus.
+- Thresholds: `t(1) = 20`, `t(k) = t(k-1) + 18 + 6 * (k - 1)` (20, 38, 62, 92, 128, 170,
+  218). The island's season has 8 weeks; the eighth week has no threshold: it lasts until
+  the hand is empty, so a strong season is never cut short.
 - **Suns**: an island gives 1, 2 or 3 suns at three totals set per island (Emberhollow:
-  80, 140, 200). One sun completes the island in the campaign.
+  150, 230, 300, tuned with the bot so one sun takes a decent run and three suns a very good
+  one). One sun completes the island in the campaign.
 - The run ends when the hand is empty below the next threshold, when no building in the hand
-  fits anywhere, or when the last week is done. The end is a calm summary, never a "game over".
+  fits anywhere, or when the last week's hand is placed. The end is a calm summary, never a
+  "game over".
 
 ## Seasons (1.0)
 

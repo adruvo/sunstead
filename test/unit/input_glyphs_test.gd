@@ -1,5 +1,8 @@
 extends GdUnitTestSuite
 
+## On a pad the view follows the cursor, so panning has no button of its own.
+const KEYBOARD_ONLY: Array[StringName] = [&"pan_up", &"pan_down", &"pan_left", &"pan_right"]
+
 
 func _key(code: Key) -> InputEventKey:
 	var event: InputEventKey = InputEventKey.new()
@@ -69,5 +72,8 @@ func test_action_text_by_device() -> void:
 
 func test_every_gameplay_action_has_keyboard_and_gamepad_binding() -> void:
 	for action: StringName in Settings.REMAPPABLE_ACTIONS:
-		assert_str(InputGlyphs.action_text(action, InputGlyphs.Device.KEYBOARD)).is_not_empty()
-		assert_str(InputGlyphs.action_text(action, InputGlyphs.Device.GAMEPAD)).is_not_empty()
+		var keys: String = InputGlyphs.action_text(action, InputGlyphs.Device.KEYBOARD)
+		var pad: String = InputGlyphs.action_text(action, InputGlyphs.Device.GAMEPAD)
+		assert_str(keys).override_failure_message("no key for " + action).is_not_empty()
+		if action not in KEYBOARD_ONLY:
+			assert_str(pad).override_failure_message("no pad for " + action).is_not_empty()

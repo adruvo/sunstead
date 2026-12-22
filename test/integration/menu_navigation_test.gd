@@ -83,7 +83,7 @@ func test_enter_opens_settings_and_escape_returns_focus() -> void:
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
 	assert_object(screen).is_not_null()
-	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(HSlider)
+	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
 	await _key(runner, KEY_ESCAPE)
 	await runner.simulate_frames(3)
 	assert_object(runner.find_child("SettingsScreen", true, false)).is_null()
@@ -101,11 +101,21 @@ func test_gamepad_a_opens_settings_and_b_closes_it() -> void:
 	assert_object(runner.find_child("SettingsScreen", true, false)).is_null()
 
 
+## Opens the settings screen with the menu's Settings button and focuses one row.
+func _open_settings(runner: GdUnitSceneRunner, row: String) -> SettingsScreen:
+	var button: Button = runner.find_child("Settings")
+	button.pressed.emit()
+	await runner.simulate_frames(3)
+	var screen: SettingsScreen = runner.find_child("SettingsScreen")
+	if not row.is_empty():
+		screen.control_for(row).grab_focus()
+	return screen
+
+
 func test_settings_slider_changes_volume_with_keyboard() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_ENTER)
+	await _open_settings(runner, "SETTINGS_MASTER")
 	await _key(runner, KEY_LEFT)
 	await _key(runner, KEY_LEFT)
 	assert_float(Settings.data.master_volume).is_equal_approx(0.9, 0.001)
@@ -118,24 +128,36 @@ func test_settings_slider_changes_volume_with_keyboard() -> void:
 func test_settings_focus_cannot_escape_to_the_menu_below() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_ENTER)
-	var screen: SettingsScreen = runner.find_child("SettingsScreen")
-	for step: int in 30:
+	var screen: SettingsScreen = await _open_settings(runner, "")
+	for step: int in 70:
 		await _key(runner, KEY_DOWN)
 		var focused: Control = get_viewport().gui_get_focus_owner()
 		assert_bool(focused != null and screen.is_ancestor_of(focused)).is_true()
 
 
+func test_quality_preset_updates_the_graphics_rows() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	var screen: SettingsScreen = await _open_settings(runner, "SETTINGS_QUALITY")
+	var quality: OptionCycle = screen.control_for("SETTINGS_QUALITY")
+	assert_str(quality.current_text()).is_equal("SETTINGS_QUALITY_HIGH")
+	await _key(runner, KEY_LEFT)
+	await _key(runner, KEY_LEFT)
+	assert_int(Settings.data.quality).is_equal(SettingsData.Quality.LOW)
+	var ssao: CheckButton = screen.control_for("SETTINGS_SSAO")
+	assert_bool(ssao.button_pressed).is_false()
+	var render: HSlider = screen.control_for("SETTINGS_RENDER_SCALE")
+	assert_float(render.value).is_equal_approx(0.75, 0.001)
+	await _key(runner, KEY_RIGHT)
+	await _key(runner, KEY_RIGHT)
+	assert_bool(ssao.button_pressed).is_true()
+
+
 func test_language_cycle_switches_texts_live() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_ENTER)
-	for step: int in 6:
-		await _key(runner, KEY_DOWN)
-	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
-	var cycle: OptionCycle = get_viewport().gui_get_focus_owner()
+	var screen: SettingsScreen = await _open_settings(runner, "SETTINGS_LANGUAGE")
+	var cycle: OptionCycle = screen.control_for("SETTINGS_LANGUAGE")
 	assert_str(cycle.current_text()).is_equal("English")
 	await _key(runner, KEY_RIGHT)
 	assert_str(cycle.current_text()).is_equal("Slovenčina")
@@ -145,26 +167,46 @@ func test_language_cycle_switches_texts_live() -> void:
 	assert_str(TranslationServer.get_locale()).is_equal("en")
 
 
+func test_reset_hints_button_clears_seen_hints() -> void:
+	Progress.mark_hint(Save.data, "pack_choice")
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	await _open_settings(runner, "SETTINGS_HINTS_RESET")
+	await _key(runner, KEY_ENTER)
+	assert_bool(Progress.hint_seen(Save.data, "pack_choice")).is_false()
+	assert_str(SceneRouter.toast_text()).is_equal("TOAST_HINTS_RESET")
+
+
 func test_rebinding_a_key_from_the_settings_screen() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_ENTER)
-	var screen: SettingsScreen = runner.find_child("SettingsScreen")
-	for step: int in 10:
-		await _key(runner, KEY_DOWN)
-	var button: Button = get_viewport().gui_get_focus_owner()
-	assert_str(button.text).is_equal("W")
+	var screen: SettingsScreen = await _open_settings(runner, "")
+	var button: Button = screen.find_child("rotate_key", true, false)
+	button.grab_focus()
+	assert_str(button.text).is_equal("R")
 	await _key(runner, KEY_ENTER)
 	assert_bool(screen.is_listening()).is_true()
 	await _key(runner, KEY_I)
 	assert_bool(screen.is_listening()).is_false()
 	assert_str(button.text).is_equal("I")
-	assert_str(InputGlyphs.action_text(&"move_up", InputGlyphs.Device.KEYBOARD)).is_equal("I")
+	assert_str(InputGlyphs.action_text(&"rotate", InputGlyphs.Device.KEYBOARD)).is_equal("I")
+	assert_str(InputGlyphs.action_text(&"rotate", InputGlyphs.Device.GAMEPAD)).is_equal("X")
 	await _key(runner, KEY_ENTER)
 	await _key(runner, KEY_ESCAPE)
 	assert_bool(screen.is_listening()).is_false()
 	assert_str(button.text).is_equal("I")
+	Settings.reset_bindings()
+
+
+func test_rebinding_keeps_the_mouse_button_of_place() -> void:
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_F
+	Settings.rebind(&"place", key)
+	var has_mouse: bool = false
+	for event: InputEvent in InputMap.action_get_events(&"place"):
+		has_mouse = has_mouse or event is InputEventMouseButton
+	assert_bool(has_mouse).is_true()
+	assert_str(InputGlyphs.action_text(&"place", InputGlyphs.Device.KEYBOARD)).is_equal("F")
 	Settings.reset_bindings()
 
 
@@ -185,9 +227,9 @@ func test_escape_asks_before_quitting_and_cancel_is_default() -> void:
 
 
 func test_best_score_is_shown_from_save() -> void:
-	SaveProfile.record_run(Save.data, 12, 12)
+	Progress.record_run(Save.data, "emberhollow", 12, 0)
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
 	var label: Label = runner.find_child("BestScore")
-	assert_str(label.text).is_equal("Best score: 12")
+	assert_str(label.text).is_equal("Emberhollow: best 12, 0 of 3 suns")
 	Save.data = SaveMigrations.defaults()

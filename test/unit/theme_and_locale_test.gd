@@ -31,9 +31,9 @@ func test_palette_color_safe_variant_avoids_red_and_green() -> void:
 	var normal_negative: Color = Palette.negative()
 	Palette.color_safe = true
 	assert_object(Palette.negative()).is_not_equal(normal_negative)
-	assert_float(Palette.positive().b).is_greater(Palette.positive().r)
-	assert_float(Palette.negative().b).is_less(0.2)
-	assert_object(Palette.pickup()).is_equal(Palette.positive())
+	assert_float(Palette.positive().r).is_greater(Palette.positive().g)
+	assert_float(Palette.negative().b).is_greater(Palette.negative().r)
+	assert_object(Palette.wish(true)).is_not_equal(Palette.wish(false))
 
 
 func test_text_colors_have_enough_contrast() -> void:
@@ -117,8 +117,10 @@ func test_theme_icons() -> void:
 
 
 func test_font_license_is_shipped() -> void:
-	assert_bool(FileAccess.file_exists("res://assets/fonts/OFL.txt")).is_true()
-	assert_bool(FileAccess.file_exists(ThemeBuilder.FONT_PATH)).is_true()
+	for font: String in [ThemeBuilder.FONT_PATH, ThemeBuilder.SERIF_PATH]:
+		assert_bool(FileAccess.file_exists(font)).is_true()
+	assert_bool(FileAccess.file_exists("res://assets/fonts/Figtree-OFL.txt")).is_true()
+	assert_bool(FileAccess.file_exists("res://assets/fonts/YoungSerif-OFL.txt")).is_true()
 
 
 func test_csv_has_en_and_sk_for_every_key() -> void:
@@ -139,7 +141,7 @@ func test_every_key_used_in_code_is_translated() -> void:
 	var keys: Dictionary[String, bool] = {}
 	for row: PackedStringArray in _csv_rows():
 		keys[row[0]] = true
-	var prefixes: String = "MENU|COMMON|QUIT|HINT|SETTINGS|ACTION|PAUSE|GAME|TOAST"
+	var prefixes: String = "MENU|COMMON|QUIT|HINT|SETTINGS|ACTION|PAUSE|GAME|TOAST|HUD|RESULT|PACK"
 	var regex: RegEx = RegEx.create_from_string('"((?:%s)_[A-Z0-9_]+)"' % prefixes)
 	var found_keys: int = 0
 	for found: RegExMatch in regex.search_all(_source_text("res://src")):

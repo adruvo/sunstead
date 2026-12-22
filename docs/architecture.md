@@ -12,9 +12,14 @@ src/data/      Content tables and file formats: buildings, islands, packs, save,
 src/core/      Engine helpers without rules: juice, input glyphs, dev tools, frame stats.
 src/platform/  PlatformBackend, NullBackend, SteamBackend, PlatformFactory.
 src/autoload/  Thin singletons: Events, Settings, Platform, Save, Audio, InputHints, SceneRouter.
-src/world/     3D view: terrain, water, sky and sun, building views, preview fan, camera.
-src/game/      The island scene: turns input into run actions, drives world and HUD.
-src/ui/        Theme, menus, HUD widgets, settings, pause, results.
+src/world/     3D view: terrain, water, sky and sun, models and materials, building views,
+               ground dressing, camera, thumbnails; preview/ holds ghost, shadow fan, sun
+               clock and badges.
+src/game/      The island scene (island.gd) and its parts: IslandSession (run + saving +
+               Steam calls), IslandInput (raw input to intents), PlacementCursor, DayClock,
+               PreviewPresenter, Onboarding.
+src/ui/        Theme, icons, menus (the main menu over a living island), HUD widgets,
+               pack choice, results, settings, pause.
 ```
 
 Allowed directions: `game` -> `world`, `ui`, `sim`, `data`, `autoload`, `core`.
@@ -126,9 +131,13 @@ Android export and tools.
 Forward+. One `DirectionalLight3D` sun with 4-split PSSM shadows (2 splits on Low), sky
 from a `ProceduralSkyMaterial` driven by the viewing hour, SDFGI off, SSAO on (off on Low),
 glow, filmic-like AgX tone mapping, volumetric fog off (height fog only). Terrain is one mesh
-with a splat shader (grass, earth, sand, rock by slope and height). Water is a shader plane
-with shore foam from a distance texture baked from the heightfield. Buildings are GLB models
-made by Blender scripts, instanced with `MultiMeshInstance3D` for trees.
+with a splat shader (grass, sand, rock by slope and height, wet sand under water); the same
+shader draws the cell grid and footprint around the cursor and lays the shadow fan over the
+ground. The fan is drawn as 2D hulls into a SubViewport whose texture the terrain shader
+samples (a Decal cannot take a viewport texture). Water is a shader plane: depth from the
+depth buffer gives the shallow-to-deep colour and the shore foam. Buildings and nature are GLB
+models made by Blender scripts; materials are assigned by surface name in
+`src/world/materials.gd`. Grass tufts and flowers use `MultiMeshInstance3D`.
 
 ## Performance budgets
 
@@ -151,6 +160,7 @@ The bench prints these numbers; `docs/testing.md` keeps the last measured values
 
 ## Dev tools
 
-`DevTools` reads arguments after `--`: `--autoplay=smoke|island` (real input events,
-screenshots), `--bench=N` (frame time bench), `--timelapse-shots` (frame sequence of the
-time-lapse for a contact sheet).
+`DevTools` reads arguments after `--`: `--autoplay=play|menu` (real input events,
+screenshots and the time-lapse frame sequence, `tools/autoplay.gd`) and `--bench=N` (frame
+time bench on the busiest island, `tools/bench.gd`). `tools/make_showcase.gd` writes the
+menu's showcase run, `tools/contact_sheet.py` turns a frame sequence into one picture.

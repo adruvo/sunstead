@@ -158,7 +158,7 @@ jobs:
         run: >
           xvfb-run -a -s "-screen 0 1280x800x24"
           godot --path . --rendering-driver vulkan --audio-driver Dummy
-          --resolution 1280x800 -- --autoplay=smoke
+          --resolution 1280x800 -- --autoplay=play
 
       - name: Performance bench (software rendering, for trends only)
         run: >

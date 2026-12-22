@@ -17,6 +17,11 @@ func _store_with(fixture: String) -> SaveStore:
 	return SaveStore.new(_path)
 
 
+func _best(data: Dictionary) -> int:
+	var island: Dictionary = Progress.island(data, "emberhollow")
+	return island["best"]
+
+
 func _read_json(file_path: String) -> Dictionary:
 	var parsed: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file_path))
 	return parsed
@@ -29,30 +34,17 @@ func test_missing_file_gives_defaults() -> void:
 	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 
 
-func test_fixture_v1_loads_and_migrates() -> void:
+func test_fixture_v1_loads_unchanged() -> void:
 	var store: SaveStore = _store_with("v1.json")
 	var data: Dictionary = store.load_data()
-	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
-	assert_int(SaveProfile.best_score(data)).is_equal(42)
-	assert_int(SaveProfile.runs(data)).is_equal(1)
-
-
-func test_fixture_v2_loads_and_migrates() -> void:
-	var store: SaveStore = _store_with("v2.json")
-	var data: Dictionary = store.load_data()
-	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
-	assert_int(SaveProfile.best_score(data)).is_equal(17)
-	assert_int(SaveProfile.runs(data)).is_equal(5)
-
-
-func test_fixture_v3_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v3.json")
-	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
-	assert_int(SaveProfile.best_score(data)).is_equal(9)
-	assert_int(SaveProfile.pickups(data)).is_equal(21)
-	var unlocked: Array = data["unlocked"]
-	assert_array(unlocked).contains_exactly(["hat"])
+	assert_dict(Progress.island(data, "emberhollow")).is_equal({"best": 182, "suns": 1, "runs": 3})
+	assert_int(Progress.stat(data, "placements")).is_equal(57)
+	assert_bool(Progress.hint_seen(data, "first_move")).is_true()
+	var run: Dictionary = Progress.saved_run(data)
+	assert_int(run["seed"]).is_equal(41)
+	var actions: Array = run["actions"]
+	assert_int(actions.size()).is_equal(2)
 
 
 func test_every_version_has_a_fixture() -> void:
@@ -63,16 +55,16 @@ func test_every_version_has_a_fixture() -> void:
 func test_round_trip() -> void:
 	var store: SaveStore = SaveStore.new(_path)
 	var data: Dictionary = SaveMigrations.defaults()
-	SaveProfile.record_run(data, 12, 12)
+	Progress.record_run(data, "emberhollow", 12, 0)
 	assert_int(store.save_data(data)).is_equal(OK)
 	var loaded: Dictionary = SaveStore.new(_path).load_data()
-	assert_int(SaveProfile.best_score(loaded)).is_equal(12)
+	assert_int(_best(loaded)).is_equal(12)
 	assert_bool(FileAccess.file_exists(store.temp_path())).is_false()
 
 
 func test_save_writes_current_version_even_if_data_says_otherwise() -> void:
 	var store: SaveStore = SaveStore.new(_path)
-	store.save_data({"version": 1, "profile": {"best_score": 3}})
+	store.save_data({"version": 0, "stats": {"placements": 3}})
 	assert_int(SaveMigrations.version_of(_read_json(_path))).is_equal(
 		SaveMigrations.CURRENT_VERSION
 	)
@@ -81,26 +73,26 @@ func test_save_writes_current_version_even_if_data_says_otherwise() -> void:
 func test_second_save_keeps_previous_as_backup() -> void:
 	var store: SaveStore = SaveStore.new(_path)
 	var data: Dictionary = SaveMigrations.defaults()
-	SaveProfile.record_run(data, 1, 1)
+	Progress.record_run(data, "emberhollow", 1, 0)
 	store.save_data(data)
 	assert_bool(FileAccess.file_exists(store.backup_path())).is_false()
-	SaveProfile.record_run(data, 2, 2)
+	Progress.record_run(data, "emberhollow", 2, 0)
 	store.save_data(data)
-	assert_int(SaveProfile.best_score(_read_json(store.backup_path()))).is_equal(1)
-	assert_int(SaveProfile.best_score(store.load_data())).is_equal(2)
+	assert_int(_best(_read_json(store.backup_path()))).is_equal(1)
+	assert_int(_best(store.load_data())).is_equal(2)
 
 
 func test_corrupt_main_recovers_from_backup() -> void:
 	var store: SaveStore = SaveStore.new(_path)
 	var data: Dictionary = SaveMigrations.defaults()
-	SaveProfile.record_run(data, 7, 7)
+	Progress.record_run(data, "emberhollow", 7, 0)
 	store.save_data(data)
-	SaveProfile.record_run(data, 8, 8)
+	Progress.record_run(data, "emberhollow", 8, 0)
 	store.save_data(data)
 	DirAccess.copy_absolute(FIXTURES + "corrupt.json", _path)
 	var loaded: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.RECOVERED_FROM_BACKUP)
-	assert_int(SaveProfile.best_score(loaded)).is_equal(7)
+	assert_int(_best(loaded)).is_equal(7)
 	assert_bool(FileAccess.file_exists(store.corrupt_path())).is_true()
 	assert_bool(FileAccess.file_exists(_path)).is_false()
 
@@ -109,7 +101,7 @@ func test_corrupt_main_without_backup_resets() -> void:
 	var store: SaveStore = _store_with("corrupt.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.RESET_CORRUPT)
-	assert_int(SaveProfile.best_score(data)).is_equal(0)
+	assert_int(_best(data)).is_equal(0)
 	assert_bool(FileAccess.file_exists(store.corrupt_path())).is_true()
 
 
@@ -127,18 +119,18 @@ func test_empty_file_counts_as_corrupt() -> void:
 
 
 func test_missing_main_uses_backup() -> void:
-	DirAccess.copy_absolute(FIXTURES + "v3.json", _path + ".bak")
+	DirAccess.copy_absolute(FIXTURES + "v1.json", _path + ".bak")
 	var store: SaveStore = SaveStore.new(_path)
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.RECOVERED_FROM_BACKUP)
-	assert_int(SaveProfile.best_score(data)).is_equal(9)
+	assert_int(_best(data)).is_equal(182)
 
 
 func test_newer_version_is_set_aside_not_destroyed() -> void:
 	var store: SaveStore = _store_with("newer.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.RESET_NEWER_VERSION)
-	assert_int(SaveProfile.best_score(data)).is_equal(0)
+	assert_int(_best(data)).is_equal(0)
 	assert_int(SaveMigrations.version_of(_read_json(store.newer_path()))).is_equal(99)
 
 

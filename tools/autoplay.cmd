@@ -7,5 +7,5 @@ cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1
 set "SIZE=%~1"
 if "%SIZE%"=="" set "SIZE=1920x1080"
-"%GODOT_BIN%" --path . --resolution %SIZE% -- --autoplay=smoke
+"%GODOT_BIN%" --path . --resolution %SIZE% -- --autoplay=play
 exit /b %ERRORLEVEL%
