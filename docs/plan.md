@@ -30,8 +30,10 @@ screenshots (art-bible.md "Review log"). Done in this round: ground layers and v
 new preview fan language, depth-true sea and ragged foam, seated buildings with yard props,
 village life (smoke, gulls, walkers, boat), whole-island framing, one model shader with
 instancing (draw calls 797 -> 365), `island.gd` split (pause, placement feedback, grid
-step). Still open for the next look round: building size at whole-island zoom on 1280x800,
-the hint banner over the island, the empty meadow of the first weeks.
+step). The director's remaining notes were closed in a second round (art-bible.md review
+log): hints moved off the island, painterly fan strokes, larger whole-island framing, and
+the CI visual job split so the autoplay and the bench run side by side. The empty meadow
+of the first weeks stays by design (the island fills as the season goes on).
 
 ## M2 - Spring and the tutorial island
 

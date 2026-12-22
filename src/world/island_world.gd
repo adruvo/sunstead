@@ -6,6 +6,9 @@ extends Node3D
 
 signal building_risen(view: BuildingView)
 
+## How far past the last land cell the framing reaches (beach foam and surf).
+const COAST_FOAM: float = 0.8
+
 var library: ModelLibrary
 var sky: SkyRig
 var terrain_view: TerrainView
@@ -87,6 +90,40 @@ func centre() -> Vector3:
 func coast_circle() -> Vector3:
 	var recipe: IslandRecipe = run.island.recipe
 	return Vector3(recipe.centre.x, recipe.centre.y, recipe.radius)
+
+
+## Points around the land (the hull of every land cell, pushed out a little for the beach
+## foam), at sea level. The camera frames these.
+func coast_outline() -> PackedVector3Array:
+	return outline_of(run.state.terrain.heightfield)
+
+
+static func outline_of(field: Heightfield) -> PackedVector3Array:
+	var corners: PackedVector2Array = PackedVector2Array()
+	for z: int in field.depth:
+		for x: int in field.width:
+			if field.is_land(Vector2i(x, z)):
+				(
+					corners
+					. append_array(
+						[
+							Vector2(x, z),
+							Vector2(x + 1, z),
+							Vector2(x, z + 1),
+							Vector2(x + 1, z + 1),
+						]
+					)
+				)
+	var hull: PackedVector2Array = Geometry2D.convex_hull(corners)
+	var middle: Vector2 = Vector2.ZERO
+	for point: Vector2 in hull:
+		middle += point
+	middle /= maxf(float(hull.size()), 1.0)
+	var result: PackedVector3Array = PackedVector3Array()
+	for point: Vector2 in hull:
+		var pushed: Vector2 = point + (point - middle).normalized() * COAST_FOAM
+		result.append(Vector3(pushed.x, 0.0, pushed.y))
+	return result
 
 
 func set_sun_path(path: SunPath) -> void:

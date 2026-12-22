@@ -48,7 +48,14 @@ mouse and pad, turning, scrubbing the hour, the time-lapse, undo, pause, back to
 continue, playing to the end, results. It writes PNG files named `<size>_NN_<step>.png` to
 `out/autoplay/`, an 18 frame sequence of the time-lapse to `out/autoplay/<size>_timelapse/`
 (`tools/contact_sheet.py` makes one picture of it) and ends with `AUTOPLAY OK` or names the
-failed step. `test/integration/island_flow_test.gd` covers the same flow headless in CI.
+failed step. It prints the time of every screenshot, so a slow step shows in the log.
+`--quality=deck` (or `low`, `high`, `ultra`) plays on that graphics preset.
+`test/integration/island_flow_test.gd` covers the same flow headless in CI.
+
+CI runs the autoplay at 1280x800 on the Steam Deck preset (what a Deck owner starts with)
+in its own job, and the bench on the High preset in a parallel job, both on the software
+Vulkan driver. Keys and pad buttons cost two frames each (press, release), which matters
+there: one software frame takes about half a second.
 
 ## Bot
 

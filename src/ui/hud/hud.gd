@@ -8,6 +8,9 @@ signal pack_chosen(slot: int)
 
 const MONTH_DAYS: Array[int] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 const MARGIN: float = 28.0
+## Widest a hint line may grow before it wraps; it sits in the corner beside the cards,
+## where the sea is, so it never covers the island.
+const HINT_WIDTH: float = 500.0
 
 var score: ScoreGauge
 var hand: HandBar
@@ -25,6 +28,7 @@ var _banner: Label
 var _banner_line: Label
 var _banner_box: VBoxContainer
 var _glyphs: VBoxContainer
+var _corner: VBoxContainer
 var _bottom: VBoxContainer
 var _date_panel: PanelContainer
 
@@ -50,7 +54,14 @@ func _ready() -> void:
 		row.text_variation = &"HudSmallLabel"
 		row.set_hints([glyph_actions[index]], [glyph_texts[index]])
 		_glyphs.add_child(row)
-	_place(_glyphs, Control.PRESET_BOTTOM_LEFT, Vector2(MARGIN, -MARGIN))
+	_corner = VBoxContainer.new()
+	_corner.name = "Corner"
+	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_corner.alignment = BoxContainer.ALIGNMENT_END
+	_corner.add_theme_constant_override("separation", 18)
+	_build_hint()
+	_corner.add_child(_glyphs)
+	_place(_corner, Control.PRESET_BOTTOM_LEFT, Vector2(MARGIN, -MARGIN))
 	_build_banner()
 	packs = PackChoice.new()
 	packs.name = "Packs"
@@ -96,15 +107,28 @@ func show_building(id: StringName) -> void:
 	_info_icon.modulate = Palette.wish(kind.rule != BuildingKind.Rule.SHADE)
 
 
-## One onboarding line above the hand; "" hides it.
+## One onboarding line in the corner beside the cards, above the controls; "" hides it.
 func show_hint(key: String) -> void:
 	if key.is_empty():
 		_hint_panel.visible = false
 		return
 	hint_label.text = key
+	var font: Font = hint_label.get_theme_font(&"font")
+	var font_size: int = hint_label.get_theme_font_size(&"font_size")
+	var width: float = font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	hint_label.custom_minimum_size.x = minf(ceilf(width) + 2.0, HINT_WIDTH)
 	if not _hint_panel.visible:
 		_hint_panel.visible = true
 		Juice.fade_in(_hint_panel, 0.25)
+
+
+## Fades the hint out while the pointer is over it (a zoomed-in view can put the island
+## under the corner), so it never hides the spot being chosen.
+func avoid_pointer(screen: Vector2) -> void:
+	if not _hint_panel.visible:
+		return
+	var over: bool = _hint_panel.get_global_rect().grow(24.0).has_point(screen)
+	_hint_panel.modulate.a = 0.12 if over else 1.0
 
 
 func hint_text() -> String:
@@ -165,16 +189,6 @@ func _build_bottom() -> void:
 	column.alignment = BoxContainer.ALIGNMENT_END
 	column.add_theme_constant_override("separation", 10)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint_panel = PanelContainer.new()
-	_hint_panel.theme_type_variation = &"ToastPanel"
-	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_hint_panel.visible = false
-	hint_label = Label.new()
-	hint_label.name = "Hint"
-	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_panel.add_child(hint_label)
-	column.add_child(_hint_panel)
 	_info_panel = PanelContainer.new()
 	_info_panel.theme_type_variation = &"HudPanel"
 	_info_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -196,6 +210,20 @@ func _build_bottom() -> void:
 	hand.card_chosen.connect(card_chosen.emit)
 	column.add_child(hand)
 	_place(column, Control.PRESET_CENTER_BOTTOM, Vector2(0.0, -MARGIN))
+
+
+func _build_hint() -> void:
+	_hint_panel = PanelContainer.new()
+	_hint_panel.name = "HintPanel"
+	_hint_panel.theme_type_variation = &"ToastPanel"
+	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_hint_panel.visible = false
+	hint_label = Label.new()
+	hint_label.name = "Hint"
+	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_panel.add_child(hint_label)
+	_corner.add_child(_hint_panel)
 
 
 func _build_banner() -> void:

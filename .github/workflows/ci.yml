@@ -127,11 +127,11 @@ jobs:
           retention-days: 14
 
   visual:
-    name: Visual playtest and bench (screenshots)
+    name: Visual playtest (screenshots, Steam Deck size and preset)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     # Forward+ on the software Vulkan driver is slow and can be flaky, so this job informs
-    # but does not block. Screenshots and the bench log are uploaded for review.
+    # but does not block. Screenshots are uploaded for review.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -154,24 +154,56 @@ jobs:
           godot --headless --path . --import || true
           godot --headless --path . --import
 
-      - name: Autoplay at Steam Deck size
+      - name: Autoplay at Steam Deck size on the Steam Deck preset
         run: >
           xvfb-run -a -s "-screen 0 1280x800x24"
           godot --path . --rendering-driver vulkan --audio-driver Dummy
-          --resolution 1280x800 -- --autoplay=play
+          --resolution 1280x800 -- --autoplay=play --quality=deck
 
-      - name: Performance bench (software rendering, for trends only)
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autoplay-screenshots
+          path: out/autoplay/
+          if-no-files-found: warn
+
+  bench:
+    name: Performance bench (software rendering, for trends only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          use-dotnet: false
+          include-templates: false
+
+      - name: Install virtual display and software Vulkan
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers vulkan-tools
+
+      - name: Fetch GodotSteam binaries (not in git, see docs/steam-integration.md)
+        run: sh tools/fetch_godotsteam.sh
+
+      - name: Import project
+        run: |
+          godot --headless --path . --import || true
+          godot --headless --path . --import
+
+      - name: Performance bench on the High preset
         run: >
           xvfb-run -a -s "-screen 0 1280x800x24"
           godot --path . --rendering-driver vulkan --audio-driver Dummy
           --resolution 1280x800 -- --bench=300 | tee bench.log
 
-      - name: Upload screenshots and bench log
+      - name: Upload bench log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: autoplay-screenshots
-          path: |
-            out/autoplay/
-            bench.log
+          name: bench-log
+          path: bench.log
           if-no-files-found: warn

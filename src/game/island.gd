@@ -60,7 +60,7 @@ func _build() -> void:
 	add_child(camera)
 	var field: Heightfield = session.run.state.terrain.heightfield
 	camera.set_bounds(Rect2(3.0, 3.0, field.width - 6.0, field.depth - 6.0))
-	camera.frame_island(world.coast_circle(), true)
+	camera.frame_island(world.coast_outline(), true)
 	presenter = PreviewPresenter.new()
 	presenter.name = "Preview"
 	add_child(presenter)
@@ -224,7 +224,7 @@ func _show_results() -> void:
 	Audio.play_music(&"music_end")
 	Audio.play_sfx(&"season_end")
 	hud.results.show_result(session.run, session.best(), session.new_best)
-	camera.frame_island(world.coast_circle())
+	camera.frame_island(world.coast_outline())
 
 
 func _select(id: StringName) -> void:
@@ -257,6 +257,7 @@ func _on_pack_chosen(slot: int) -> void:
 
 
 func _on_pointer(screen: Vector2) -> void:
+	hud.avoid_pointer(screen)
 	var hit: Vector3 = camera.pick(screen, session.run.state.terrain.heightfield)
 	if hit == Vector3.INF:
 		return

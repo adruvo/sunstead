@@ -22,6 +22,8 @@ func wait(seconds: float) -> void:
 	await _tree.create_timer(seconds, true, false, true).timeout
 
 
+## Press and release on separate frames, then give the game a moment to react. Each wait
+## is at least one frame, so slow renderers (CI) spend two frames per key, not three.
 func key(keycode: Key, shift: bool = false, ctrl: bool = false) -> void:
 	for pressed: bool in [true, false]:
 		var event: InputEventKey = InputEventKey.new()
@@ -31,8 +33,7 @@ func key(keycode: Key, shift: bool = false, ctrl: bool = false) -> void:
 		event.ctrl_pressed = ctrl
 		event.pressed = pressed
 		Input.parse_input_event(event)
-		await wait(0.05)
-	await wait(0.1)
+		await wait(0.05 if pressed else 0.15)
 
 
 ## Holds keys down together for a while (panning).
@@ -55,8 +56,7 @@ func pad(button: JoyButton) -> void:
 		event.button_index = button
 		event.pressed = pressed
 		Input.parse_input_event(event)
-		await wait(0.05)
-	await wait(0.1)
+		await wait(0.05 if pressed else 0.15)
 
 
 ## screen is in viewport pixels (what Camera3D.unproject_position gives); events want
@@ -80,8 +80,7 @@ func click(screen: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 		event.button_index = button
 		event.pressed = pressed
 		Input.parse_input_event(event)
-		await wait(0.05)
-	await wait(0.1)
+		await wait(0.05 if pressed else 0.15)
 
 
 func shot(label: String) -> String:
@@ -92,6 +91,7 @@ func shot(label: String) -> String:
 	var error: Error = image.save_png(ProjectSettings.globalize_path(file))
 	if error != OK:
 		fail("cannot save %s" % file)
+	print("AUTOPLAY shot %s at %.1f s" % [label, Time.get_ticks_msec() / 1000.0])
 	return file
 
 

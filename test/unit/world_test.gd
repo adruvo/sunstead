@@ -153,3 +153,23 @@ func test_building_variant_is_stable_per_cell() -> void:
 	for x: int in 6:
 		seen[BuildingView.variant_for(Vector2i(x, 0))] = true
 	assert_int(seen.size()).is_equal(ModelLibrary.VARIANTS)
+
+
+## The framing outline wraps every land cell with a little sea for the foam, and the
+## soft fan strokes fade out at both edges.
+func test_coast_outline_wraps_the_land_and_strokes_are_soft() -> void:
+	var field: Heightfield = IslandShape.build(Islands.emberhollow().recipe).heightfield
+	var outline: PackedVector3Array = IslandWorld.outline_of(field)
+	assert_int(outline.size()).is_greater(3)
+	var shape: PackedVector2Array = PackedVector2Array()
+	for point: Vector3 in outline:
+		shape.append(Vector2(point.x, point.z))
+	for z: int in field.depth:
+		for x: int in field.width:
+			if field.is_land(Vector2i(x, z)):
+				var middle: Vector2 = Vector2(x + 0.5, z + 0.5)
+				assert_bool(Geometry2D.is_point_in_polygon(middle, shape)).is_true()
+	var profile: Gradient = ShadowFan.stroke_profile(0.4).gradient
+	assert_float(profile.sample(0.0).a).is_equal(0.0)
+	assert_float(profile.sample(1.0).a).is_equal(0.0)
+	assert_float(profile.sample(0.5).a).is_equal(1.0)

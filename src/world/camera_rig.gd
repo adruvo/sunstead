@@ -7,13 +7,12 @@ const HEADING_OFFSET_DEGREES: float = 28.0
 const ZOOM_NEAR: float = 9.0
 const ZOOM_FAR: float = 40.0
 const PITCH_NEAR_DEGREES: float = 33.0
-const PITCH_FAR_DEGREES: float = 50.0
+## Far views stay low enough that facades read and the island is not squashed flat:
+## a lower pitch makes the island taller on screen, so it fits larger.
+const PITCH_FAR_DEGREES: float = 42.0
 ## Screen margins (left, top, right, bottom as shares of the view) kept free when the
 ## whole island is framed: the top leaves room for the score card.
-const FRAME_MARGINS: Vector4 = Vector4(0.015, 0.11, 0.015, 0.0)
-const FRAME_POINTS: int = 24
-## The coast wobbles past its recipe radius; frame a little wider.
-const FRAME_REACH: float = 1.1
+const FRAME_MARGINS: Vector4 = Vector4(0.015, 0.105, 0.015, 0.0)
 const EASE: float = 7.0
 
 var camera: Camera3D
@@ -88,11 +87,14 @@ func pan(screen: Vector2) -> void:
 	set_focus(_focus + move)
 
 
-## Focus and zoom that show the whole island (its coast circle, x z centre and radius)
-## as large as it fits between FRAME_MARGINS, centred in the free band. Eases there
-## unless at_once.
-func frame_island(coast: Vector3, at_once: bool = false) -> void:
-	var target: Vector3 = Vector3(coast.x, 0.4, coast.y)
+## Focus and zoom that show the whole island (the points of its coast outline) as large
+## as it fits between FRAME_MARGINS, centred in the free band. Eases there unless at_once.
+func frame_island(coast: PackedVector3Array, at_once: bool = false) -> void:
+	var middle: Vector3 = Vector3.ZERO
+	for point: Vector3 in coast:
+		middle += point
+	middle /= maxf(float(coast.size()), 1.0)
+	var target: Vector3 = Vector3(middle.x, 0.4, middle.z)
 	for _pass: int in 3:
 		_focus = target
 		zoom = fitting_zoom(coast)
@@ -103,9 +105,9 @@ func frame_island(coast: Vector3, at_once: bool = false) -> void:
 		snap()
 
 
-## The closest zoom at which the coast circle stays inside the margins, for the current
+## The closest zoom at which the coast outline stays inside the margins, for the current
 ## heading and focus.
-func fitting_zoom(coast: Vector3) -> float:
+func fitting_zoom(coast: PackedVector3Array) -> float:
 	var kept_zoom: float = _shown_zoom
 	var kept_focus: Vector3 = _shown_focus
 	var kept_yaw: float = _yaw
@@ -129,7 +131,7 @@ func fitting_zoom(coast: Vector3) -> float:
 
 
 ## World units to move the focus forward so the island sits in the middle of the band.
-func _centring_shift(coast: Vector3) -> float:
+func _centring_shift(coast: PackedVector3Array) -> float:
 	var kept_zoom: float = _shown_zoom
 	var kept_focus: Vector3 = _shown_focus
 	var kept_yaw: float = _yaw
@@ -140,7 +142,7 @@ func _centring_shift(coast: Vector3) -> float:
 	var size: Vector2 = camera.get_viewport().get_visible_rect().size
 	var top: float = INF
 	var bottom: float = -INF
-	for point: Vector3 in _coast_points(coast):
+	for point: Vector3 in coast:
 		var screen: Vector2 = camera.unproject_position(point)
 		top = minf(top, screen.y)
 		bottom = maxf(bottom, screen.y)
@@ -162,20 +164,11 @@ func _ground_forward() -> Vector3:
 	return Vector3(-sin(yaw), 0.0, -cos(yaw))
 
 
-func _coast_points(coast: Vector3) -> PackedVector3Array:
-	var points: PackedVector3Array = PackedVector3Array()
-	var reach: float = coast.z * FRAME_REACH
-	for index: int in FRAME_POINTS:
-		var angle: float = TAU * index / FRAME_POINTS
-		points.append(Vector3(coast.x + cos(angle) * reach, 0.0, coast.y + sin(angle) * reach))
-	return points
-
-
-func _fits(coast: Vector3) -> bool:
+func _fits(coast: PackedVector3Array) -> bool:
 	var size: Vector2 = camera.get_viewport().get_visible_rect().size
 	var low: Vector2 = Vector2(FRAME_MARGINS.x, FRAME_MARGINS.y) * size
 	var high: Vector2 = size - Vector2(FRAME_MARGINS.z, FRAME_MARGINS.w) * size
-	for point: Vector3 in _coast_points(coast):
+	for point: Vector3 in coast:
 		if camera.is_position_behind(point):
 			return false
 		var screen: Vector2 = camera.unproject_position(point)

@@ -141,18 +141,24 @@ boxes, so it shows exactly what the score uses (`src/world/preview/shadow_fan.gd
 - Fill: every ground point the building would shade at any of the 16 sun samples takes a cool
   shade-blue tint (`#6B80D1` multiply), deeper with the number of samples: the darkest ground
   is in shade all day.
-- Outlines: every second sample's shadow is outlined crisply in its hour's colour, morning
-  blue `#4F86FF` through midday gold `#FFD84A` to evening ember `#FF5A2A`, over a soft dark
-  under-stroke so the line separates from any ground; a little emission keeps it readable in
-  shade and at dusk.
+- Outlines: every second sample's shadow is outlined in its hour's colour, morning blue
+  `#4F86FF` through midday gold `#FFD84A` to evening ember `#FF5A2A`, leaned 6 percent
+  toward warm paper so they read as paint. Each outline is a soft brush stroke: a dark
+  wash under it (so it separates from any ground), a faint glow of its own colour and a
+  core with soft edges, round joins and round caps (`Line2D` with an alpha profile across
+  the width, drawn at 1024 px over the 26-unit fan area). A touch of emission keeps it
+  readable in shade and at dusk; never a hard neon line.
 - Neighbours: every building the placement changes gets a ring on the ground in gain gold or
   loss red (colour-safe palette applies) and its badge with sun or cloud icon and the points.
 
 ## Camera
 
 The default view and the results view frame the whole island as large as it fits between the
-HUD margins (top margin leaves the score card free), centred in the free band, at a 33 to 50
-degree pitch so slopes and facades read. The player zooms from there.
+HUD margins (top margin leaves the score card free), centred in the free band. The fit uses
+the real outline of the land (hull of the land cells plus a little foam), not a circle, and
+the pitch runs from 33 degrees close up to 42 degrees at the whole-island view: a lower far
+pitch makes the island taller on screen, so it fits larger and facades read. The player
+zooms from there.
 
 ## Typography
 
@@ -218,3 +224,11 @@ and on sand, close-up, east coast close-up).
 Still weakest after the round: buildings are small at whole-island zoom on 1280x800 (the
 island is 30 cells), the first weeks show a mostly empty meadow by design, and the HUD hint
 banner covers the island's lower middle while it is shown.
+
+### 2026-12-22, director's notes on the slice
+
+| Finding | Fix |
+|---|---|
+| The hint banner covered the lower middle of the island | Hints sit in the bottom-left corner above the control glyphs, where the sea is at the framed view; they wrap at 500 px and fade while the pointer is over them |
+| Fan outlines were thin neon lines that read like a debug tool | Soft brush strokes: dark wash, faint glow, soft-edged core with round joins, paint-leaning colours, less emission |
+| Buildings small at whole-island zoom on 1280x800 | Framing fits the land outline instead of a padded circle and the far pitch dropped from 50 to 42 degrees: the island is about 20 percent larger on screen |

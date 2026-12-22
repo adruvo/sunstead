@@ -6,6 +6,8 @@ extends Node
 ## A GreedyPlayer chooses the spots; the moves themselves are mouse and key events.
 ##
 ## Run: tools\autoplay.cmd [WxH]      Exit code 0 when every step saw what it expected.
+## "--quality=deck" (or low, high, ultra) plays on that graphics preset; CI plays the
+## Steam Deck size on the Steam Deck preset, as a Deck owner starts the game.
 
 const SETTINGS_PATH: String = "user://autoplay_settings.cfg"
 const SAVE_PATH: String = "user://autoplay_save.json"
@@ -26,12 +28,29 @@ func _ready() -> void:
 			DirAccess.remove_absolute(path)
 	Settings.use_path(SETTINGS_PATH)
 	Settings.set_language("en")
+	_apply_quality(DevTools.argument(DevTools.user_arguments(), "--quality"))
 	Save.use_path(SAVE_PATH)
 	await _menu_and_settings()
 	if argument == "play" and not _do.failed:
 		await _play()
 	print("AUTOPLAY %s: %d screenshots" % ["FAILED" if _do.failed else "OK", _do.shots])
 	get_tree().quit(1 if _do.failed else 0)
+
+
+func _apply_quality(name: String) -> void:
+	if name.is_empty():
+		return
+	var presets: Dictionary[String, SettingsData.Quality] = {
+		"low": SettingsData.Quality.LOW,
+		"deck": SettingsData.Quality.DECK,
+		"high": SettingsData.Quality.HIGH,
+		"ultra": SettingsData.Quality.ULTRA,
+	}
+	if not presets.has(name):
+		_do.fail("unknown quality preset %s" % name)
+		return
+	Settings.set_quality(presets[name])
+	print("AUTOPLAY quality preset: %s" % name)
 
 
 func _menu_and_settings() -> void:

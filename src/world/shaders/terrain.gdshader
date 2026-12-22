@@ -159,9 +159,12 @@ void fragment() {
 			float hours = texture(fan_fill, fan_uv).r;
 			float shaded = smoothstep(0.01, 0.05, hours);
 			colour *= mix(vec3(1.0), fan_shade, shaded * (0.6 + 0.4 * hours));
+			// Strokes over a clear viewport come back premultiplied: undo that so the soft
+			// edges fade out instead of darkening.
 			vec4 line = texture(fan_lines, fan_uv);
-			colour = mix(colour, line.rgb, line.a);
-			glow += line.rgb * line.a * 0.35;
+			vec3 paint = line.rgb / max(line.a, 0.002);
+			colour = mix(colour, paint, line.a);
+			glow += paint * line.a * 0.12;
 		}
 	}
 
