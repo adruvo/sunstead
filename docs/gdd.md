@@ -1,0 +1,315 @@
+# Sunstead - game design document
+
+Status: 1.0 design, 2026-12-22. Why this game and its market: [decision.md](decision.md),
+[research.md](research.md). How it is built: [architecture.md](architecture.md). Look and
+sound: [art-bible.md](art-bible.md). Order of work: [plan.md](plan.md).
+
+## One sentence
+
+A compact island builder where sunlight is the score: every building throws a real shadow,
+every building wants its own share of sun or shade over one day, and the sun sinks as the
+season turns.
+
+## Pillars
+
+1. **Light is the rule and the reward.** The beautiful thing on screen (the moving sun, the
+   long evening shadow) is exactly the thing that is scored. No hidden adjacency tables: if a
+   shadow falls on the vineyard, the vineyard loses, and the player can see it happen.
+2. **Read it from the picture.** Before a building is placed the player sees its shadow fan
+   across the whole day and the sun clock of the spot it would stand on. Numbers exist, but the
+   decision can be made from the picture alone.
+3. **Small, calm, deep.** No timers, no upkeep, no resources. One decision at a time: where
+   does this building stand and which way does it face. Depth comes from shadows crossing.
+4. **Every piece is finished.** Fewer buildings, each modelled, lit, voiced and tested.
+
+## Reference conventions we follow (and why)
+
+| Convention | Seen in | What we take |
+|---|---|---|
+| Draft one of two themed packs; a score threshold unlocks the next choice; the run ends when the hand runs out | ISLANDERS [1] | The whole run structure |
+| Points shown before placing; the player moves the building to find the best spot before committing | ISLANDERS [1] | Live score preview under the cursor |
+| Rotation before placing; one undo of the last placement | ISLANDERS (added June 2019) [1], Dorfromantik ("utterly essential") [6] | Rotate with R / X; one undo |
+| Clear division of labour between player and algorithm, radically simple interaction | Townscaper [2][3] | Two decisions per building: spot and facing. The game builds paths, fences and detail around it |
+| A placed piece fills in its detail a moment later | Townscaper [3] | Buildings rise with a short build-up animation and sound |
+| Minimalism as a test for every feature; readability judged in grey first | Dorfromantik [4] | Art bible rule: value first, hue second; HUD only what decides a move |
+| Controller as first-class input (the Steam Deck port first lacked it and had to be overhauled) [7] | Dorfromantik | Pad play from the first milestone, glyphs follow the device |
+| Watching something being built is the pleasure; no pressure; let the player settle in [8] | Tiny Glade | No timers, no fail popups, hints only when asked or at first need |
+
+## The loop
+
+```
+choose a pack (one of two)  ->  pick a building from the hand  ->  move it over the island
+       ^                                                             |  shadow fan + sun clock
+       |                                                             v
+ score reaches the next      <-  score ticks, neighbours react   <-  place (or rotate first)
+ threshold: a week passes,
+ the sun sinks, new pack choice
+```
+
+A run is one island over one season. It ends when the last week of the season is played or
+when the hand is empty below the next threshold. Length 20 to 40 minutes.
+
+## The sun
+
+- Each island has a latitude (default 46 degrees north) and a season calendar: a start and an
+  end solar declination. The run starts on the first day; every reached threshold moves the
+  calendar one week. Declination and day length follow the standard solar geometry
+  (NOAA general solar position equations [9]):
+  `elevation = asin(sin(lat) sin(decl) + cos(lat) cos(decl) cos(hour))`,
+  azimuth from the same terms.
+- The scored day is **16 sun samples**, evenly spaced in hour angle from sunrise to sunset,
+  each 3 degrees above the horizon at its end. All samples weigh the same.
+- Windows: `ALL` (16 samples), `MORNING` (first 8), `MIDDAY` (samples 5 to 12), `AFTERNOON`
+  (last 8).
+- On screen the sun stands at the **viewing hour** (default 15:00, golden afternoon), which the
+  player can scrub through the day. The viewing hour never changes the score.
+
+## Shadow and exposure
+
+- Occluders are the island heightfield and the **volumes** of buildings, trees and rocks.
+  Every volume is a small list of boxes that hug the visible mesh (a test compares box tops to
+  mesh bounds).
+- A building has **probes**: points that need light or shade (a door, the rows of a vineyard,
+  a roof). A probe is lit for a sample when the ray from the probe to the sun leaves the island
+  without passing below the terrain or through a box.
+- A building's own body shades its own probes (a door that faces west gets no morning sun),
+  except for field buildings (vineyard, orchard, racks) whose probes sit on top of themselves.
+- **Exposure** `E` = lit probe-samples / all probe-samples in the building's window, 0 to 1.
+
+## Scoring
+
+Sun lovers: `points = round(value * clamp((E - lo) / (hi - lo), 0, 1))`.
+Shade lovers: `points = round(value * clamp((hi - E) / (hi - lo), 0, 1))`.
+Landmarks: `points = base + bonus * count`, count as defined per landmark.
+
+**The island score** is the sum of placement results. A placement result is the change of
+the live island total (all buildings evaluated on the current date) caused by the placement:
+the new building's own points plus every gain and loss it causes in others (a tower that
+shades a vineyard costs the vineyard's lost points; a cottage near the chapel raises the
+chapel). It can be negative; the preview shows it before the click. Earlier results are
+banked: when the sun sinks, old buildings do not lose banked points, but new placements are
+judged by the lower sun. That is how old placements start to shade new ground.
+
+## Buildings
+
+Volumes and probes are in cell units (one cell = one unit; a cottage is one cell). Heights
+are above the building's base.
+
+### In the vertical slice (9)
+
+| Building | Cells | Height | Wants | Window | lo / hi | Value | Notes |
+|---|---|---|---|---|---|---|---|
+| Cottage | 1x1 | 1.25 | Sun on the door | MORNING | 0.25 / 0.75 | 6 | Door probe in front of the door; the house shades its own door, so facing matters |
+| Vineyard | 2x1 | 0.35 | Sun on the rows | ALL | 0.40 / 0.90 | 10 | 4 probes along the rows; the long field is the first big shadow victim |
+| Drying racks | 1x1 | 0.55 | Sun at midday | MIDDAY | 0.30 / 0.90 | 5 | 2 probes on the racks |
+| Orchard | 2x2 | 0.95 | Sun on the crowns | AFTERNOON | 0.30 / 0.80 | 8 | 4 probes on the crowns; throws soft low shade |
+| Cellar | 1x1 | 0.45 | Shade on the mound | ALL | 0.20 / 0.65 | 5 | Shade lover; tucks behind tall things |
+| Mushroom shed | 1x1 | 0.75 | Deep shade | ALL | 0.10 / 0.45 | 7 | Needs real shade all day |
+| Watchtower | 1x1 | 3.5 | Neighbours | - | - | 6 + 1 each | +1 per building within 3.5 cells; throws the longest shadow |
+| Windmill | 1x1 | 3.0 (+sails) | High ground | - | - | 4 + 3 per height unit | Height of the ground under it, rounded down; sails do not count as shadow volume |
+| Chapel | 2x1 | 3.2 (spire) | Cottages near | - | - | 5 + 2 each | +2 per cottage within 4 cells |
+
+### Added for 1.0 (6)
+
+| Building | Cells | Wants | Window | Season of first use |
+|---|---|---|---|---|
+| Beehives | 1x1 | Morning sun on the hives | MORNING | Spring |
+| Glasshouse | 2x1 | Full sun all day (lo 0.6) | ALL | Spring |
+| Sundial garden | 1x1 | Sun in all 16 samples (lo 0.85 / hi 1.0), value 12 | ALL | Summer |
+| Fishing hut | 1x1, on a shore cell | Evening sun on the nets | AFTERNOON | Summer |
+| Lighthouse | 1x1, on a shore cell | +2 per fishing hut within 5 cells | - | Summer |
+| Ice house | 1x1 | Shade in the afternoon | AFTERNOON | Winter |
+
+Every building has: a Blender-scripted model with a build-up animation, one placement sound
+by material (timber, stone, earth, glass), a card icon rendered from the model, EN and SK name
+and one-line wish ("Wants morning sun on its door").
+
+## Placement rules
+
+- The footprint must be on land (height above 0.15), not on a tree, rock or building, and the
+  terrain under it may vary by at most 0.6 units. Shore buildings need a water cell next to
+  the footprint.
+- The building stands at the highest corner of its footprint; a stone plinth fills the gap
+  down to the terrain.
+- Rotation in 90 degree steps. Rotation matters for cottages (door), chapel and multi-cell
+  buildings.
+- Trees and rocks are part of the island and cast shadows; they cannot be removed.
+
+## Packs and thresholds
+
+- A pack is a themed set of buildings. Each island has a pack table. At the start and at every
+  reached threshold the player chooses one of two packs drawn from the table with the run's
+  `SimRng`. The chosen pack is added to the hand.
+- Slice pack table (Emberhollow):
+
+| Pack | Contents |
+|---|---|
+| Hearth | 4 cottages, 1 chapel |
+| Harvest | 2 vineyards, 2 drying racks, 1 orchard |
+| Larder | 2 cellars, 2 mushroom sheds, 1 cottage |
+| Heights | 1 watchtower, 1 windmill, 2 cottages |
+| Orchard Row | 2 orchards, 1 vineyard, 1 cellar |
+| Village | 3 cottages, 1 drying rack, 1 mushroom shed |
+
+- Thresholds: `t(1) = 20`, `t(k) = t(k-1) + 18 + 6 * (k - 1)` (20, 44, 74, 110, ...). The
+  island's season has 8 weeks; the eighth threshold closes the season with the full bonus.
+- **Suns**: an island gives 1, 2 or 3 suns at three totals set per island (Emberhollow:
+  80, 140, 200). One sun completes the island in the campaign.
+- The run ends when the hand is empty below the next threshold, when no building in the hand
+  fits anywhere, or when the last week is done. The end is a calm summary, never a "game over".
+
+## Seasons (1.0)
+
+| Season | Declination over the run | Feel | New in this season |
+|---|---|---|---|
+| Spring | -4 to +16 (sun climbs) | Shadows shorten: ground opens up | Beehives, glasshouse |
+| Summer | +20 to +23 to +14 | High sun, short shadows, shade is rare | Sundial garden, fishing hut, lighthouse |
+| Autumn | 0 to -20 (sun sinks) | Long golden shadows grow every week | Orchard, cellar, mushroom shed at their best |
+| Winter | -20 to -23 to -16 | Low sun, everything shades; snow | Ice house |
+
+## Campaign islands (1.0)
+
+12 hand-shaped islands, 3 per season. Each island is data: a heightfield recipe (hills,
+ridges, coast), trees and rocks, latitude, calendar, pack table, sun totals.
+
+| # | Season | Island | Shape and lesson |
+|---|---|---|---|
+| 1 | Spring | Firstlight Skerry | Flat and small. Tutorial: cottages and the door |
+| 2 | Spring | Willow Holm | A wooded rise in the middle shades the north |
+| 3 | Spring | Bellrock | A rock spine east to west, south slopes are gold |
+| 4 | Summer | Saltmeadow | Long flat shore, fishing huts |
+| 5 | Summer | Hightide Isle | Two halves joined by a sand bar |
+| 6 | Summer | Lark Fell | A tall hill; windmills want it, shade lovers hide behind it |
+| 7 | Autumn | Emberhollow | A bowl valley under a western ridge (vertical slice island) |
+| 8 | Autumn | Cider Point | A peninsula of orchards, little room |
+| 9 | Autumn | Rookstack | Cliffs and sea stacks that throw long shade |
+| 10 | Winter | Frostmere | A frozen lake in the middle |
+| 11 | Winter | Lantern Key | Thin island ring around a lagoon |
+| 12 | Winter | Longnight | The lowest sun of the year, a crowded hilltop |
+
+Islands unlock in order; finishing an island (one sun) opens the next. Seasons unlock
+together with their first island. Length: 12 islands x 20 to 40 minutes, with retries,
+**5 to 8 hours** to see every island with one sun; 3 suns everywhere takes longer.
+
+## Endless and daily (1.0)
+
+- **Endless**: a generated island (same recipe system, seeded), the season cycles through
+  the year (spring, summer, autumn, winter, spring...), thresholds keep growing, packs from the
+  full table. Ends when stuck. Local best per season start.
+- **Daily**: Endless with the seed of the UTC date, one counted attempt per day, Steam
+  leaderboard per day (`findOrCreateLeaderboard`), friends and global views.
+
+## Onboarding
+
+No text walls. A hint is one short line with a glyph, shown next to the thing it is about,
+and it disappears when the player does it. Each hint shows once per profile.
+
+1. Pack choice: "Pick a pack. Its buildings join your hand."
+2. First move: "Move to choose a spot. The fan shows this building's shadow over the day."
+3. Sun clock: "Bright marks: hours in sun. This one wants morning sun on its door."
+4. Rotate: shown when a cottage door faces away from morning: "Turn it with [R]."
+5. After the third placement: "Watch a whole day with [Space]."
+6. At the first threshold: "A week passes. The sun sits lower now."
+7. First negative preview: "Red marks: buildings this one would shade."
+
+In 1.0 these live on Firstlight Skerry; in the slice they run on Emberhollow.
+
+## UX and controls
+
+| Action | Mouse and keyboard | Pad (Xbox names, Steam Input glyphs follow the device) |
+|---|---|---|
+| Move the cursor | Mouse over the island | Left stick (cell steps with acceleration) |
+| Place | Left click | A |
+| Rotate building | R or mouse wheel with Shift | X |
+| Next / previous building in hand | Tab / Shift+Tab, or click a card | RB / LB |
+| Scrub the viewing hour | , and . | LT / RT |
+| Play the day (time-lapse) | Space | Y |
+| Undo last placement | Ctrl+Z | View button |
+| Orbit camera | Q / E, right drag | Right stick left and right |
+| Zoom | Wheel | Right stick up and down |
+| Pan | WASD, middle drag | Left stick pushes the view at the edge |
+| Pause | Esc | Start / Menu |
+
+- The camera is a three-quarter orbit around the island, 4 fixed headings with smooth easing
+  between them, zoom between whole-island and close-up. North is marked on the island edge
+  so morning and evening can be read.
+- The HUD: score and the next threshold as a sun gauge (top centre), the week and date (top
+  left), the hand as cards (bottom), the viewing hour as a small sun arc (bottom right), hints
+  (above the hand). Nothing else.
+- The preview: shadow fan on the ground and on buildings (morning blue to evening amber), the
+  sun clock ring around the cursor (16 marks, bright for lit, dim for shaded, marks outside the
+  building's window faded), a floating result ("+7"), and red or gold badges over buildings the
+  placement would change.
+- Invalid spot: the ghost turns grey with a hatch pattern, a soft wooden tap on click, no popup.
+- All menus work with mouse, keyboard and pad; focus always visible; every prompt shows the
+  glyph of the last used device.
+
+## Accessibility
+
+- Colour-safe mode: the fan uses a lightness ramp; gains and losses also differ by icon (sun,
+  cloud) and shape, never by red and green alone (on by default for shapes; colours switch to
+  a blue/orange set).
+- UI scale 80 to 150 percent; smallest text 24 px at 1080p, 16 px at 800p (Deck requirement:
+  9 px, recommended 12 px [10]).
+- Reduced effects: no camera easing, no build-up bounce, no sparkles, time-lapse runs only when
+  asked, no automatic day replay at a new week.
+- Full key and pad rebinding; no time pressure; no hold inputs; one undo.
+- No speech in the game, so subtitles are not needed; every important sound also has a
+  visual event.
+
+## Audio
+
+- Music: three calm pieces (menu, island day, season end), acoustic-like tones made by code.
+- Ambience: sea on the shore, wind rising with zoom-out, birds by day, crickets at dusk during
+  the time-lapse.
+- SFX for every action: cursor step (very soft), pick a card, rotate, place (by material),
+  invalid, score tick (pitch follows the result), loss tick, threshold bell, pack open, week
+  turn swell, undo, time-lapse start and end, UI hover, click, back.
+
+## Settings
+
+Graphics (quality preset Low, Steam Deck, High, Ultra; window mode; vsync; render scale; shadow
+quality; SSAO; glow), audio (master, music, effects, ambience), controls (rebinding for keys and
+pad, cursor speed, invert orbit), interface (language, UI scale, hint reset, show numbers on
+preview, colour-safe, reduced effects). Defaults on Steam Deck: Steam Deck preset, 1280x800.
+
+## Steam
+
+- Achievements (1.0, 16): first sun on each season, 3 suns on any island, all islands with one
+  sun, a placement worth +20 or more, a mushroom shed with full points in summer, finish a daily,
+  and so on. Slice: 4 of them (first placement, first threshold, one sun, three suns on
+  Emberhollow).
+- Rich presence: "Building Emberhollow, autumn week 3".
+- Steam Cloud through Auto-Cloud on the save folder.
+- Steam Input: the pad actions above are Godot actions; Steam Input maps the Deck to them.
+
+## Demo content
+
+Firstlight Skerry, Willow Holm and Emberhollow (the hook shot season), no endless, no daily.
+Saves carry into the full game.
+
+## What is NOT in 1.0
+
+Multiplayer, level editor, mod tools, sandbox mode, building upgrades, resources or economy,
+people walking around, weather that changes scoring, mobile and macOS builds, voice acting,
+photo mode (the time-lapse is the photo moment; a screenshot key uses Steam's own).
+
+## Sources
+
+1. ISLANDERS, Wikipedia: https://en.wikipedia.org/wiki/Islanders_(video_game)
+2. PC Gamer, Townscaper's developer on its radically casual design:
+   https://www.pcgamer.com/townscapers-developer-on-how-its-radically-casual-design-is-inspiring-a-new-wave-of-low-stress-builders-to-adapt-the-blueprint
+3. Game Developer, How Townscaper works:
+   https://www.gamedeveloper.com/game-platforms/how-townscaper-works-a-story-four-games-in-the-making
+4. 80.lv, How Dorfromantik expands its cozy world through minimalist design:
+   https://80.lv/articles/how-dorfromantik-expands-its-cozy-world-through-minimalist-design
+5. Shacknews, Dorfromantik review (scoring of matched edges, quests refill the stack):
+   https://www.shacknews.com/article/130138/dorfromantik-review-peaceful-puzzler-that-makes-you-feel-right-at-home
+6. Film Stories, Dorfromantik review (undo):
+   https://filmstories.co.uk/reviews/dorfromantik-review-tile-based-relaxation-game-really-pops/
+7. GamingOnLinux, Dorfromantik controller upgrades for the Steam Deck:
+   https://www.gamingonlinux.com/2022/03/dorfromantik-gets-controller-upgrades-for-the-steam-deck/
+8. 80.lv, Tiny Glade developers interview:
+   https://80.lv/articles/exclusive-tiny-glade-developers-discuss-bevy-proceduralism-publishers-cozy-games
+9. NOAA, General solar position calculations: https://gml.noaa.gov/grad/solcalc/solareqns.PDF
+10. Steamworks, Steam Deck compatibility review: https://partner.steamgames.com/doc/steamdeck/compat

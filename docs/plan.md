@@ -1,0 +1,59 @@
+# Plan to 1.0
+
+Every milestone ends with: lint and all tests green, autoplay screenshots at 1920x1080 and
+1280x800 reviewed against the reference games (art-bible.md), docs updated, played by hand.
+Nothing is started that cannot be finished in its milestone.
+
+## M1 - Vertical slice (Emberhollow, autumn)
+
+One island in one season in final quality.
+
+Definition of done:
+- Main menu over the living island (camera drifts, sun moves slowly), Play / Continue /
+  Settings / Quit.
+- The whole loop: pack choice, hand, cursor, rotate, preview (fan, sun clock, result, badges),
+  place, undo, thresholds, week turns with a lower sun, run end with suns and best score.
+- 9 buildings modelled by Blender scripts, with variants, build-up animation, sound.
+- Terrain, water, trees and rocks, real sun and sky for any hour, time-lapse of the day.
+- Sound for every action, ambience, two music pieces.
+- Settings (graphics, audio, controls with rebinding, interface), pause, save and load of a
+  run, pad play, EN and SK.
+- Tests: unit tests for every sim class, integration (golden replay, save round trip, scene
+  flows), e2e autoplay through menu -> island -> place -> save -> load -> end.
+- CI workflow for lint, tests, Windows and Linux export.
+- Measured frame times in `docs/testing.md`.
+
+## M2 - Spring and the tutorial island
+
+Firstlight Skerry with the onboarding moved there, Willow Holm, Bellrock, beehives,
+glasshouse, island select screen with the season map, campaign progress in the save
+(migration v1 -> v2), spring light and colours. Done: three islands winnable by the bot,
+played by hand, screenshots reviewed.
+
+## M3 - Summer and autumn
+
+Saltmeadow, Hightide Isle, Lark Fell, Cider Point, Rookstack; fishing hut, lighthouse,
+sundial garden; shore placement rule. Done: same as M2 for five islands.
+
+## M4 - Winter and the campaign end
+
+Frostmere, Lantern Key, Longnight; ice house; snow shading of materials; campaign end scene.
+Done: all 12 islands winnable, total length measured by bot and by hand play (5 to 8 h).
+
+## M5 - Endless and daily
+
+Island generator from the recipe system, season cycling, daily seed, Steam leaderboards
+(NullBackend local, SteamBackend checked with `tools/steam_check.cmd`). Done: 100 generated
+islands pass the playability check, leaderboard flow tested.
+
+## M6 - Steam and Deck
+
+16 achievements, rich presence, Steam Input action manifest, Deck preset verified on a Deck,
+demo export (3 islands), store capsule and trailer shots from the time-lapse. Done: Steam
+Deck Verified checklist all yes, demo build tested.
+
+## M7 - Release candidate
+
+Bug bash, balance pass with bot data and playtest notes, localisation review of SK by a
+native speaker, performance budgets met on Deck, release builds. Done: nothing open on the
+1.0 list in gdd.md.
