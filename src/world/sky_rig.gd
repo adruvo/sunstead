@@ -50,8 +50,8 @@ func _ready() -> void:
 	environment.glow_hdr_threshold = 1.1
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_depth_begin = 45.0
-	environment.fog_depth_end = 160.0
+	environment.fog_depth_begin = 62.0
+	environment.fog_depth_end = 190.0
 	environment.fog_sun_scatter = 0.25
 	environment.fog_aerial_perspective = 0.35
 	environment.adjustment_enabled = true

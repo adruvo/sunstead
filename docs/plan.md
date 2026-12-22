@@ -23,6 +23,16 @@ Definition of done:
 - CI workflow for lint, tests, Windows and Linux export.
 - Measured frame times in `docs/testing.md`.
 
+### M1 review round (2026-12-22)
+
+Before any content growth, the slice was judged against the reference games from the
+screenshots (art-bible.md "Review log"). Done in this round: ground layers and village paths,
+new preview fan language, depth-true sea and ragged foam, seated buildings with yard props,
+village life (smoke, gulls, walkers, boat), whole-island framing, one model shader with
+instancing (draw calls 797 -> 365), `island.gd` split (pause, placement feedback, grid
+step). Still open for the next look round: building size at whole-island zoom on 1280x800,
+the hint banner over the island, the empty meadow of the first weeks.
+
 ## M2 - Spring and the tutorial island
 
 Firstlight Skerry with the onboarding moved there, Willow Holm, Bellrock, beehives,

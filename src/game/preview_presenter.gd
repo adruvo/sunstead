@@ -1,7 +1,8 @@
 class_name PreviewPresenter
 extends Node3D
 ## Shows a placement preview in the world: ghost, shadow fan, sun clock, footprint on the
-## ground and the badges of what each building would win or lose.
+## ground, and for each building the placement changes a ring on the ground and a badge
+## with what it would win or lose.
 
 var fan: ShadowFan
 var clock: SunClock
@@ -46,10 +47,10 @@ func show_preview(preview: PlacementPreview, ghost_at: Placement, path: SunPath)
 		clock.show_for(null, path)
 		badges.finish()
 		return
-	fan.show_for(preview.placement, path)
 	clock.show_for(preview, path)
 	var top: float = preview.placement.bounds().end.y
 	badges.add(Vector3(centre.x, top, centre.y), preview.delta, true)
+	var rings: Dictionary[Rect2, int] = {}
 	for index: int in preview.changes:
 		var view: BuildingView = _world.view_at(index)
 		if view == null:
@@ -57,7 +58,9 @@ func show_preview(preview: PlacementPreview, ghost_at: Placement, path: SunPath)
 		var other: Placement = view.placement
 		var middle: Vector2 = other.centre()
 		badges.add(Vector3(middle.x, other.bounds().end.y, middle.y), preview.changes[index])
+		rings[VillageGround.footprint(other)] = preview.changes[index]
 	badges.finish()
+	fan.show_for(preview.placement, path, rings)
 
 
 func clear() -> void:

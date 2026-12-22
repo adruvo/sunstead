@@ -5,15 +5,6 @@ extends Node3D
 
 enum Mode { LOADING, PICK, PLACE, DAY, ENDED }
 
-const PLACE_SOUNDS: Dictionary[StringName, StringName] = {
-	&"timber": &"place_timber",
-	&"stone": &"place_stone",
-	&"earth": &"place_earth",
-	&"cloth": &"place_cloth",
-	&"leaves": &"place_leaves",
-}
-const PAUSE_LAYER: int = 20
-
 ## Set by the menu before the scene opens: continue the saved run instead of a new one.
 static var resume_requested: bool = false
 
@@ -27,7 +18,7 @@ var hud: Hud
 var controls: IslandInput
 var cursor: PlacementCursor = PlacementCursor.new()
 var onboarding: Onboarding
-var _overlay: CanvasLayer
+var _pause: IslandPause
 var _moves_since_hint: int = 0
 
 
@@ -69,9 +60,7 @@ func _build() -> void:
 	add_child(camera)
 	var field: Heightfield = session.run.state.terrain.heightfield
 	camera.set_bounds(Rect2(3.0, 3.0, field.width - 6.0, field.depth - 6.0))
-	camera.set_focus(world.centre(), true)
-	camera.zoom = 0.62
-	camera.snap()
+	camera.frame_island(world.coast_circle(), true)
 	presenter = PreviewPresenter.new()
 	presenter.name = "Preview"
 	add_child(presenter)
@@ -91,9 +80,11 @@ func _build() -> void:
 	clock.hour_changed.connect(_on_hour_changed)
 	clock.day_finished.connect(_on_day_finished)
 	clock.set_path(session.run.state.sun)
-	_overlay = CanvasLayer.new()
-	_overlay.layer = PAUSE_LAYER
-	add_child(_overlay)
+	clock.zoom = camera.zoom
+	_pause = IslandPause.new()
+	_pause.setup(hud)
+	add_child(_pause)
+	_pause.menu_requested.connect(_on_menu)
 	controls = IslandInput.new()
 	controls.name = "Input"
 	add_child(controls)
@@ -147,18 +138,11 @@ func place() -> void:
 	if preview == null or not preview.valid:
 		Audio.play_sfx(&"invalid", 0.05)
 		return
-	var kind: BuildingKind = preview.placement.kind
 	if not session.apply(cursor.action()):
 		Audio.play_sfx(&"invalid")
 		return
 	var added: Array[BuildingView] = world.sync_buildings(true)
-	var sound: StringName = PLACE_SOUNDS.get(kind.material, &"place_timber")
-	Audio.play_sfx(sound, 0.06)
-	if preview.delta > 0:
-		Audio.play_score(clampi(floori(preview.delta * 0.5), 0, 9))
-	var lost: bool = preview.changes.values().any(func(change: int) -> bool: return change < 0)
-	if preview.delta <= 0 or lost:
-		Audio.play_sfx(&"loss", 0.04)
+	PlaceFeedback.play(preview)
 	presenter.clear()
 	if not added.is_empty():
 		_nudge_camera(added[0])
@@ -240,6 +224,7 @@ func _show_results() -> void:
 	Audio.play_music(&"music_end")
 	Audio.play_sfx(&"season_end")
 	hud.results.show_result(session.run, session.best(), session.new_best)
+	camera.frame_island(world.coast_circle())
 
 
 func _select(id: StringName) -> void:
@@ -278,19 +263,10 @@ func _on_pointer(screen: Vector2) -> void:
 	_move_cursor(Vector2i(floori(hit.x), floori(hit.z)))
 
 
-## The cell step a screen direction (x right, y down) makes from the current view: the
-## world axis closest to it, so a stick or d-pad never moves diagonally by surprise.
-func step_for(direction: Vector2i) -> Vector2i:
-	var forward: Vector3 = -camera.camera.global_basis.z
-	var right: Vector3 = camera.camera.global_basis.x
-	var world_step: Vector3 = right * direction.x - forward * direction.y
-	if absf(world_step.x) >= absf(world_step.z):
-		return Vector2i(roundi(signf(world_step.x)), 0)
-	return Vector2i(0, roundi(signf(world_step.z)))
-
-
 func _on_cursor_step(direction: Vector2i) -> void:
-	var step: Vector2i = step_for(Vector2i(direction.x, 0)) + step_for(Vector2i(0, direction.y))
+	var step: Vector2i = (
+		camera.grid_step(Vector2i(direction.x, 0)) + camera.grid_step(Vector2i(0, direction.y))
+	)
 	_move_cursor(cursor.cell + step)
 	var target: Vector3 = Vector3(cursor.cell.x + 0.5, camera.focus().y, cursor.cell.y + 0.5)
 	if Vector2(target.x, target.z).distance_to(Vector2(camera.focus().x, camera.focus().z)) > 6.0:
@@ -385,19 +361,8 @@ func _nudge_camera(view: BuildingView) -> void:
 
 
 func _on_pause() -> void:
-	if mode == Mode.ENDED or get_tree().paused:
-		return
-	var menu: PauseMenu = PauseMenu.new()
-	get_tree().paused = true
-	Events.pause_changed.emit(true)
-	UiOverlay.open(hud, menu, _overlay)
-	menu.resumed.connect(_on_resumed)
-	menu.menu_requested.connect(_on_menu)
-
-
-func _on_resumed() -> void:
-	get_tree().paused = false
-	Events.pause_changed.emit(false)
+	if mode != Mode.ENDED:
+		_pause.open()
 
 
 func _on_again() -> void:

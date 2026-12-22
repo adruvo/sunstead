@@ -1,11 +1,16 @@
 class_name BuildingView
 extends Node3D
-## One placed building: its model on a plinth, turned and lifted as the Placement says.
-## Rises out of the ground when it is placed.
+## One placed building: its model, turned and lifted as the Placement says, on a stone
+## foundation where the ground falls away (a terrace wall under fields). Rises out of the
+## ground when it is placed.
 
 const RISE_SECONDS: float = 0.38
 const SAIL_SPEED: float = 0.6
 const FIELD_MATERIALS: Array[StringName] = [&"earth", &"leaves"]
+const PLINTH_MARGIN: float = 0.05
+const PLINTH_SINK: float = 0.12
+
+static var _plinths: Dictionary[String, ArrayMesh] = {}
 
 var placement: Placement
 var _sails: Node3D
@@ -32,7 +37,7 @@ func setup(placed: Placement, library: ModelLibrary, field: Heightfield) -> void
 	_model.transform = model_transform(placed)
 	add_child(_model)
 	_sails = _model.find_child("*_sails", true, false) as Node3D
-	_add_plinth(placed, library, field)
+	_add_plinth(placed, field)
 
 
 ## Rises from the ground. Reduced motion: a short plain rise without overshoot.
@@ -63,22 +68,65 @@ func turn_sails(delta: float) -> void:
 		_sails.rotate_object_local(Vector3.BACK, delta * SAIL_SPEED)
 
 
-func _add_plinth(placed: Placement, library: ModelLibrary, field: Heightfield) -> void:
+func _add_plinth(placed: Placement, field: Heightfield) -> void:
 	var lowest: float = placed.base
 	for cell: Vector2i in placed.cells:
 		lowest = minf(lowest, field.cell_min(cell))
 	if placed.base - lowest < 0.03:
 		return
-	var size: Vector2 = Vector2(placed.kind.turned_size(placed.rotation))
-	var box: BoxMesh = BoxMesh.new()
-	var height: float = placed.base - lowest + 0.12
-	box.size = Vector3(size.x - 0.04, height, size.y - 0.04)
+	var field_kind: bool = placed.kind.material in FIELD_MATERIALS
+	var area: Rect2 = VillageGround.footprint(placed).grow(PLINTH_MARGIN)
+	if field_kind:
+		var size: Vector2 = Vector2(placed.kind.turned_size(placed.rotation))
+		area = Rect2(Vector2(placed.cell), size).grow(-0.03)
+	var height: float = placed.base - lowest + PLINTH_SINK + 0.02
 	var plinth: MeshInstance3D = MeshInstance3D.new()
 	plinth.name = "Plinth"
-	plinth.mesh = box
-	var field_kind: bool = placed.kind.material in FIELD_MATERIALS
-	var material_name: StringName = &"soil" if field_kind else &"stone_dark"
-	plinth.material_override = library.materials.get_material(material_name)
-	var centre: Vector2 = placed.centre()
-	plinth.position = Vector3(centre.x, placed.base - height * 0.5 + 0.005, centre.y)
+	plinth.mesh = plinth_mesh(Vector3(area.size.x, height, area.size.y), field_kind)
+	plinth.material_override = Materials.model_material()
+	var centre: Vector2 = area.get_center()
+	plinth.position = Vector3(centre.x, placed.base + 0.02 - height * 0.5, centre.y)
 	add_child(plinth)
+
+
+## A block of coursed stone for the model shader; a terrace (under fields) has a turf top
+## so it reads as raised ground, not as paving.
+static func plinth_mesh(size: Vector3, terrace: bool) -> ArrayMesh:
+	var key: String = "%.2f_%.2f_%.2f_%s" % [size.x, size.y, size.z, terrace]
+	if _plinths.has(key):
+		return _plinths[key]
+	var parts: ArrayMesh = ArrayMesh.new()
+	_add_box(parts, size, Vector3.ZERO, "stone")
+	if terrace:
+		var turf: Vector3 = Vector3(size.x - 0.02, 0.04, size.z - 0.02)
+		_add_box(parts, turf, Vector3(0.0, size.y * 0.5 - 0.01, 0.0), "mound")
+	var baked: ArrayMesh = ModelBaker.bake(parts)
+	_plinths[key] = baked
+	return baked
+
+
+static func _add_box(
+	target: ArrayMesh, size: Vector3, offset: Vector3, surface_name: String
+) -> void:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = size
+	var arrays: Array = box.get_mesh_arrays()
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	for index: int in vertices.size():
+		var at: Vector3 = vertices[index] + offset
+		vertices[index] = at
+		var facing: Vector3 = normals[index].abs()
+		if facing.y > 0.5:
+			uvs[index] = Vector2(at.x, at.z)
+		elif facing.x > 0.5:
+			uvs[index] = Vector2(at.z, -at.y)
+		else:
+			uvs[index] = Vector2(at.x, -at.y)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var named: StandardMaterial3D = StandardMaterial3D.new()
+	named.resource_name = surface_name
+	target.surface_set_material(target.get_surface_count() - 1, named)

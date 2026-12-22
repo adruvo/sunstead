@@ -1,7 +1,8 @@
 class_name IslandWorld
 extends Node3D
-## Everything you see of an island: sky and sun, sea, ground, trees, dressing and the
-## placed buildings. Reads a RunState, never changes it.
+## Everything you see of an island: sky and sun, sea, ground, trees, dressing, the placed
+## buildings and the life around them (yards, paths, smoke, walkers, birds, a boat). Reads
+## a RunState, never changes it.
 
 signal building_risen(view: BuildingView)
 
@@ -11,9 +12,16 @@ var terrain_view: TerrainView
 var water: WaterView
 var run: RunState
 var hour: float = 15.0
+var village: VillageGround
 var _buildings: Node3D
 var _views: Array[BuildingView] = []
 var _dressing: GroundDressing
+var _yards: YardProps
+var _life: Node3D
+var _smoke: ChimneySmoke
+var _birds: Birds
+var _walkers: Walkers
+var _boat: SailingBoat
 var _path: SunPath
 
 
@@ -23,22 +31,35 @@ func setup(island_run: RunState) -> void:
 	sky = SkyRig.new()
 	sky.name = "Sky"
 	add_child(sky)
-	var field: Heightfield = run.state.terrain.heightfield
+	var terrain: IslandTerrain = run.state.terrain
+	var field: Heightfield = terrain.heightfield
+	var coast: Vector3 = coast_circle()
 	terrain_view = TerrainView.new()
 	terrain_view.name = "Terrain"
 	add_child(terrain_view)
-	terrain_view.build(field)
+	terrain_view.build(terrain, coast)
 	water = WaterView.new()
 	add_child(water)
 	water.build(Vector2(field.width, field.depth) * 0.5)
-	_add_features(run.state.terrain)
+	var nature: IslandNature = IslandNature.new()
+	nature.name = "Nature"
+	add_child(nature)
+	nature.build(terrain, library, run.island.recipe.seed_value)
 	_dressing = GroundDressing.new()
 	_dressing.name = "Dressing"
 	add_child(_dressing)
-	_dressing.build(run.state.terrain, library, run.island.recipe.seed_value)
+	_dressing.build(terrain, library, run.island.recipe.seed_value)
+	village = VillageGround.new()
+	add_child(village.make_viewport(Vector2i(field.width, field.depth)))
+	terrain_view.show_village(village.viewport.get_texture(), village.area_size())
+	_yards = YardProps.new()
+	_yards.name = "Yards"
+	_yards.setup(library, true)
+	add_child(_yards)
 	_buildings = Node3D.new()
 	_buildings.name = "Buildings"
 	add_child(_buildings)
+	_add_life(coast)
 	sync_buildings(false)
 	set_sun_path(run.state.sun)
 	Events.setting_changed.connect(_on_setting_changed)
@@ -62,6 +83,12 @@ func centre() -> Vector3:
 	return Vector3(field.width * 0.5, 0.6, field.depth * 0.5)
 
 
+## (centre x, centre z, radius) of the coast, from the island's recipe.
+func coast_circle() -> Vector3:
+	var recipe: IslandRecipe = run.island.recipe
+	return Vector3(recipe.centre.x, recipe.centre.y, recipe.radius)
+
+
 func set_sun_path(path: SunPath) -> void:
 	_path = path
 	set_hour(hour)
@@ -75,7 +102,7 @@ func set_hour(value: float) -> void:
 	hour = value
 	sky.set_sun(_path, hour)
 	var elevation: float = rad_to_deg(asin(clampf(_path.direction_at_hour(hour).y, -1.0, 1.0)))
-	library.materials.set_window_glow(clampf(remap(elevation, 9.0, 1.0, 0.0, 1.0), 0.0, 1.0))
+	Materials.set_window_glow(clampf(remap(elevation, 9.0, 1.0, 0.0, 1.0), 0.0, 1.0))
 
 
 func view_at(index: int) -> BuildingView:
@@ -87,12 +114,12 @@ func view_count() -> int:
 
 
 ## Makes the building views match the placements: new ones rise (when animate), removed
-## ones sink. Returns the views that were added.
+## ones sink. The village around them (paths, yards, props, smoke) follows. Returns the
+## views that were added.
 func sync_buildings(animate: bool) -> Array[BuildingView]:
 	var placements: Array[Placement] = run.state.placements
 	while _views.size() > placements.size():
 		var gone: BuildingView = _views.pop_back()
-		_dressing.set_cells_free(gone.placement.cells, true)
 		if animate:
 			gone.sink()
 		else:
@@ -110,14 +137,24 @@ func sync_buildings(animate: bool) -> Array[BuildingView]:
 			view.rise(Juice.reduced_motion)
 			_puff(view.placement)
 			building_risen.emit(view)
+	_refresh_village()
 	return added
+
+
+func _refresh_village() -> void:
+	var state: IslandState = run.state
+	village.paint(state)
+	_dressing.refresh(state, village.paths)
+	_yards.rebuild(state)
+	_smoke.rebuild(state)
+	_walkers.set_paths(village.paths)
+	_birds.centre = _bird_centre(state)
 
 
 func _make_view(placed: Placement) -> BuildingView:
 	var view: BuildingView = BuildingView.new()
 	view.setup(placed, library, run.state.terrain.heightfield)
 	_buildings.add_child(view)
-	_dressing.set_cells_free(placed.cells, false)
 	return view
 
 
@@ -129,18 +166,43 @@ func _puff(placed: Placement) -> void:
 	add_child(DustPuff.create(at, Vector2(placed.kind.turned_size(placed.rotation))))
 
 
-func _add_features(terrain: IslandTerrain) -> void:
-	var holder: Node3D = Node3D.new()
-	holder.name = "Features"
-	add_child(holder)
-	for feature: IslandFeature in terrain.features:
-		var model: Node3D = library.feature(feature.kind, feature.cell.x * 3 + feature.cell.y)
-		model.position = feature.position
-		model.rotation.y = feature.turn * TAU
-		model.scale = Vector3.ONE * feature.scale
-		holder.add_child(model)
+func _add_life(coast: Vector3) -> void:
+	_life = Node3D.new()
+	_life.name = "Life"
+	add_child(_life)
+	_smoke = ChimneySmoke.new()
+	_life.add_child(_smoke)
+	_birds = Birds.new()
+	_life.add_child(_birds)
+	_walkers = Walkers.new()
+	_walkers.setup(library, run.state.terrain.heightfield)
+	_life.add_child(_walkers)
+	_boat = SailingBoat.new()
+	_boat.setup(library, coast)
+	add_child(_boat)
+
+
+## Birds circle the tallest landmark, or the island's middle when there is none.
+func _bird_centre(state: IslandState) -> Vector3:
+	var highest: float = -1.0
+	var result: Vector3 = Vector3(coast_circle().x, 0.0, coast_circle().y)
+	for placed: Placement in state.placements:
+		var top: float = placed.bounds().end.y
+		if top > highest and top - placed.base > 2.5:
+			highest = top
+			var middle: Vector2 = placed.centre()
+			result = Vector3(middle.x, 0.0, middle.y)
+	return result
 
 
 func _on_setting_changed(_key: StringName) -> void:
 	sky.apply_settings(Settings.data)
 	water.set_motion(0.0 if Juice.reduced_motion else 1.0)
+	var lively: bool = (
+		not Juice.reduced_motion and Settings.data.quality != SettingsData.Quality.LOW
+	)
+	_life.visible = lively
+	_life.process_mode = Node.PROCESS_MODE_INHERIT if lively else Node.PROCESS_MODE_DISABLED
+	_boat.process_mode = (
+		Node.PROCESS_MODE_DISABLED if Juice.reduced_motion else Node.PROCESS_MODE_INHERIT
+	)

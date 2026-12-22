@@ -70,16 +70,55 @@ autumn gold crowns and warmer light, winter pale sun, snow on roofs, blue ambien
 - Slate: dark blue grey, slightly glossy (0.55).
 - Timber: oak with grain texture, roughness 0.75.
 - Stone: plinths and the tower with block geometry, roughness 0.9.
-- Grass: terrain splat with moss in light and olive in shade, grass detail noise; sand on the
-  shore band; rock on slopes over 35 degrees.
+- Ground: see "Ground" below.
 - Textures are 512 px tiling maps from `art/textures/build_textures.py` (value noise and
   shapes), committed as PNG with their generating script.
+- All models (buildings, trees, rocks, props, villagers, the boat) share one shader
+  (`src/world/shaders/model.gdshader`): each named material becomes vertex colour (albedo,
+  roughness) and a detail layer in a texture array, so a model is one draw call. Window glass
+  and foliage are flags on the vertices (lamp glow at dusk, rim and back light on leaves).
+
+## Ground
+
+The island must look hand-made at every zoom, never a flat lawn. Layers in
+`src/world/shaders/terrain.gdshader`, bottom to top:
+
+- Meadow: moss grass, straw-gold dry patches (more on high ground), lush green in hollows,
+  russet autumn patches, wild flower specks in meadow patches, fallen leaves under the round
+  trees and needles under the pines.
+- Shore: a beach whose width wanders, shingle where it is narrow, a drift line, a darker grass
+  lip where the turf meets the sand, wet sand at the water. The sea bed falls away from the
+  coast (view only), so the water runs from clear shallows to deep blue.
+- Slopes: bare earth on the shoulder, layered rock where it is steep.
+- Village: the game treads footpaths between the buildings (a tree of links from doorstep to
+  doorstep, routed around buildings, trees and slopes), trodden yards around each building and
+  soft contact shade at the walls and tree trunks. The player only picks spot and facing; the
+  village grows the rest (Townscaper's rule, gdd.md).
+- Dressing (instanced, no shadows): grass tufts, wild flowers in patches, bushes near trees and
+  on slopes, pebbles on slopes, near rocks and on the beach, driftwood on the sand, low boulders
+  half in the water along the coast. Dressing under a building or on a path disappears and
+  comes back on undo.
+
+Rule for everything above: it is view only and never scored, so it stays low or lies on
+sea cells, and it casts no shadow; nothing unscored may shade a spot the player can build on.
+
+## Seating the buildings
+
+A building never stands on a bare slab. Where the ground falls away it stands on a coursed
+stone foundation that hugs its footprint; fields (vineyard, orchard, racks) stand on a
+terrace with a stone wall and a turf top. Around it the ground is trodden, with contact shade
+at the walls. Yard props stand in the margin of the building's own cells, never on a
+neighbour's spot: laundry lines, woodpiles, vegetable beds, picket fences, barrels, benches,
+sacks (`src/world/yard_props.gd`, models in `art/blender/props.py`).
 
 ## Water
 
-A plane shader: depth from the baked island distance field gives shallow teal to deep blue,
-soft shore foam lines that move in and out, small normal ripples, sun glitter (specular
-sharpened), reflection of the sky colour. The sea must catch the sun path in the evening.
+A plane shader. The colour follows the real depth over the sea bed: clear and pale over the
+sand (the bed shows through, caustic light plays on it), teal over the shelf, deep blue
+further out. Shore foam is a ragged band whose width wanders along the coast, with wave lines
+that run in and fade, broken up by noise so no stretch of shore looks like the next. Small
+normal ripples, sun glitter, reflection of the sky colour. The sea must catch the sun path in
+the evening.
 
 ## VFX
 
@@ -87,8 +126,33 @@ sharpened), reflection of the sky colour. The sea must catch the sun path in the
 - Score: small gold sparks rise from probes that are lit when the result is positive.
 - Loss: a small grey cloud puff over a building that loses points.
 - Week turn: the day plays in 3 s (time-lapse), leaves drift (autumn).
-- Ambient: smoke from chimneys, birds circling the tower, windmill sails turning, sea foam.
-- All of it off or reduced with "Reduced effects".
+- Ambient: thin smoke from every cottage chimney (one particle system), gulls circling the
+  tallest landmark with a wing beat now and then, villagers walking the footpaths and resting
+  at the doors, a fishing boat sailing slow rounds off the coast, windmill sails turning, sea
+  foam and caustics.
+- All of it off with "Reduced effects" (the boat stays moored) and off on the Low preset.
+
+## Preview fan (the hook)
+
+The fan is the game's signature and must read at a glance on grass, sand and rock, at
+1280x800 too, and must never look like fog or a rendering fault. It is drawn from the scored
+boxes, so it shows exactly what the score uses (`src/world/preview/shadow_fan.gd`).
+
+- Fill: every ground point the building would shade at any of the 16 sun samples takes a cool
+  shade-blue tint (`#6B80D1` multiply), deeper with the number of samples: the darkest ground
+  is in shade all day.
+- Outlines: every second sample's shadow is outlined crisply in its hour's colour, morning
+  blue `#4F86FF` through midday gold `#FFD84A` to evening ember `#FF5A2A`, over a soft dark
+  under-stroke so the line separates from any ground; a little emission keeps it readable in
+  shade and at dusk.
+- Neighbours: every building the placement changes gets a ring on the ground in gain gold or
+  loss red (colour-safe palette applies) and its badge with sun or cloud icon and the points.
+
+## Camera
+
+The default view and the results view frame the whole island as large as it fits between the
+HUD margins (top margin leaves the score card free), centred in the free band, at a 33 to 50
+degree pitch so slopes and facades read. The player zooms from there.
 
 ## Typography
 
@@ -132,3 +196,25 @@ Judge each at 1920x1080 and 1280x800:
 5. Is the preview readable without the numbers?
 6. Text 16 px or bigger at 800p, focus visible, glyphs right for the device.
 7. Would this stop someone scrolling past 50 capsules? Name the weakest part, fix it.
+
+## Review log
+
+### 2026-12-22, M1 self-review against ISLANDERS, Townscaper, Tiny Glade, Dorfromantik
+
+Shots of the same moments before and after: `tools\review.cmd <label> [WxH]` writes the
+showcase island from fixed views to `out/review/<label>/` (overview, evening, preview on grass
+and on sand, close-up, east coast close-up).
+
+| Finding | Fix |
+|---|---|
+| Island read as a flat green disc with uniform lawn | Ground layers above, paths, yards, dressing, boulders, lower camera pitch |
+| Shadow fan looked like pale fog stripes | New fan language: shade fill, hour-coloured outlines, neighbour rings |
+| Foam one white band of constant width | Depth-true sea bed, wandering ragged foam, wave lines, caustics |
+| Boxy dark plinths | Coursed stone foundations hugging the footprint, turf terraces, yards, props |
+| No life | Chimney smoke, gulls, villagers on paths, a boat, laundry |
+| Camera too close, island cut off | Fit-the-island framing for the default and results views |
+| 797 draw calls | One model shader, instanced nature and props: 365 with all of the above |
+
+Still weakest after the round: buildings are small at whole-island zoom on 1280x800 (the
+island is 30 cells), the first weeks show a mostly empty meadow by design, and the HUD hint
+banner covers the island's lower middle while it is shown.

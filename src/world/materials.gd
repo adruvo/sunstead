@@ -3,6 +3,8 @@ extends RefCounted
 ## Every surface material of the models, by the name the Blender scripts give it
 ## (art/blender/*.py). Colours follow docs/art-bible.md; the grey detail maps from
 ## art/textures add plaster, grain and courses without changing the colour.
+## Models are drawn with one shared shader (shaders/model.gdshader): ModelBaker writes each
+## name's colour, roughness, detail layer and flags into the vertices.
 
 enum Detail { NONE, PLASTER, WOOD, STONE, ROOF, LEAVES, CLOTH }
 
@@ -34,6 +36,11 @@ const TABLE: Dictionary[StringName, Array] = {
 	&"paint_blue": [Color("41557f"), Detail.WOOD, 0.75],
 	&"paint_green": [Color("4f6b45"), Detail.WOOD, 0.75],
 	&"paint_red": [Color("9c3b2e"), Detail.WOOD, 0.75],
+	&"paint_white_wood": [Color("e9e2d2"), Detail.WOOD, 0.8],
+	&"paint_blue_cloth": [Color("4d6699"), Detail.CLOTH, 0.95],
+	&"rope": [Color("b49a6a"), Detail.CLOTH, 0.95],
+	&"skin": [Color("e2b48e"), Detail.NONE, 0.7],
+	&"driftwood": [Color("a8a08f"), Detail.WOOD, 0.95],
 	&"cloth_ochre": [Color("d99a3c"), Detail.CLOTH, 0.95],
 	&"cloth_red": [Color("b8432f"), Detail.CLOTH, 0.95],
 	&"sail": [Color("eadfc8"), Detail.CLOTH, 0.95],
@@ -74,20 +81,59 @@ const DETAIL_FILES: Dictionary[Detail, String] = {
 }
 const TEXTURE_FOLDER: String = "res://assets/textures/"
 const GLOWING: Array[StringName] = [&"glass", &"glass_stained"]
-const WINDOW_GLOW: Color = Color("ffb35c")
 const FOLIAGE: Array[Detail] = [Detail.LEAVES]
+const MODEL_SHADER: Shader = preload("res://src/world/shaders/model.gdshader")
+const LAYER_PIXELS: int = 512
+## Vertex flags read by the model shader.
+const FLAG_GLASS: float = 1.0
+const FLAG_FOLIAGE: float = 2.0
 
-var _cache: Dictionary[StringName, StandardMaterial3D] = {}
+static var _model_material: ShaderMaterial
 
 
-## The material for a model surface name. Unknown names are an error and get a loud
-## magenta so they cannot slip through review.
-func get_material(surface_name: StringName) -> StandardMaterial3D:
-	if _cache.has(surface_name):
-		return _cache[surface_name]
-	var made: StandardMaterial3D = _make(surface_name)
-	_cache[surface_name] = made
-	return made
+## The one material every baked model uses. Built once: two texture arrays of the detail
+## maps, layer index = Detail value (layer 0 is plain white and a flat normal).
+static func model_material() -> ShaderMaterial:
+	if _model_material:
+		return _model_material
+	var colour_layers: Array[Image] = []
+	var normal_layers: Array[Image] = []
+	for detail: int in Detail.size():
+		if DETAIL_FILES.has(detail):
+			var file: String = TEXTURE_FOLDER + DETAIL_FILES[detail]
+			colour_layers.append(_layer(file + "_detail.png", Color.WHITE))
+			normal_layers.append(_layer(file + "_normal.png", Color(0.5, 0.5, 1.0)))
+		else:
+			colour_layers.append(_plain(Color.WHITE))
+			normal_layers.append(_plain(Color(0.5, 0.5, 1.0)))
+	var colours: Texture2DArray = Texture2DArray.new()
+	colours.create_from_images(colour_layers)
+	var bumps: Texture2DArray = Texture2DArray.new()
+	bumps.create_from_images(normal_layers)
+	_model_material = ShaderMaterial.new()
+	_model_material.shader = MODEL_SHADER
+	_model_material.set_shader_parameter("details", colours)
+	_model_material.set_shader_parameter("normals", bumps)
+	return _model_material
+
+
+## What a named surface puts into its vertices for the model shader: linear albedo with
+## roughness in alpha, and (detail layer, flags).
+static func vertex_look(surface_name: StringName) -> Array:
+	if not TABLE.has(surface_name):
+		push_error("No material named '%s'" % surface_name)
+		return [Color(Color.MAGENTA, 1.0), Vector2.ZERO]
+	var row: Array = TABLE[surface_name]
+	var albedo: Color = row[0]
+	var detail: Detail = row[1]
+	var roughness: float = row[2]
+	var flags: float = 0.0
+	if surface_name in GLOWING:
+		flags = FLAG_GLASS
+	elif detail in FOLIAGE:
+		flags = FLAG_FOLIAGE
+	var linear: Color = albedo.srgb_to_linear()
+	return [Color(linear.r, linear.g, linear.b, roughness), Vector2(float(detail), flags)]
 
 
 static func has_material(surface_name: StringName) -> bool:
@@ -95,54 +141,27 @@ static func has_material(surface_name: StringName) -> bool:
 
 
 ## Lamps behind the windows: 0 by day, 1 at dusk.
-func set_window_glow(amount: float) -> void:
-	for surface_name: StringName in GLOWING:
-		var glass: StandardMaterial3D = get_material(surface_name)
-		glass.emission_energy_multiplier = 2.2 * clampf(amount, 0.0, 1.0)
+static func set_window_glow(amount: float) -> void:
+	model_material().set_shader_parameter("glow", clampf(amount, 0.0, 1.0))
 
 
-## Gives every mesh surface under node the material named like its imported material.
-func dress(node: Node) -> void:
-	if node is MeshInstance3D:
-		var instance: MeshInstance3D = node
-		var mesh: Mesh = instance.mesh
-		for surface: int in mesh.get_surface_count():
-			var imported: Material = mesh.surface_get_material(surface)
-			var surface_name: StringName = StringName(imported.resource_name) if imported else &""
-			instance.set_surface_override_material(surface, get_material(surface_name))
-	for child: Node in node.get_children():
-		dress(child)
+static func _layer(path: String, fallback: Color) -> Image:
+	var texture: Texture2D = load(path)
+	if texture == null:
+		push_error("Cannot load the detail map %s" % path)
+		return _plain(fallback)
+	var image: Image = texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	if image.get_width() != LAYER_PIXELS or image.get_height() != LAYER_PIXELS:
+		image.resize(LAYER_PIXELS, LAYER_PIXELS, Image.INTERPOLATE_BILINEAR)
+	image.generate_mipmaps()
+	return image
 
 
-func _make(surface_name: StringName) -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.resource_name = String(surface_name)
-	if not TABLE.has(surface_name):
-		push_error("No material named '%s'" % surface_name)
-		material.albedo_color = Color.MAGENTA
-		return material
-	var row: Array = TABLE[surface_name]
-	var albedo: Color = row[0]
-	var detail: Detail = row[1]
-	var roughness: float = row[2]
-	material.albedo_color = albedo
-	material.roughness = roughness
-	if DETAIL_FILES.has(detail):
-		var file: String = DETAIL_FILES[detail]
-		material.albedo_texture = load(TEXTURE_FOLDER + file + "_detail.png")
-		material.normal_enabled = true
-		material.normal_texture = load(TEXTURE_FOLDER + file + "_normal.png")
-		material.normal_scale = 0.6
-		material.uv1_scale = Vector3.ONE * 1.5
-	if detail in FOLIAGE:
-		material.rim_enabled = true
-		material.rim = 0.35
-		material.rim_tint = 0.6
-		material.backlight_enabled = true
-		material.backlight = Color(albedo.lightened(0.2), 1.0) * 0.35
-	if surface_name in GLOWING:
-		material.emission_enabled = true
-		material.emission = WINDOW_GLOW
-		material.emission_energy_multiplier = 0.0
-		material.metallic_specular = 0.8
-	return material
+static func _plain(colour: Color) -> Image:
+	var image: Image = Image.create_empty(LAYER_PIXELS, LAYER_PIXELS, false, Image.FORMAT_RGBA8)
+	image.fill(colour)
+	image.generate_mipmaps()
+	return image

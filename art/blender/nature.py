@@ -4,7 +4,9 @@ Usage: blender -b --factory-startup -P art/blender/nature.py -- assets/models
 
 round_tree_<n>, pine_<n> and rock_<n> hug the scored boxes of IslandFeature (scale 1, origin
 on the ground at the cell centre). tuft_<n> and flowers_<n> are ground dressing, too small
-to cast a scored shadow.
+to cast a scored shadow. bush_<n>, pebbles_<n>, boulder_<n> and driftwood_<n> are visual
+dressing too: low, never on a cell a building could use without being hidden first, and
+drawn without shadows so what you see is what is scored.
 """
 
 import math
@@ -72,9 +74,55 @@ def flowers(variant):
     return part.done()
 
 
+def bush(variant):
+    part = Part("bush_%d" % variant)
+    leaves = ["leaf_green", "leaf_orchard", "leaf_autumn_red"][variant]
+    for i in range(4):
+        angle = i * 1.7 + variant
+        r = 0.07 + 0.025 * ((i + variant) % 3)
+        part.blob((0.07 * math.cos(angle), r * 0.7, 0.07 * math.sin(angle)), (r, r * 0.85, r), leaves,
+                  rings=6, sides=9, seed=i * 5 + variant, rough=0.14)
+    if variant == 0:
+        for i in range(4):
+            angle = i * 1.6
+            part.blob((0.1 * math.cos(angle), 0.13, 0.1 * math.sin(angle)), (0.018, 0.018, 0.018), "fruit_red",
+                      rings=3, sides=5, seed=i, rough=0.1)
+    return part.done()
+
+
+def pebbles(variant):
+    part = Part("pebbles_%d" % variant)
+    for i in range(3 + variant):
+        angle = i * 2.3 + variant * 0.7
+        d = 0.05 + 0.03 * (i % 2)
+        r = 0.035 - 0.006 * (i % 3)
+        part.blob((d * math.cos(angle), r * 0.3, d * math.sin(angle)), (r, r * 0.7, r * 0.85), "rock", rings=4,
+                  sides=7, seed=i * 3 + variant * 11, rough=0.2)
+    return part.done()
+
+
+def boulder(variant):
+    """Shore rocks, half in the water. About 0.8 across and 0.6 high at scale 1."""
+    part = Part("boulder_%d" % variant)
+    part.blob((0.0, 0.05, 0.0), (0.4, 0.32, 0.33), "rock", rings=7, sides=11, seed=variant * 7 + 1, rough=0.2)
+    part.blob((0.26, -0.02, 0.18), (0.22, 0.2, 0.2), "rock", rings=6, sides=9, seed=variant * 3 + 5, rough=0.22)
+    part.blob((-0.24, -0.04, -0.16), (0.2, 0.16, 0.18), "rock", rings=6, sides=9, seed=variant + 9, rough=0.22)
+    part.blob((-0.05, 0.33, 0.03), (0.16, 0.05, 0.14), "moss", rings=4, sides=8, seed=variant, rough=0.2)
+    return part.done()
+
+
+def driftwood(variant):
+    part = Part("driftwood_%d" % variant)
+    part.box((-0.22, 0.0, -0.02), (0.22, 0.04, 0.02), "driftwood", bevel=0.015, turn=variant * 25)
+    part.box((0.05, 0.0, 0.0), (0.2, 0.025, 0.025), "driftwood", bevel=0.01, turn=variant * 25 + 40,
+             pivot=(0.05, 0.0, 0.0))
+    return part.done()
+
+
 def main():
     kit.begin()
-    for index, builder in enumerate([round_tree, pine, rock, tuft, flowers]):
+    builders = [round_tree, pine, rock, tuft, flowers, bush, pebbles, boulder, driftwood]
+    for index, builder in enumerate(builders):
         for variant in range(3):
             obj = builder(variant)
             obj.location = (index * 2.0, variant * 2.0, 0)

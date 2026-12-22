@@ -9,6 +9,7 @@
 | End to end | `tools\autoplay.cmd [WxH]` | The real game through real input: menu -> island -> pack -> place -> time-lapse -> pause -> save -> quit -> continue -> end; screenshots |
 | Bot | `tools\bot.cmd` | The island can be won (suns reached) and how long a run is |
 | Bench | `tools\bench.cmd` | Frame times and sim times against the budgets in architecture.md |
+| Look review | `tools\review.cmd <label> [WxH]` | The showcase island from fixed views (overview, evening, preview on grass and sand, close-ups) into `out/review/<label>/`, for before and after comparisons |
 
 ## What the unit tests cover
 
@@ -23,7 +24,13 @@
 - `RunState`: thresholds, week turns, pack offers from the seed, end conditions, replay
   gives the same state as live play.
 - Content: every building row is valid, every key translated in EN and SK, model bounds fit
-  the scoring boxes.
+  the scoring boxes, every material name in the model files is known and every loaded model
+  is baked to one surface with the model material.
+- View maths (`village_test.gd`, `world_test.gd`): footpaths join near buildings only, stay
+  on land and end at the doorsteps; yard props stay inside their own building's cells for
+  every turn; the sea bed falls away without a step at the grid edge; dressing hides under
+  buildings and paths and comes back; a sample shadow of a tall building is one outline;
+  walkers follow their polyline; the chimney sits on the cottage.
 
 ## Golden replay
 
@@ -53,18 +60,20 @@ the island can be won and gives a length estimate; it does not prove fun.
 
 Filled by the last bench run (see below for the date and machine).
 
-Bench, 2026-12-22, Windows 11 desktop (GPU shared with other work while measuring, so the
-numbers are an upper bound), High preset, 1280x800 window, vsync off, showcase island with
-30 buildings, `tools\bench.cmd 300`:
+Bench, 2026-12-22 (after the M1 look review), Windows 11 desktop, RTX 3070 Ti (GPU shared
+with other work while measuring, so the numbers are an upper bound), High preset, 1280x800
+window, vsync off, showcase island with 30 buildings and all village life on,
+`godot --resolution 1280x800 -- --bench=300`:
 
 | What | Mean | p95 | Max |
 |---|---|---|---|
-| Frame, cursor sweeping a new cell every frame | 7.79 ms | 9.72 ms | 65.8 ms (first frame) |
-| Frame, day time-lapse | 8.42 ms | 10.61 ms | 14.5 ms |
-| Preview CPU per cell change | 2.71 ms | 4.97 ms | 11.1 ms |
+| Frame, cursor sweeping a new cell every frame | 6.11 ms | 8.75 ms | 81.4 ms (first frame) |
+| Frame, day time-lapse | 3.85 ms | 7.41 ms | 16.6 ms |
+| Preview CPU per cell change (sim and fan) | 2.72 ms | 4.89 ms | 14.5 ms |
 
-Island open from the menu (replay included) 2.8 s, 797 draw calls (over the 600 budget:
-models are not merged yet), video memory 299 MB, static memory 104 MB. The bench was not
-run at 1920x1080 nor on a Steam Deck.
+Island open from the menu (replay included) 1.5 s, 366 draw calls (budget 600; 797 before the
+model shader and instancing), video memory 323 MB, static memory 112 MB. Before the review
+round the same bench gave 7.79 / 8.42 ms mean frame times. The bench was not run at
+1920x1080 nor on a Steam Deck.
 
 Bot, 6 seeds, greedy: 5 of 6 reach one sun, mean score 245, mean 36 placements.

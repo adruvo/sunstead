@@ -1,10 +1,11 @@
 class_name ModelLibrary
 extends RefCounted
-## The building and nature models from assets/models, dressed with the game's materials.
-## Models are named <id>_<variant> in the files (see art/blender/buildings.py).
+## The building and nature models from assets/models, baked for the shared model shader
+## (ModelBaker). Models are named <id>_<variant> in the files (see art/blender/buildings.py).
 
 const BUILDINGS_PATH: String = "res://assets/models/buildings.glb"
 const NATURE_PATH: String = "res://assets/models/nature.glb"
+const PROPS_PATH: String = "res://assets/models/props.glb"
 const VARIANTS: int = 3
 const FEATURE_MODELS: Dictionary[IslandFeature.Kind, String] = {
 	IslandFeature.Kind.ROUND_TREE: "round_tree",
@@ -12,12 +13,11 @@ const FEATURE_MODELS: Dictionary[IslandFeature.Kind, String] = {
 	IslandFeature.Kind.ROCK: "rock",
 }
 
-var materials: Materials = Materials.new()
 var _sources: Dictionary[String, Node3D] = {}
 
 
 func _init() -> void:
-	for path: String in [BUILDINGS_PATH, NATURE_PATH]:
+	for path: String in [BUILDINGS_PATH, NATURE_PATH, PROPS_PATH]:
 		var scene: PackedScene = load(path)
 		if scene == null:
 			push_error("Cannot load models from %s" % path)
@@ -28,7 +28,7 @@ func _init() -> void:
 				var model: Node3D = child
 				root.remove_child(model)
 				model.transform = Transform3D.IDENTITY
-				materials.dress(model)
+				ModelBaker.bake_tree(model)
 				_sources[String(model.name)] = model
 		root.free()
 
@@ -57,22 +57,21 @@ func building(id: StringName, variant: int) -> Node3D:
 	return make("%s_%d" % [id, posmod(variant, VARIANTS)])
 
 
-func feature(kind: IslandFeature.Kind, variant: int) -> Node3D:
-	return make("%s_%d" % [FEATURE_MODELS[kind], posmod(variant, VARIANTS)])
+static func feature_name(kind: IslandFeature.Kind, variant: int) -> String:
+	return "%s_%d" % [FEATURE_MODELS[kind], posmod(variant, VARIANTS)]
 
 
-## The first mesh found in a model, for MultiMesh dressing (tufts, flowers).
+## The first mesh found in a model, for MultiMesh drawing (trees, tufts, flowers). Baked
+## meshes carry the model material on their surface.
 func mesh_of(model_name: String) -> Mesh:
 	if not _sources.has(model_name):
 		push_error("No model named %s" % model_name)
 		return null
 	var instance: MeshInstance3D = _first_mesh(_sources[model_name])
 	if instance == null:
+		push_error("Model %s has no mesh" % model_name)
 		return null
-	var copy: Mesh = instance.mesh.duplicate()
-	for surface: int in copy.get_surface_count():
-		copy.surface_set_material(surface, instance.get_surface_override_material(surface))
-	return copy
+	return instance.mesh
 
 
 ## Bounds of a model in its own frame without its moving parts (the windmill's sails).

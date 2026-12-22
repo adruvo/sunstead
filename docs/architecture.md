@@ -12,12 +12,14 @@ src/data/      Content tables and file formats: buildings, islands, packs, save,
 src/core/      Engine helpers without rules: juice, input glyphs, dev tools, frame stats.
 src/platform/  PlatformBackend, NullBackend, SteamBackend, PlatformFactory.
 src/autoload/  Thin singletons: Events, Settings, Platform, Save, Audio, InputHints, SceneRouter.
-src/world/     3D view: terrain, water, sky and sun, models and materials, building views,
-               ground dressing, camera, thumbnails; preview/ holds ghost, shadow fan, sun
-               clock and badges.
+src/world/     3D view: terrain (TerrainView, TerrainMesh), water, sky and sun, models
+               (ModelLibrary, ModelBaker, Materials), building views, nature and dressing
+               (IslandNature, GroundDressing, InstancedSet), the village (VillagePaths,
+               VillageGround, YardProps), camera, thumbnails; life/ holds smoke, birds,
+               walkers and the boat; preview/ holds ghost, shadow fan, sun clock, badges.
 src/game/      The island scene (island.gd) and its parts: IslandSession (run + saving +
                Steam calls), IslandInput (raw input to intents), PlacementCursor, DayClock,
-               PreviewPresenter, Onboarding.
+               PreviewPresenter, PlaceFeedback, IslandPause, Onboarding.
 src/ui/        Theme, icons, menus (the main menu over a living island), HUD widgets,
                pack choice, results, settings, pause.
 ```
@@ -72,6 +74,9 @@ week-turn time-lapse), then the next pack offer appears.
 
 - The scored geometry (boxes, probes, 16 sample suns) is the single truth. The preview fan is
   drawn from that geometry, so what the player sees before the click is what is scored.
+- Paths, yards, props, dressing, boulders and the life around the village are view only.
+  They never feed the sim, stay low or off the buildable land, and the dressing casts no
+  shadow, so nothing unscored shades a spot the player could use.
 - The rendered shadows (DirectionalLight3D shadow maps) are beauty only. Their quality can
   drop on Steam Deck without changing a score. A test checks that every model's mesh bounds
   are within 0.08 units of its boxes so the beauty shadow and the scored shadow agree.
@@ -130,14 +135,26 @@ Android export and tools.
 
 Forward+. One `DirectionalLight3D` sun with 4-split PSSM shadows (2 splits on Low), sky
 from a `ProceduralSkyMaterial` driven by the viewing hour, SDFGI off, SSAO on (off on Low),
-glow, filmic-like AgX tone mapping, volumetric fog off (height fog only). Terrain is one mesh
-with a splat shader (grass, sand, rock by slope and height, wet sand under water); the same
-shader draws the cell grid and footprint around the cursor and lays the shadow fan over the
-ground. The fan is drawn as 2D hulls into a SubViewport whose texture the terrain shader
-samples (a Decal cannot take a viewport texture). Water is a shader plane: depth from the
-depth buffer gives the shallow-to-deep colour and the shore foam. Buildings and nature are GLB
-models made by Blender scripts; materials are assigned by surface name in
-`src/world/materials.gd`. Grass tufts and flowers use `MultiMeshInstance3D`.
+glow, filmic-like AgX tone mapping, volumetric fog off (depth fog only).
+
+- Ground: `TerrainMesh` builds the island mesh (three vertices per cell, vertex colour carries
+  hollows and the ground under trees) and a sea bed that falls away from the coast. One splat
+  shader (`terrain.gdshader`) draws meadow, shore, slopes, the village texture and the preview
+  overlays (fan, grid, footprint); see art-bible.md "Ground".
+- Village: `VillagePaths` routes footpaths (spanning tree over doorsteps, A* over cells);
+  `VillageGround` paints paths, yards and contact shade additively into a SubViewport texture
+  the terrain shader samples. It repaints only when the buildings change.
+- Preview fan: two SubViewports (additive fill of the 16 sample shadows, hour-coloured
+  outlines and neighbour rings) sampled by the terrain shader (a Decal cannot take a viewport
+  texture).
+- Models: GLB files from Blender scripts. `ModelBaker` folds each mesh's named surfaces into
+  one surface (vertex colour = albedo and roughness, UV2 = detail layer and flags) for the one
+  shared model shader with texture arrays of the detail maps. Trees, rocks, boulders, dressing,
+  yard props and walkers are `MultiMesh` sets, one draw call per model.
+- Water: a shader plane; real depth from the depth buffer over the sea bed gives the colour
+  ramp, caustics and the ragged foam.
+- Life: one `GPUParticles3D` for all chimneys, a `MultiMesh` of gulls flapping by instance
+  scale, walkers as instances along the paths, one boat mesh.
 
 ## Performance budgets
 

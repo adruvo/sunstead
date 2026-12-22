@@ -34,25 +34,64 @@ func _check_model(library: ModelLibrary, model_name: String, boxes: AABB) -> voi
 	)
 
 
-func test_every_model_surface_has_a_material() -> void:
+## Every material name in the model files is in the table, and every loaded model is
+## baked into single-surface meshes drawn with the one model material.
+func test_every_model_is_baked_with_known_materials() -> void:
+	for path: String in [
+		ModelLibrary.BUILDINGS_PATH, ModelLibrary.NATURE_PATH, ModelLibrary.PROPS_PATH
+	]:
+		var scene: PackedScene = load(path)
+		var root: Node = scene.instantiate()
+		for instance: Node in root.find_children("*", "MeshInstance3D", true, false):
+			var mesh: Mesh = (instance as MeshInstance3D).mesh
+			for surface: int in mesh.get_surface_count():
+				var imported: Material = mesh.surface_get_material(surface)
+				var surface_name: StringName = StringName(imported.resource_name)
+				(
+					assert_bool(Materials.has_material(surface_name))
+					. override_failure_message("%s in %s" % [surface_name, path])
+					. is_true()
+				)
+		root.free()
 	var library: ModelLibrary = ModelLibrary.new()
-	var names: Array[String] = []
-	for id: StringName in Buildings.ORDER:
-		for variant: int in ModelLibrary.VARIANTS:
-			names.append("%s_%d" % [id, variant])
-	for prefix: String in ["round_tree", "pine", "rock", "tuft", "flowers"]:
-		for variant: int in ModelLibrary.VARIANTS:
-			names.append("%s_%d" % [prefix, variant])
-	for model_name: String in names:
+	for model_name: String in ["cottage_0", "windmill_1", "pine_2", "boat_0", "villager_1"]:
 		var model: Node3D = library.make(model_name)
-		for instance: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
+		if model is MeshInstance3D:
+			meshes.append(model)
+		assert_int(meshes.size()).override_failure_message(model_name).is_greater(0)
+		for instance: Node in meshes:
 			var mesh_instance: MeshInstance3D = instance
-			for surface: int in mesh_instance.mesh.get_surface_count():
-				var used: Material = mesh_instance.get_surface_override_material(surface)
-				assert_str(used.resource_name).override_failure_message(model_name).is_not_empty()
-				assert_bool(Materials.has_material(StringName(used.resource_name))).is_true()
+			assert_int(mesh_instance.mesh.get_surface_count()).is_equal(1)
+			assert_object(mesh_instance.material_override).is_same(Materials.model_material())
 		model.free()
 	library.release()
+
+
+func test_baking_keeps_every_triangle_and_writes_the_look() -> void:
+	var box: BoxMesh = BoxMesh.new()
+	var stone: StandardMaterial3D = StandardMaterial3D.new()
+	stone.resource_name = "stone"
+	box.material = stone
+	var source: Array = box.get_mesh_arrays()
+	var baked: ArrayMesh = ModelBaker.bake(box)
+	var arrays: Array = baked.surface_get_arrays(0)
+	var source_indices: PackedInt32Array = source[Mesh.ARRAY_INDEX]
+	var baked_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	assert_int(baked_indices.size()).is_equal(source_indices.size())
+	var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var looks: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var expected: Array = Materials.vertex_look(&"stone")
+	var expected_colour: Color = expected[0]
+	var expected_look: Vector2 = expected[1]
+	var got: Color = colours[0]
+	var difference: Vector4 = (
+		Vector4(got.r, got.g, got.b, got.a)
+		- Vector4(expected_colour.r, expected_colour.g, expected_colour.b, expected_colour.a)
+	)
+	assert_float(difference.abs()[difference.abs().max_axis_index()]).is_less(0.01)
+	assert_vector(looks[0]).is_equal(expected_look)
+	assert_float(looks[0].x).is_equal(float(Materials.Detail.STONE))
 
 
 func test_model_frame_matches_placement_points() -> void:

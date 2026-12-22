@@ -42,6 +42,7 @@ tools\autoplay.cmd [WxH]             scripted playtest, screenshots in out\autop
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\bot.cmd                        bot plays Emberhollow for several seeds
 tools\bench.cmd [frames]             performance bench of the busiest island
+tools\review.cmd [label] [WxH]       fixed-view look shots of the busiest island in out\review
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\build_models.cmd               Blender scripts in art\blender to assets\models
 tools\export.cmd [demo]              release builds in build\

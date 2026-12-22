@@ -244,7 +244,7 @@ func _pad_to(island: IslandScene, target: Vector2i) -> void:
 		if gap == Vector2i.ZERO:
 			return
 		for button: JoyButton in buttons:
-			var step: Vector2i = island.step_for(buttons[button])
+			var step: Vector2i = island.camera.grid_step(buttons[button])
 			if (
 				(step.x != 0 and signi(step.x) == signi(gap.x))
 				or (step.y != 0 and signi(step.y) == signi(gap.y))
