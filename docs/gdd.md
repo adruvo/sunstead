@@ -127,8 +127,9 @@ and one-line wish ("Wants morning sun on its door").
 ## Placement rules
 
 - The footprint must be on land (height above 0.15), not on a tree, rock or building, and the
-  terrain under it may vary by at most 0.6 units. Shore buildings need a water cell next to
-  the footprint.
+  terrain under it may vary by at most 0.6 units. Shore buildings (fishing hut, lighthouse)
+  need a footprint cell with the sea as a side neighbour; elsewhere the preview is red and
+  the wish line says "Stands on the shore".
 - The building stands at the highest corner of its footprint; a stone plinth fills the gap
   down to the terrain.
 - Rotation in 90 degree steps. Rotation matters for cottages (door), chapel and multi-cell
@@ -195,6 +196,10 @@ ridges, coast), trees and rocks, latitude, calendar, pack table, sun totals.
 Spring tuning (bot, 8 seeds, greedy): Firstlight Skerry 5 weeks, goals 90 / 135 / 165 (first sun kept low: the autoplay player, which turns and moves like a person, scored 93 and 112);
 Willow Holm 7 weeks, 110 / 165 / 215; Bellrock 8 weeks, 160 / 250 / 310. The spring
 calendar starts on 10 March with 7 days per week, so the sun climbs every week.
+Summer (from 20 May, 11 days per week): Saltmeadow 7 weeks, 140 / 205 / 260; Hightide Isle
+8 weeks, 160 / 240 / 300; Lark Fell 8 weeks, 170 / 260 / 330. Autumn (from 22 September,
+9 days per week): Emberhollow 150 / 230 / 300; Cider Point 7 weeks, 140 / 210 / 270;
+Rookstack 8 weeks, starting two weeks later in the year, 200 / 270 / 300.
 
 Islands unlock in order; finishing an island (one sun) opens the next. Seasons unlock
 together with their first island. Length: 12 islands x 20 to 40 minutes, with retries,
@@ -240,8 +245,12 @@ played; the results screen of a won island offers "Next island".
 Each campaign island has one landmark: a hand-made feature that scores like terrain (it
 casts shade and takes cells) and gives the island a face. Spring: the beacon cairn on
 Firstlight Skerry (1x1), the great willow on Willow Holm (2x2, a big shade crown), the
-bell rock on Bellrock (2x2, a crag on the spine). Emberhollow has none; its ridge and
-pines are its face.
+bell rock on Bellrock (2x2, a crag on the spine). Summer: an old wreck on the south
+beach of Saltmeadow (3x1), the tide stone on Hightide Isle's sand bar (1x1), a stone ring
+on the top of Lark Fell (3x3). Autumn: the cider mill at the root of Cider Point (2x2) and
+two sea stacks off Rookstack's western cliffs (a tall one, 1x1, and a rookery, 2x2), which
+stand in the sea and throw long evening shade over the island. Emberhollow has none; its
+ridge and pines are its face.
 
 ## UX and controls
 

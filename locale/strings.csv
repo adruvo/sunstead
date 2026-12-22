@@ -190,3 +190,23 @@ PACK_GARDEN,Garden,Záhrada
 PACK_FIELD,Field,Pole
 PACK_APIARY,Apiary,Včelín
 PACK_GLASS,Glass,Sklo
+ISLAND_SALTMEADOW,Saltmeadow,Slaná lúka
+ISLAND_HIGHTIDE_ISLE,Hightide Isle,Ostrov prílivu
+ISLAND_LARK_FELL,Lark Fell,Škovránčí vrch
+ISLAND_CIDER_POINT,Cider Point,Jablčný mys
+ISLAND_ROOKSTACK,Rookstack,Havrania skala
+LESSON_SALTMEADOW,A long flat shore with an old wreck on the sand. Fishing huts line the water; the lighthouse counts them.,"Dlhý plochý breh so starým vrakom v piesku. Rybárske chatrče lemujú vodu, maják ich počíta."
+LESSON_HIGHTIDE_ISLE,Two halves joined by a sand bar. The western hill shades the bar in the evening; the east lies open to the sun.,"Dve polovice spája piesočná kosa. Západný kopec ju večer zatieni, východ je otvorený slnku."
+LESSON_LARK_FELL,One tall fell with a stone ring on top. Mills want the heights; shade lovers hide behind it.,"Jeden vysoký vrch s kamenným kruhom na vrchole. Mlyny chcú výšky, milovníci tieňa sa skryjú za ním."
+LESSON_CIDER_POINT,A narrow peninsula of orchards. Little room: every tree shades its neighbour.,Úzky polostrov sadov. Málo miesta: každý strom tieni susedovi.
+LESSON_ROOKSTACK,Cliffs and sea stacks in the west. In the evening their shadows cross the whole island.,Útesy a morské skaly na západe. Večer ich tiene prejdú celým ostrovom.
+BUILDING_FISHING_HUT,Fishing hut,Rybárska chatrč
+WISH_FISHING_HUT,Stands on the shore. Wants afternoon sun on its nets.,Stojí na brehu. Chce popoludňajšie slnko na sieťach.
+BUILDING_LIGHTHOUSE,Lighthouse,Maják
+WISH_LIGHTHOUSE,Stands on the shore. Counts the fishing huts within five cells.,Stojí na brehu. Počíta rybárske chatrče do piatich polí.
+BUILDING_SUNDIAL_GARDEN,Sundial garden,Záhrada so slnečnými hodinami
+WISH_SUNDIAL_GARDEN,Wants sun in every hour of the day.,Chce slnko v každej hodine dňa.
+PACK_NETS,Nets,Siete
+PACK_HARBOUR,Harbour,Prístav
+PACK_COURTYARD,Courtyard,Nádvorie
+PACK_PRESS,Cider press,Lis na mušt

@@ -28,5 +28,5 @@ func test_round_trip_of_actions_through_json() -> void:
 	for item: Variant in parsed:
 		var entry: Dictionary = item
 		again.append(RunAction.from_dict(entry))
-	var replayed: RunState = RunState.replay(Islands.emberhollow(), Showcase.SEED, again)
+	var replayed: RunState = RunState.replay(AutumnIslands.emberhollow(), Showcase.SEED, again)
 	assert_int(replayed.score).is_equal(run.score)

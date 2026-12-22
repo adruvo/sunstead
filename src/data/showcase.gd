@@ -50,4 +50,4 @@ static func run() -> RunState:
 	var actions: Array[RunAction] = []
 	for entry: Dictionary in ACTIONS:
 		actions.append(RunAction.from_dict(entry))
-	return RunState.replay(Islands.emberhollow(), SEED, actions)
+	return RunState.replay(AutumnIslands.emberhollow(), SEED, actions)

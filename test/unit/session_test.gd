@@ -96,7 +96,7 @@ func test_onboarding_shows_each_hint_once_and_one_at_a_time() -> void:
 
 
 func test_cursor_centres_the_footprint_and_caches_the_preview() -> void:
-	var run: RunState = RunState.new(Islands.emberhollow(), 2)
+	var run: RunState = RunState.new(AutumnIslands.emberhollow(), 2)
 	run.apply(RunAction.pick(0))
 	var cursor: PlacementCursor = PlacementCursor.new()
 	cursor.building = Buildings.ORCHARD

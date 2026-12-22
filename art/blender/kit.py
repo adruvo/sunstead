@@ -48,7 +48,8 @@ class Part:
             self.materials.append(name)
         return self.materials.index(name)
 
-    def _take(self, piece, name, matrix, smooth=False):
+    def take(self, piece, name, matrix, smooth=False):
+        """Adds a bmesh piece, moved by matrix, with one material; frees the piece."""
         _unwrap(piece)
         piece.transform(matrix)
         slot = self._slot(name)
@@ -84,7 +85,7 @@ class Part:
             @ Matrix.Rotation(math.radians(tilt), 4, "X")
             @ Matrix.Translation(centre - about)
         )
-        self._take(piece, name, matrix)
+        self.take(piece, name, matrix)
 
     def gable(self, x0, x1, z0, z1, eave, ridge, name, bevel=0.01):
         """Triangular prism: ridge along x at height ridge, eaves at z0 and z1."""
@@ -100,7 +101,7 @@ class Part:
         if bevel > 0:
             bmesh.ops.bevel(piece, geom=piece.edges[:], offset=bevel, segments=1,
                             affect="EDGES")
-        self._take(piece, name, Matrix.Identity(4))
+        self.take(piece, name, Matrix.Identity(4))
 
     def lathe(self, profile, centre, name, sides=20, smooth=True, start=0.0):
         """Solid of revolution around a vertical axis at game (x, z) = centre.
@@ -124,7 +125,7 @@ class Part:
         if profile[-1][0] > 0:
             piece.faces.new(rings[-1])
         bmesh.ops.recalc_face_normals(piece, faces=piece.faces[:])
-        self._take(piece, name, Matrix.Identity(4), smooth=smooth)
+        self.take(piece, name, Matrix.Identity(4), smooth=smooth)
 
     def blob(self, centre, radius, name, squash=1.0, rings=7, sides=12, seed=0, rough=0.12):
         """Lumpy ball: a crown of leaves or a rock. radius per axis via squash on y."""
@@ -136,7 +137,7 @@ class Part:
             wobble += rough * 0.6 * math.sin(n.z * 6.7 + seed * 2.3)
             v.co = Vector((n.x * radius[0] * wobble, n.y * radius[2] * wobble,
                            n.z * radius[1] * squash * wobble))
-        self._take(piece, name, Matrix.Translation(g(*centre)), smooth=True)
+        self.take(piece, name, Matrix.Translation(g(*centre)), smooth=True)
 
     def done(self, parent=None, name=None):
         data = bpy.data.meshes.new(name or self.name)

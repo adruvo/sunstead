@@ -8,6 +8,9 @@ signal building_risen(view: BuildingView)
 
 ## How far past the last land cell the framing reaches (beach foam and surf).
 const COAST_FOAM: float = 0.8
+## Land higher than this adds its peak to the framing, with room above it for a landmark.
+const PEAK_SHOWN: float = 1.5
+const PEAK_HEADROOM: float = 1.6
 
 var library: ModelLibrary
 var sky: SkyRig
@@ -97,10 +100,30 @@ func coast_circle() -> Vector3:
 
 ## Points around the land (the hull of every land cell, pushed out a little for the beach
 ## foam), at sea level. The camera frames these.
-func coast_outline() -> PackedVector3Array:
-	return outline_of(run.state.terrain.heightfield)
+## The points the camera keeps in view: the coast outline, the tops of the landmarks (sea
+## stacks stand off the coast) and, above the highest land, room for what stands there (a
+## fell with a stone ring must not leave the screen).
+func frame_points() -> PackedVector3Array:
+	var field: Heightfield = run.state.terrain.heightfield
+	var points: PackedVector3Array = outline_of(field)
+	for feature: IslandFeature in run.state.terrain.features:
+		if feature.kind == IslandFeature.Kind.LANDMARK:
+			var top: float = 0.0
+			for part: AABB in feature.boxes:
+				top = maxf(top, part.end.y)
+			points.append(Vector3(feature.position.x, top, feature.position.z))
+	var peak: Vector3 = Vector3(0.0, -INF, 0.0)
+	for z: int in field.depth:
+		for x: int in field.width:
+			var cell: Vector2i = Vector2i(x, z)
+			if field.is_land(cell) and field.cell_max(cell) > peak.y:
+				peak = Vector3(x + 0.5, field.cell_max(cell), z + 0.5)
+	if peak.y > PEAK_SHOWN:
+		points.append(peak + Vector3.UP * PEAK_HEADROOM)
+	return points
 
 
+## Convex hull of the land cells, pushed out past the foam, at sea level.
 static func outline_of(field: Heightfield) -> PackedVector3Array:
 	var corners: PackedVector2Array = PackedVector2Array()
 	for z: int in field.depth:

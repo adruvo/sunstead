@@ -95,8 +95,8 @@ func _on_play() -> void:
 	Audio.play_ui(&"ui_confirm")
 	var screen: IslandSelect = IslandSelect.new()
 	screen.island_chosen.connect(_on_island_chosen)
-	screen.tree_exited.connect(_hints.show)
-	_hints.hide()
+	screen.tree_exited.connect(_hints.set.bind(&"modulate", Color.WHITE))
+	_hints.modulate = Color.TRANSPARENT
 	UiOverlay.open(_content, screen, self)
 
 

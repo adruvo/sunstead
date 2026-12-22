@@ -122,16 +122,17 @@ func _draw_seasons() -> void:
 		var tint: Color = SEASON_TINTS[season]
 		var top: float = INF
 		var middle: Vector2 = Vector2.ZERO
+		var reach: float = minf(size.x, size.y) * 0.17
 		for spot: Vector2 in spots:
 			for ring: int in 3:
-				draw_circle(spot, 150.0 - ring * 26.0, Color(tint, 0.1), true, -1.0, true)
+				draw_circle(spot, reach * (1.0 - ring * 0.17), Color(tint, 0.1), true, -1.0, true)
 			top = minf(top, spot.y)
 			middle += spot
 		middle /= float(spots.size())
 		var title: String = tr(Seasons.name_key(season)).to_upper()
 		var font_size: int = 34
 		var width: float = _serif.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		var at: Vector2 = Vector2(middle.x - width * 0.5, maxf(top - 118.0, 44.0))
+		var at: Vector2 = Vector2(middle.x - width * 0.5, maxf(top - reach * 0.8, 44.0))
 		draw_string(
 			_serif, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, tint.darkened(0.45)
 		)

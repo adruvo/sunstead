@@ -51,7 +51,7 @@ func test_value_noise_is_stable_and_in_range() -> void:
 
 
 func test_island_shape_is_deterministic_and_has_land_sea_and_features() -> void:
-	var recipe: IslandRecipe = Islands.emberhollow().recipe
+	var recipe: IslandRecipe = AutumnIslands.emberhollow().recipe
 	var first: IslandTerrain = IslandShape.build(recipe)
 	var second: IslandTerrain = IslandShape.build(recipe)
 	var land: int = 0
@@ -150,7 +150,7 @@ func test_a_landmark_fills_its_footprint_and_turns() -> void:
 	assert_float(frame.size.x).is_equal_approx(0.44, 0.0001)
 	assert_float(frame.size.z).is_equal_approx(0.8, 0.0001)
 	assert_float(turned.turn).is_equal(-0.25)
-	var island: IslandDef = Islands.bellrock()
+	var island: IslandDef = SpringIslands.bellrock()
 	var terrain: IslandTerrain = IslandShape.build(island.recipe)
 	var state: IslandState = IslandState.new(terrain, island.sun_for_week(0))
 	for cell: Vector2i in terrain.landmark().cells:

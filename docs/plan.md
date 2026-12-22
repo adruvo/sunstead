@@ -55,6 +55,12 @@ Emberhollow (testing.md); `--autoplay=tour` plays each island from the map.
 Saltmeadow, Hightide Isle, Lark Fell, Cider Point, Rookstack; fishing hut, lighthouse,
 sundial garden; shore placement rule. Done: same as M2 for five islands.
 
+Done 2026-12-22. Summer has its own look (drier straw meadow, deep green crowns, a whiter
+sun) and calendar (late May over midsummer, 11 days per week). The new landmarks give
+each island a face: the wreck, the tide stone, the stone ring, the cider mill and two sea
+stacks that stand in the sea. Fishing huts and the lighthouse must touch the sea (reason
+NOT_SHORE). The campaign is nine islands; the bot wins each one (testing.md).
+
 ## M4 - Winter and the campaign end
 
 Frostmere, Lantern Key, Longnight; ice house; snow shading of materials; campaign end scene.

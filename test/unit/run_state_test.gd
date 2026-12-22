@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 
 func _run(seed_value: int = 3) -> RunState:
-	return RunState.new(Islands.emberhollow(), seed_value)
+	return RunState.new(AutumnIslands.emberhollow(), seed_value)
 
 
 func test_a_run_starts_with_a_starter_pack_offer() -> void:
@@ -49,7 +49,7 @@ func test_placing_scores_and_undo_restores() -> void:
 
 
 func test_thresholds_grow_and_the_last_week_has_none() -> void:
-	var island: IslandDef = Islands.emberhollow()
+	var island: IslandDef = AutumnIslands.emberhollow()
 	assert_int(island.threshold(0)).is_equal(island.first_threshold)
 	assert_int(island.threshold(1)).is_equal(island.first_threshold + island.threshold_step)
 	var last_gap: int = 0
@@ -88,7 +88,7 @@ func test_replay_gives_the_same_run() -> void:
 		assert_bool(parsed is Dictionary).is_true()
 		var data: Dictionary = parsed
 		saved.append(RunAction.from_dict(data))
-	var again: RunState = RunState.replay(Islands.emberhollow(), 9, saved)
+	var again: RunState = RunState.replay(AutumnIslands.emberhollow(), 9, saved)
 	assert_int(again.score).is_equal(run.score)
 	assert_int(again.week).is_equal(run.week)
 	assert_int(again.phase).is_equal(run.phase)
@@ -112,7 +112,7 @@ func test_run_actions_round_trip_and_reject_garbage() -> void:
 
 
 func test_pack_deck_varies_and_respects_allowed_packs() -> void:
-	var packs: Array[PackDef] = Islands.emberhollow().packs
+	var packs: Array[PackDef] = AutumnIslands.emberhollow().packs
 	var deck: PackDeck = PackDeck.new(packs, SimRng.new(11))
 	var last: Vector2i = deck.draw()
 	var seen: Dictionary[Vector2i, bool] = {}

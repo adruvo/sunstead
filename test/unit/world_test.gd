@@ -50,7 +50,12 @@ func _check_model(library: ModelLibrary, model_name: String, boxes: AABB) -> voi
 ## baked into single-surface meshes drawn with the one model material.
 func test_every_model_is_baked_with_known_materials() -> void:
 	for path: String in [
-		ModelLibrary.BUILDINGS_PATH, ModelLibrary.NATURE_PATH, ModelLibrary.PROPS_PATH
+		ModelLibrary.BUILDINGS_PATH,
+		ModelLibrary.NATURE_PATH,
+		ModelLibrary.PROPS_PATH,
+		ModelLibrary.LANDMARKS_PATH,
+		ModelLibrary.SUMMER_BUILDINGS_PATH,
+		ModelLibrary.SUMMER_AUTUMN_LANDMARKS_PATH,
 	]:
 		var scene: PackedScene = load(path)
 		var root: Node = scene.instantiate()
@@ -170,7 +175,7 @@ func test_building_variant_is_stable_per_cell() -> void:
 ## The framing outline wraps every land cell with a little sea for the foam, and the
 ## soft fan strokes fade out at both edges.
 func test_coast_outline_wraps_the_land_and_strokes_are_soft() -> void:
-	var field: Heightfield = IslandShape.build(Islands.emberhollow().recipe).heightfield
+	var field: Heightfield = IslandShape.build(AutumnIslands.emberhollow().recipe).heightfield
 	var outline: PackedVector3Array = IslandWorld.outline_of(field)
 	assert_int(outline.size()).is_greater(3)
 	var shape: PackedVector2Array = PackedVector2Array()

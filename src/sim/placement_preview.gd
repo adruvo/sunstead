@@ -3,7 +3,7 @@ extends RefCounted
 ## What would happen if a building were placed here: computed by IslandState.preview(),
 ## applied unchanged by IslandState.commit().
 
-enum Reason { OK, OUTSIDE, WATER, OCCUPIED, FEATURE, TOO_STEEP }
+enum Reason { OK, OUTSIDE, WATER, OCCUPIED, FEATURE, TOO_STEEP, NOT_SHORE }
 
 var valid: bool = false
 var reason: Reason = Reason.OUTSIDE

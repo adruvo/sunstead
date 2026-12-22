@@ -67,7 +67,7 @@ func _build() -> void:
 	add_child(camera)
 	var field: Heightfield = session.run.state.terrain.heightfield
 	camera.set_bounds(Rect2(3.0, 3.0, field.width - 6.0, field.depth - 6.0))
-	camera.frame_island(world.coast_outline(), true)
+	camera.frame_island(world.frame_points(), true)
 	presenter = PreviewPresenter.new()
 	presenter.name = "Preview"
 	add_child(presenter)
@@ -236,7 +236,7 @@ func _show_results() -> void:
 	Audio.play_music(&"music_end")
 	Audio.play_sfx(&"season_end")
 	hud.results.show_result(session.run, session.best(), session.new_best, session.opened)
-	camera.frame_island(world.coast_outline())
+	camera.frame_island(world.frame_points())
 
 
 func _select(id: StringName) -> void:

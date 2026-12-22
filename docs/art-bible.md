@@ -73,7 +73,18 @@ so dawn stays warm in every season).
 | Season | Meadow | Crowns | Light |
 |---|---|---|---|
 | Spring | Fresh moss green, little straw, no russet, many white and pink flowers | Fresh green, about one tree in three in white or pink blossom | Sun a little cooler, sky a little cleaner blue |
+| Summer | Drier: more straw, a touch of russet, olive litter | Deep green, no blossom | A whiter sun, a deeper blue sky |
 | Autumn | The slice look: straw, russet and leaf litter | Gold, red and orange as modelled | The slice look |
+
+### Summer and autumn buildings and landmarks
+
+Fishing hut: a tarred plank hut with a painted door, nets on a rack, floats, pots or an
+upturned boat. Lighthouse: banded or plain stone tower, iron gallery, a lantern room of
+`lantern_glass` that glows at dusk. Sundial garden: clipped hedges, gravel, flower beds,
+a bronze dial on a baluster. Landmarks: the half-sunk wreck (wet wood, ribs, broken mast),
+the tide stone with its mooring ring, the stone ring of six menhirs and a cairn, the round
+cider mill with a thatched cone, and two sea stacks with guano ledges, one with rooks'
+nests. The stacks stand on the sea bed.
 
 ### Spring buildings and landmarks
 

@@ -213,6 +213,10 @@ func _tour() -> void:
 			return
 		if not only.is_empty() and only != String(id):
 			continue
+		for attempt: int in 20:
+			if not SceneRouter.is_transitioning:
+				break
+			await _do.wait(0.25)
 		for step: int in 2:
 			if _focus_name() != "Play":
 				await _do.key(KEY_UP)

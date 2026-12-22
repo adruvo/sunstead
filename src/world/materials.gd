@@ -77,6 +77,11 @@ const TABLE: Dictionary[StringName, Array] = {
 	&"bronze": [Color("9a6a3a"), Detail.NONE, 0.35],
 	&"willow_leaf": [Color("9bb054"), Detail.LEAVES, 0.85],
 	&"lichen": [Color("b8b06a"), Detail.LEAVES, 1.0],
+	&"lantern_glass": [Color("f2c46a"), Detail.NONE, 0.15],
+	&"net": [Color("7d8a74"), Detail.CLOTH, 0.95],
+	&"verdigris": [Color("5f9c8a"), Detail.ROOF, 0.6],
+	&"guano": [Color("ebe6da"), Detail.STONE, 0.95],
+	&"wet_wood": [Color("4a3a2c"), Detail.WOOD, 0.55],
 }
 const DETAIL_FILES: Dictionary[Detail, String] = {
 	Detail.PLASTER: "plaster",
@@ -87,7 +92,9 @@ const DETAIL_FILES: Dictionary[Detail, String] = {
 	Detail.CLOTH: "cloth",
 }
 const TEXTURE_FOLDER: String = "res://assets/textures/"
-const GLOWING: Array[StringName] = [&"glass", &"glass_stained", &"glass_clear", &"ember_coals"]
+const GLOWING: Array[StringName] = [
+	&"glass", &"glass_stained", &"glass_clear", &"ember_coals", &"lantern_glass"
+]
 const FOLIAGE: Array[Detail] = [Detail.LEAVES]
 ## Crowns of the round trees and bushes: the season repaints them (model shader).
 const CROWNS: Array[StringName] = [&"leaf_autumn_gold", &"leaf_autumn_red", &"leaf_autumn_orange"]

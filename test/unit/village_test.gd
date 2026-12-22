@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 
 
 func _island() -> IslandState:
-	var island: IslandDef = Islands.emberhollow()
+	var island: IslandDef = AutumnIslands.emberhollow()
 	return IslandState.new(IslandShape.build(island.recipe), island.sun_for_week(0))
 
 
@@ -83,7 +83,7 @@ func test_yard_props_stay_inside_their_own_cells() -> void:
 func test_sea_bed_falls_away_from_the_coast_without_a_step() -> void:
 	var state: IslandState = _island()
 	var field: Heightfield = state.terrain.heightfield
-	var coast: IslandRecipe = Islands.emberhollow().recipe
+	var coast: IslandRecipe = AutumnIslands.emberhollow().recipe
 	var land: float = TerrainMesh.ground_height(field, coast, 15.0, 15.5)
 	assert_float(land).is_equal_approx(field.height_at(15.0, 15.5), 0.0001)
 	var near: float = TerrainMesh.ground_height(field, coast, 15.0, 29.0)

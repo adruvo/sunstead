@@ -63,7 +63,20 @@ func check(kind: BuildingKind, cell: Vector2i, rotation: int) -> PlacementPrevie
 		high = maxf(high, field.cell_max(spot))
 	if high - low > Heightfield.MAX_STEP:
 		return PlacementPreview.Reason.TOO_STEEP
+	if kind.shore and not _touches_sea(kind, cell, rotation):
+		return PlacementPreview.Reason.NOT_SHORE
 	return PlacementPreview.Reason.OK
+
+
+## True when a footprint cell has the sea (or the grid's edge) as a side neighbour.
+func _touches_sea(kind: BuildingKind, cell: Vector2i, rotation: int) -> bool:
+	var field: Heightfield = terrain.heightfield
+	for spot: Vector2i in Placement.footprint(kind, cell, rotation):
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next: Vector2i = spot + side
+			if not field.contains_cell(next) or not field.is_land(next):
+				return true
+	return false
 
 
 ## True when the kind fits anywhere on the island in any rotation.

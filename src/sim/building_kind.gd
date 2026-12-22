@@ -24,6 +24,8 @@ var counts: StringName = &""
 var bonus: int = 0
 ## Which placement sound and dust the view uses.
 var material: StringName = &"timber"
+## Must stand on the shore: one footprint cell next to the sea (docs/gdd.md, placement).
+var shore: bool = false
 
 
 func _init(kind_id: StringName, footprint: Vector2i) -> void:

@@ -97,4 +97,8 @@ round the same bench gave 7.79 / 8.42 ms mean frame times. The bench was not run
 Bot, 8 seeds, greedy, 2026-12-22 (spring tuning): Firstlight Skerry 8 of 8 won (all three
 suns at the first guess, so they were raised to 90 / 135 / 165), mean 19 placements; Willow
 Holm 5 of 8, median 126, mean 24 placements; Bellrock 7 of 8, median 290, mean 35
-placements; Emberhollow 7 of 8, median 277, mean 36 placements.
+placements; Emberhollow 7 of 8, median 277, mean 36 placements. Summer and autumn
+(M3): Saltmeadow 7 of 8, median 212; Hightide Isle 6 of 8, median 258; Lark Fell 7 of 8,
+median 285; Cider Point 6 of 8, median 216; Rookstack 8 of 8, median 285 (its first pick
+had offered the shade larder, which lost half the seeds in week one, so the starters are
+now hearth, nets and village).

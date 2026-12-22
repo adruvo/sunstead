@@ -8,7 +8,7 @@ const OUT: String = "res://src/data/showcase.gd"
 
 
 func _init() -> void:
-	var run: RunState = RunState.new(Islands.emberhollow(), SEED)
+	var run: RunState = RunState.new(AutumnIslands.emberhollow(), SEED)
 	var player: GreedyPlayer = GreedyPlayer.new(SEED * 13)
 	var placed: int = 0
 	while placed < PLACEMENTS and player.step(run):
@@ -37,7 +37,7 @@ func _init() -> void:
 	lines.append("\tvar actions: Array[RunAction] = []")
 	lines.append("\tfor entry: Dictionary in ACTIONS:")
 	lines.append("\t\tactions.append(RunAction.from_dict(entry))")
-	lines.append("\treturn RunState.replay(Islands.emberhollow(), SEED, actions)")
+	lines.append("\treturn RunState.replay(AutumnIslands.emberhollow(), SEED, actions)")
 	var file: FileAccess = FileAccess.open(OUT, FileAccess.WRITE)
 	if file == null:
 		push_error("Cannot write %s" % OUT)

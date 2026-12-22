@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 
 
 func test_miniature_shows_land_sea_and_the_landmark() -> void:
-	var island: IslandDef = Islands.firstlight_skerry()
+	var island: IslandDef = SpringIslands.firstlight_skerry()
 	var image: Image = IslandMiniature.paint(island)
 	assert_int(image.get_width()).is_equal(IslandMiniature.PIXELS)
 	var scale: float = float(IslandMiniature.PIXELS) / 30.0

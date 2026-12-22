@@ -54,7 +54,8 @@ Steam. A lint step (`tools/check_layers.gd`) fails when a `sim` file names a Nod
 | `RunAction` | The three actions: `pick_pack`, `place`, `undo`, as small typed objects with `to_dict` / `from_dict`. |
 | `Thresholds` | The threshold series and the suns of an island. |
 
-Island content lives in `src/data`: `Buildings`, `Islands` (the campaign order, `next_of`),
+Island content lives in `src/data`: `Buildings`, `Islands` (the campaign order, `next_of`,
+`by_id`; the islands themselves in `SpringIslands`, `SummerIslands`, `AutumnIslands`),
 `Landmarks` (footprints and boxes of the landmark features) and `Seasons` (the look table
 per season: meadow, crown and sky colours, read by the terrain, model and sky views).
 

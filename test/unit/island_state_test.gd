@@ -5,7 +5,7 @@ var _island: IslandDef
 
 
 func before() -> void:
-	_island = Islands.emberhollow()
+	_island = AutumnIslands.emberhollow()
 
 
 func _state() -> IslandState:
@@ -154,3 +154,44 @@ func test_scorer_curves_at_their_edges() -> void:
 	assert_float(Scorer.exposure(cottage, PackedInt32Array())).is_equal(0.0)
 	assert_int(Scorer.bit_count(0xF0F1)).is_equal(9)
 	assert_int(Scorer.neighbour_points(Buildings.by_id(Buildings.WATCHTOWER), 3)).is_equal(9)
+
+
+## Fishing huts and the lighthouse must touch the sea; the lighthouse counts the huts
+## around it; the sundial garden wants sun in every sample.
+func test_shore_buildings_stand_by_the_sea_and_the_lighthouse_counts_huts() -> void:
+	var island: IslandDef = SummerIslands.saltmeadow()
+	var state: IslandState = IslandState.new(
+		IslandShape.build(island.recipe), island.sun_for_week(0)
+	)
+	var field: Heightfield = state.terrain.heightfield
+	var hut: BuildingKind = Buildings.by_id(Buildings.FISHING_HUT)
+	var light: BuildingKind = Buildings.by_id(Buildings.LIGHTHOUSE)
+	var cottage: BuildingKind = Buildings.by_id(Buildings.COTTAGE)
+	var shore: Array[Vector2i] = _land_cells(state, hut)
+	assert_int(shore.size()).is_greater(10)
+	for cell: Vector2i in shore:
+		var wet: bool = false
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			wet = wet or not field.is_land(cell + side)
+		assert_bool(wet).is_true()
+	var inland: Vector2i = Vector2i(15, 14)
+	assert_int(state.check(cottage, inland, 0)).is_equal(PlacementPreview.Reason.OK)
+	assert_int(state.check(hut, inland, 0)).is_equal(PlacementPreview.Reason.NOT_SHORE)
+	assert_int(state.check(light, inland, 0)).is_equal(PlacementPreview.Reason.NOT_SHORE)
+	var tower_at: Vector2i = shore[0]
+	var tower: PlacementPreview = state.preview(light, tower_at, 0)
+	assert_int(tower.points).is_equal(light.value)
+	state.commit(tower)
+	var near: Vector2i = Vector2i(-1, -1)
+	for cell: Vector2i in shore:
+		if cell != tower_at and Vector2(cell).distance_to(Vector2(tower_at)) <= light.radius:
+			near = cell
+			break
+	assert_bool(near != Vector2i(-1, -1)).is_true()
+	var net: PlacementPreview = state.preview(hut, near, 0)
+	assert_bool(net.valid).is_true()
+	assert_int(net.changes.get(0, 0)).is_equal(light.bonus)
+	var garden: BuildingKind = Buildings.by_id(Buildings.SUNDIAL_GARDEN)
+	assert_float(Scorer.satisfaction(garden, 1.0)).is_equal(1.0)
+	assert_float(Scorer.satisfaction(garden, 0.85)).is_equal(0.0)
+	assert_float(Scorer.satisfaction(garden, 0.925)).is_equal_approx(0.5, 0.001)

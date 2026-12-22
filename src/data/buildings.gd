@@ -14,6 +14,9 @@ const WINDMILL: StringName = &"windmill"
 const CHAPEL: StringName = &"chapel"
 const BEEHIVES: StringName = &"beehives"
 const GLASSHOUSE: StringName = &"glasshouse"
+const FISHING_HUT: StringName = &"fishing_hut"
+const LIGHTHOUSE: StringName = &"lighthouse"
+const SUNDIAL_GARDEN: StringName = &"sundial_garden"
 const ORDER: Array[StringName] = [
 	COTTAGE,
 	VINEYARD,
@@ -26,6 +29,9 @@ const ORDER: Array[StringName] = [
 	WATCHTOWER,
 	WINDMILL,
 	CHAPEL,
+	FISHING_HUT,
+	LIGHTHOUSE,
+	SUNDIAL_GARDEN,
 ]
 
 static var _all: Array[BuildingKind] = []
@@ -45,6 +51,9 @@ static func all() -> Array[BuildingKind]:
 			_watchtower(),
 			_windmill(),
 			_chapel(),
+			_fishing_hut(),
+			_lighthouse(),
+			_sundial_garden(),
 		]
 	return _all
 
@@ -202,3 +211,48 @@ static func _glasshouse() -> BuildingKind:
 	for x: float in [0.5, 1.0, 1.5]:
 		kind.probe(Vector3(x, 0.88, 0.5))
 	return kind
+
+
+## A tarred hut on the shore with its nets on a rack in front: the nets want the
+## afternoon sun to dry. It must touch the water.
+static func _fishing_hut() -> BuildingKind:
+	var kind: BuildingKind = BuildingKind.new(FISHING_HUT, Vector2i(1, 1))
+	kind.wants_light(BuildingKind.Rule.SUN, SunPath.Span.AFTERNOON, 0.3, 0.8)
+	kind.value = 6
+	kind.shore = true
+	kind.material = &"timber"
+	kind.box(Vector3(0.18, 0.0, 0.2), Vector3(0.82, 0.5, 0.72))
+	kind.box(Vector3(0.14, 0.5, 0.16), Vector3(0.86, 0.78, 0.76))
+	kind.box(Vector3(0.1, 0.0, 0.78), Vector3(0.9, 0.42, 0.9))
+	return kind.probe(Vector3(0.5, 0.44, 0.84))
+
+
+## A tall lighthouse on the shore: it counts the fishing huts within five cells. Its tower
+## throws the longest shadow of any building.
+static func _lighthouse() -> BuildingKind:
+	var kind: BuildingKind = BuildingKind.new(LIGHTHOUSE, Vector2i(1, 1))
+	kind.rule = BuildingKind.Rule.NEIGHBOURS
+	kind.value = 5
+	kind.bonus = 2
+	kind.radius = 5.0
+	kind.counts = FISHING_HUT
+	kind.shore = true
+	kind.material = &"stone"
+	kind.box(Vector3(0.15, 0.0, 0.15), Vector3(0.85, 0.35, 0.85))
+	kind.box(Vector3(0.24, 0.35, 0.24), Vector3(0.76, 2.6, 0.76))
+	kind.box(Vector3(0.18, 2.6, 0.18), Vector3(0.82, 2.75, 0.82))
+	kind.box(Vector3(0.28, 2.75, 0.28), Vector3(0.72, 3.15, 0.72))
+	return kind.box(Vector3(0.33, 3.15, 0.33), Vector3(0.67, 3.45, 0.67))
+
+
+## A small formal garden round a sundial: it wants sun in every hour of the day, so it
+## needs open ground far from tall neighbours. Low hedges do not shade the dial.
+static func _sundial_garden() -> BuildingKind:
+	var kind: BuildingKind = BuildingKind.new(SUNDIAL_GARDEN, Vector2i(1, 1))
+	kind.wants_light(BuildingKind.Rule.SUN, SunPath.Span.ALL, 0.85, 1.0)
+	kind.value = 12
+	kind.self_shadow = false
+	kind.material = &"stone"
+	kind.box(Vector3(0.08, 0.0, 0.08), Vector3(0.92, 0.12, 0.92))
+	kind.box(Vector3(0.4, 0.12, 0.4), Vector3(0.6, 0.45, 0.6))
+	return kind.probe(Vector3(0.5, 0.47, 0.5))
