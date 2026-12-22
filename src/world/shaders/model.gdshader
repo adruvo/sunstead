@@ -2,7 +2,8 @@ shader_type spatial;
 // Every building, tree and stone of the island in one material: albedo and roughness come
 // per vertex (from the named materials in materials.gd), UV2.x picks the grey detail layer
 // (plaster, grain, courses, tiles, leaves, cloth) and UV2.y carries flags (1 window glass,
-// 2 foliage). One draw call per mesh instead of one per named material.
+// 2 foliage, 3 a deciduous crown that follows the season). One draw call per mesh instead
+// of one per named material.
 
 uniform sampler2DArray details : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray normals : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -11,24 +12,48 @@ uniform float normal_depth = 0.6;
 uniform vec3 glow_colour : source_color = vec3(1.0, 0.70, 0.36);
 // Lamps behind the windows: 0 by day, 1 at dusk.
 uniform float glow = 0.0;
+// Season of the deciduous crowns (flag 3): 0 keeps the modelled autumn colours, 1 paints
+// each tree in one of three season colours; blossom is the share of trees in flower.
+uniform float crown_mix = 0.0;
+uniform vec3 crown_a : source_color = vec3(0.8, 0.6, 0.2);
+uniform vec3 crown_b : source_color = vec3(0.66, 0.29, 0.16);
+uniform vec3 crown_c : source_color = vec3(0.78, 0.45, 0.18);
+uniform float blossom = 0.0;
+uniform vec3 blossom_colour : source_color = vec3(0.96, 0.86, 0.88);
 
 varying flat float layer;
 varying flat float flags;
+varying flat float tree_pick;
+
+float hash2(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
 
 void vertex() {
 	layer = UV2.x;
 	flags = UV2.y;
+	tree_pick = hash2(floor(MODEL_MATRIX[3].xz * 4.0));
 }
 
 void fragment() {
 	vec3 uvw = vec3(UV * detail_scale, layer);
-	vec3 albedo = COLOR.rgb * texture(details, uvw).rgb;
+	vec3 detail = texture(details, uvw).rgb;
+	vec3 albedo = COLOR.rgb * detail;
+	float crown = 1.0 - step(0.5, abs(flags - 3.0));
+	if (crown > 0.5 && crown_mix > 0.0) {
+		vec3 pick = tree_pick < 0.34 ? crown_a : (tree_pick < 0.67 ? crown_b : crown_c);
+		vec3 seasonal = pick * detail;
+		float flowering = step(1.0 - blossom, fract(tree_pick * 7.31));
+		float speck = step(0.62, hash2(floor(UV * 26.0)));
+		seasonal = mix(seasonal, blossom_colour * (0.85 + 0.15 * detail), flowering * speck);
+		albedo = mix(albedo, seasonal, crown_mix);
+	}
 	ALBEDO = albedo;
 	ROUGHNESS = COLOR.a;
 	NORMAL_MAP = texture(normals, uvw).rgb;
 	NORMAL_MAP_DEPTH = normal_depth;
 	float glass = 1.0 - step(0.5, abs(flags - 1.0));
-	float foliage = 1.0 - step(0.5, abs(flags - 2.0));
+	float foliage = max(1.0 - step(0.5, abs(flags - 2.0)), crown);
 	EMISSION = glow_colour * glow * 2.2 * glass;
 	SPECULAR = mix(0.5, 0.8, glass);
 	RIM = 0.35 * foliage;

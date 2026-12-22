@@ -20,6 +20,16 @@ var hills: Array[Vector4] = []
 var groves: Array[Vector4] = []
 var pine_groves: Array[Vector4] = []
 var rock_groups: Array[Vector4] = []
+## More land joined to the main coast: ellipses (x, z, radius along, radius across) whose
+## long axis points along a direction, each with its own share of base_height (a low sand
+## bar, a high headland). Directions, not angles: the rules stay free of sin and cos.
+var land_blobs: Array[Vector4] = []
+var land_axes: Array[Vector2] = []
+var land_heights: PackedFloat64Array = PackedFloat64Array()
+## Landmarks: id, the top-left cell of the footprint and a quarter turn.
+var landmark_ids: Array[StringName] = []
+var landmark_cells: Array[Vector2i] = []
+var landmark_turns: PackedInt32Array = PackedInt32Array()
 
 
 func add_ridge(from: Vector2, to: Vector2, ridge_width: float, height: float) -> IslandRecipe:
@@ -46,3 +56,56 @@ func add_pines(at: Vector2, grove_radius: float, count: int) -> IslandRecipe:
 func add_rocks(at: Vector2, group_radius: float, count: int) -> IslandRecipe:
 	rock_groups.append(Vector4(at.x, at.y, group_radius, float(count)))
 	return self
+
+
+func add_land(at: Vector2, radii: Vector2, axis: Vector2, height_share: float) -> IslandRecipe:
+	land_blobs.append(Vector4(at.x, at.y, radii.x, radii.y))
+	var length: float = sqrt(axis.x * axis.x + axis.y * axis.y)
+	land_axes.append(Vector2(axis.x / length, axis.y / length))
+	land_heights.append(height_share)
+	return self
+
+
+func add_landmark(id: StringName, cell: Vector2i, quarter_turns: int) -> IslandRecipe:
+	landmark_ids.append(id)
+	landmark_cells.append(cell)
+	landmark_turns.append(posmod(quarter_turns, 4))
+	return self
+
+
+## Distance in cells past the coast (negative inland), from the main circle and every
+## land blob, without the noise wobble. The view uses it for the sea bed and the boat.
+func coast_distance(x: float, z: float) -> float:
+	var best: float = Vector2(x - centre.x, z - centre.y).length() - radius
+	for index: int in land_blobs.size():
+		var blob: Vector4 = land_blobs[index]
+		var reach: float = (blob.z + blob.w) * 0.5
+		best = minf(best, (blob_distance(index, x, z) - 1.0) * reach)
+	return best
+
+
+## Distance of a point from blob index in units of its radii: 1 on its rim.
+func blob_distance(index: int, x: float, z: float) -> float:
+	var blob: Vector4 = land_blobs[index]
+	var axis: Vector2 = land_axes[index]
+	var dx: float = x - blob.x
+	var dz: float = z - blob.y
+	var along: float = dx * axis.x + dz * axis.y
+	var across: float = -dx * axis.y + dz * axis.x
+	var u: float = along / blob.z
+	var v: float = across / blob.w
+	return sqrt(u * u + v * v)
+
+
+## A circle (x, z, radius) around all the land, for the boat's rounds.
+func bounding_circle() -> Vector3:
+	if land_blobs.is_empty():
+		return Vector3(centre.x, centre.y, radius)
+	var low: Vector2 = centre - Vector2.ONE * radius
+	var high: Vector2 = centre + Vector2.ONE * radius
+	for blob: Vector4 in land_blobs:
+		var reach: float = maxf(blob.z, blob.w)
+		low = low.min(Vector2(blob.x, blob.y) - Vector2.ONE * reach)
+		high = high.max(Vector2(blob.x, blob.y) + Vector2.ONE * reach)
+	var middle: Vector2 = (low + high) * 0.5
+	return Vector3(middle.x, middle.y, (high - low).length() * 0.5)

@@ -39,7 +39,9 @@ Steam. A lint step (`tools/check_layers.gd`) fails when a `sim` file names a Nod
 | `SunPath` | Latitude + declination -> 16 sample sun directions (unit vectors, rounded to 1/65536) and the direction for any viewing hour. Pure math, NOAA equations. |
 | `SeasonCalendar` | Week index -> declination and a date label key for an island's season. |
 | `Heightfield` | Corner heights of the grid, bilinear height, slope check, land test, and `terrain_blocks(point, dir)`: a ray march at quarter-cell steps that stops when the ray is above the highest terrain. |
-| `IslandShape` | Builds a `Heightfield`, trees and rocks from an island recipe (hills, ridges, coast blobs, seeded value noise). Deterministic. |
+| `IslandRecipe` | The data of an island's shape: main coast circle, land blobs (centre, radii, axis as a unit vector, no trig), hills, ridges, the landmark (id, cell, quarter turns), noise. `coast_distance` and `bounding_circle` serve the sea bed and the camera. |
+| `IslandShape` | Builds a `Heightfield`, trees, rocks and the landmark from an island recipe (hills, ridges, coast blobs, seeded value noise). Deterministic. |
+| `IslandFeature` | A tree, rock or landmark as scoring boxes; a landmark takes every cell of its turned footprint (boxes from `Landmarks`, turned like a placement). |
 | `BuildingKind` | Typed view of one row of `Buildings.TABLE`: footprint, boxes, probes, rule, window, lo, hi, value, landmark terms. |
 | `Placement` | A kind at a cell with a rotation and a base height; gives world boxes, world probes, footprint cells. |
 | `LightProbe` | Lit flags of one probe for the 16 samples; terrain part cached per date. |
@@ -51,6 +53,10 @@ Steam. A lint step (`tools/check_layers.gd`) fails when a `sim` file names a Nod
 | `RunState` | One run: island, seed, hand, week, thresholds, banked score, phase, action log. `apply(action)` is the only mutation; `RunState.replay(island, seed, actions)` rebuilds a run. |
 | `RunAction` | The three actions: `pick_pack`, `place`, `undo`, as small typed objects with `to_dict` / `from_dict`. |
 | `Thresholds` | The threshold series and the suns of an island. |
+
+Island content lives in `src/data`: `Buildings`, `Islands` (the campaign order, `next_of`),
+`Landmarks` (footprints and boxes of the landmark features) and `Seasons` (the look table
+per season: meadow, crown and sky colours, read by the terrain, model and sky views).
 
 The view never decides anything: it asks `RunState` for previews and sends actions.
 
@@ -96,12 +102,16 @@ week-turn time-lapse), then the next pack offer appears.
 ## Save format
 
 `user://save.json`, handled by `SaveStore` (atomic write, backup, corrupt and newer-file
-recovery from the template). Version 1:
+recovery from the template). Version 2:
 
 ```json
 {
-  "version": 1,
-  "progress": {"islands": {"emberhollow": {"best": 0, "suns": 0, "runs": 0}}},
+  "version": 2,
+  "progress": {
+    "islands": {"firstlight_skerry": {"best": 0, "suns": 0, "runs": 0}},
+    "unlocked": ["firstlight_skerry"],
+    "last_island": "firstlight_skerry"
+  },
   "run": {"island": "emberhollow", "seed": 0, "actions": []},
   "hints_seen": [],
   "stats": {"placements": 0, "days_watched": 0}
@@ -111,8 +121,11 @@ recovery from the template). Version 1:
 - `run` is empty when no run is open. A run is stored as its seed and action list, never as
   derived state; loading replays the actions (40 placements replay in under 0.5 s).
 - Migrations: `SaveMigrations.CURRENT_VERSION`, one step per version, never edited after a
-  release, a fixture per version in `test/fixtures/saves/`. Version 1 is the first released
-  shape; the template's v1 to v3 history was reset before any release.
+  release, a fixture per version in `test/fixtures/saves/`. Version 1 is the slice shape;
+  the template's v1 to v3 history was reset before any release.
+- v1 -> v2 adds the campaign: `unlocked` starts with the first island and keeps every
+  island that was already played or has an open run (a slice player keeps Emberhollow),
+  `last_island` is the last of those. Unknown ids and junk in the list are dropped on read.
 - Autosave after every action and on quit. Steam Cloud through Auto-Cloud on `user://`.
 
 ## Settings

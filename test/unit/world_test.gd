@@ -19,6 +19,18 @@ func test_every_building_model_fits_its_scored_boxes() -> void:
 	library.release()
 
 
+## Every landmark model hugs its scored boxes the same way the buildings do.
+func test_every_landmark_model_fits_its_scored_boxes() -> void:
+	var library: ModelLibrary = ModelLibrary.new()
+	for id: StringName in Landmarks.ids():
+		var parts: Array[AABB] = Landmarks.local_boxes(id)
+		var boxes: AABB = parts[0]
+		for part: AABB in parts:
+			boxes = boxes.merge(part)
+		_check_model(library, Landmarks.model_name(id), boxes)
+	library.release()
+
+
 func _check_model(library: ModelLibrary, model_name: String, boxes: AABB) -> void:
 	assert_bool(library.has_model(model_name)).override_failure_message(model_name).is_true()
 	var bounds: AABB = library.bounds_of(model_name)

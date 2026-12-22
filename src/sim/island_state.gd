@@ -24,7 +24,9 @@ func _init(island_terrain: IslandTerrain, sun_path: SunPath) -> void:
 	_occupancy.fill(FREE)
 	_store = BoxStore.new(field.width, field.depth)
 	for feature: IslandFeature in terrain.features:
-		_occupancy[_index(feature.cell)] = FEATURE
+		for spot: Vector2i in feature.cells:
+			if field.contains_cell(spot):
+				_occupancy[_index(spot)] = FEATURE
 		_store.add(BoxStore.FEATURE_OWNER, feature.boxes)
 	_solver = ShadowSolver.new(field, sun, _store)
 

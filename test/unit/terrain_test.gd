@@ -98,3 +98,61 @@ func test_recipe_builders_record_shapes() -> void:
 	assert_float(recipe.groves[0].w).is_equal(3.0)
 	assert_float(recipe.pine_groves[0].w).is_equal(2.0)
 	assert_float(recipe.rock_groups[0].w).is_equal(1.0)
+
+
+## Land blobs grow the coast where the recipe asks, a low blob stays low, and a turned
+## blob follows its axis.
+func test_land_blobs_shape_the_coast() -> void:
+	var recipe: IslandRecipe = IslandRecipe.new()
+	recipe.centre = Vector2(10.0, 15.0)
+	recipe.radius = 5.0
+	recipe.wobble = 0.0
+	recipe.noise_height = 0.0
+	var plain: float = IslandShape.height(recipe, 22.0, 15.0)
+	recipe.add_land(Vector2(22.0, 15.0), Vector2(5.0, 2.0), Vector2(1.0, 0.0), 0.4)
+	assert_float(plain).is_less(0.0)
+	var bar: float = IslandShape.height(recipe, 22.0, 15.0)
+	assert_float(bar).is_greater(0.0)
+	assert_float(bar).is_less_equal(recipe.base_height * 0.4 + 0.001)
+	assert_float(IslandShape.height(recipe, 22.0, 19.0)).is_less(0.0)
+	assert_float(recipe.coast_distance(22.0, 15.0)).is_less(0.0)
+	assert_float(recipe.coast_distance(22.0, 28.0)).is_greater(5.0)
+	assert_float(recipe.blob_distance(0, 27.0, 15.0)).is_equal_approx(1.0, 0.0001)
+	recipe.add_land(Vector2(5.0, 5.0), Vector2(4.0, 1.0), Vector2(1.0, 1.0), 1.0)
+	(
+		assert_float(recipe.blob_distance(1, 5.0 + 4.0 / sqrt(2.0), 5.0 + 4.0 / sqrt(2.0)))
+		. is_equal_approx(1.0, 0.0001)
+	)
+	var circle: Vector3 = recipe.bounding_circle()
+	assert_float(Vector2(circle.x, circle.y).distance_to(Vector2(27.0, 15.0))).is_less_equal(
+		circle.z
+	)
+
+
+## A landmark fills its whole turned footprint, its boxes turn with it, and the rules
+## treat every one of its cells as taken.
+func test_a_landmark_fills_its_footprint_and_turns() -> void:
+	var flat: IslandFeature = IslandFeature.make_landmark(
+		Landmarks.BELL_ROCK, Vector2i(4, 6), 0, 1.0
+	)
+	assert_int(flat.cells.size()).is_equal(4)
+	assert_bool(flat.cells.has(Vector2i(5, 7))).is_true()
+	assert_float(flat.position.x).is_equal(5.0)
+	assert_float(flat.position.z).is_equal(7.0)
+	var top: float = 0.0
+	for part: AABB in flat.boxes:
+		top = maxf(top, part.end.y)
+	assert_float(top).is_equal_approx(3.05, 0.0001)
+	var turned: IslandFeature = IslandFeature.make_landmark(
+		Landmarks.BELL_ROCK, Vector2i(4, 6), 1, 1.0
+	)
+	var frame: AABB = turned.boxes[1]
+	assert_float(frame.size.x).is_equal_approx(0.44, 0.0001)
+	assert_float(frame.size.z).is_equal_approx(0.8, 0.0001)
+	assert_float(turned.turn).is_equal(-0.25)
+	var island: IslandDef = Islands.bellrock()
+	var terrain: IslandTerrain = IslandShape.build(island.recipe)
+	var state: IslandState = IslandState.new(terrain, island.sun_for_week(0))
+	for cell: Vector2i in terrain.landmark().cells:
+		assert_int(state.occupant(cell)).is_equal(IslandState.FEATURE)
+		assert_object(terrain.feature_at(cell)).is_same(terrain.landmark())

@@ -24,6 +24,7 @@ static func build() -> Theme:
 	_labels(theme, medium, bold, serif)
 	_buttons(theme, medium)
 	_cards(theme)
+	_markers(theme)
 	_panels(theme)
 	_sliders(theme)
 	_switches(theme)
@@ -134,6 +135,27 @@ static func _cards(theme: Theme) -> void:
 		theme.set_stylebox("hover_pressed", variation, chosen)
 		theme.set_stylebox("disabled", variation, normal)
 		theme.set_stylebox("focus", variation, _focus_ring(Palette.ACCENT))
+
+
+## Islands on the season map: no tile, only a soft paper glow under hover and the gold
+## ring of focus, so the map stays a map.
+static func _markers(theme: Theme) -> void:
+	theme.set_type_variation("MarkerButton", "Button")
+	var quiet: StyleBoxFlat = _box(Color(Palette.SURFACE_HOVER, 0.0), Color.TRANSPARENT, 0)
+	quiet.set_corner_radius_all(28)
+	quiet.set_content_margin_all(8.0)
+	var lifted: StyleBoxFlat = quiet.duplicate()
+	lifted.bg_color = Color(Palette.SURFACE_HOVER, 0.55)
+	var chosen: StyleBoxFlat = quiet.duplicate()
+	chosen.bg_color = Color(Palette.ACCENT, 0.28)
+	theme.set_stylebox("normal", "MarkerButton", quiet)
+	theme.set_stylebox("hover", "MarkerButton", lifted)
+	theme.set_stylebox("pressed", "MarkerButton", chosen)
+	theme.set_stylebox("hover_pressed", "MarkerButton", chosen)
+	theme.set_stylebox("disabled", "MarkerButton", quiet)
+	var ring: StyleBoxFlat = _focus_ring(Palette.ACCENT)
+	ring.set_corner_radius_all(32)
+	theme.set_stylebox("focus", "MarkerButton", ring)
 
 
 static func _panels(theme: Theme) -> void:

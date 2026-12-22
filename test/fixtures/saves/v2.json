@@ -1,0 +1,14 @@
+{
+	"version": 2,
+	"progress": {
+		"islands": {
+			"firstlight_skerry": {"best": 104, "suns": 2, "runs": 2},
+			"willow_holm": {"best": 131, "suns": 1, "runs": 1}
+		},
+		"unlocked": ["firstlight_skerry", "willow_holm", "bellrock"],
+		"last_island": "willow_holm"
+	},
+	"run": {},
+	"hints_seen": ["HINT_PACK", "HINT_MOVE"],
+	"stats": {"placements": 61, "days_watched": 3}
+}

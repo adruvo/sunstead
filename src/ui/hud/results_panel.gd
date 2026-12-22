@@ -3,6 +3,7 @@ extends PanelContainer
 ## End of a run: why it ended, the score, the suns won and the best on this island.
 
 signal again_pressed
+signal next_pressed
 signal menu_pressed
 
 const ENDING_KEYS: Dictionary[RunState.Ending, String] = {
@@ -13,7 +14,9 @@ const ENDING_KEYS: Dictionary[RunState.Ending, String] = {
 }
 
 var again_button: Button
+var next_button: Button
 var menu_button: Button
+var _opened: Label
 var _title: Label
 var _score: Label
 var _best: Label
@@ -43,10 +46,19 @@ func _ready() -> void:
 		suns.add_child(sun)
 		_suns.append(sun)
 	_best = _label(column, &"AccentLabel")
+	_opened = _label(column, &"HeaderLabel")
+	_opened.add_theme_font_size_override("font_size", 40)
+	_opened.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 20)
 	column.add_child(buttons)
+	next_button = Button.new()
+	next_button.name = "Next"
+	next_button.text = "RESULT_NEXT"
+	next_button.theme_type_variation = &"PrimaryButton"
+	next_button.pressed.connect(next_pressed.emit)
+	buttons.add_child(next_button)
 	again_button = Button.new()
 	again_button.name = "Again"
 	again_button.text = "RESULT_AGAIN"
@@ -55,14 +67,22 @@ func _ready() -> void:
 	buttons.add_child(again_button)
 	menu_button = Button.new()
 	menu_button.name = "Menu"
-	menu_button.text = "PAUSE_TO_MENU"
+	menu_button.text = "RESULT_MENU"
 	menu_button.pressed.connect(menu_pressed.emit)
 	buttons.add_child(menu_button)
 	visible = false
 
 
-func show_result(run: RunState, best: int, new_best: bool) -> void:
+## opened is the island this run opened in the campaign (&"" when none). The next island
+## button shows when the next island is open.
+func show_result(run: RunState, best: int, new_best: bool, opened: StringName = &"") -> void:
 	_title.text = ENDING_KEYS[run.ending]
+	var next: StringName = Islands.next_of(run.island.id)
+	next_button.visible = next != &"" and Progress.is_unlocked(Save.data, String(next))
+	again_button.theme_type_variation = &"" if next_button.visible else &"PrimaryButton"
+	_opened.visible = opened != &""
+	if opened != &"":
+		_opened.text = tr("RESULT_OPENED").format({"island": tr(Islands.by_id(opened).name_key())})
 	_score.text = "%d" % run.score
 	_best.text = (tr("RESULT_NEW_BEST") if new_best else tr("RESULT_BEST").format({"score": best}))
 	for index: int in _suns.size():
@@ -73,7 +93,7 @@ func show_result(run: RunState, best: int, new_best: bool) -> void:
 			pop.set_parallel(false)
 	visible = true
 	Juice.pop(self, 0.3, 0.9)
-	UiOverlay.focus(again_button)
+	UiOverlay.focus(next_button if next_button.visible else again_button)
 
 
 func _label(parent: Control, variation: StringName) -> Label:

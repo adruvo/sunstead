@@ -42,6 +42,14 @@ glasshouse, island select screen with the season map, campaign progress in the s
 (migration v1 -> v2), spring light and colours. Done: three islands winnable by the bot,
 played by hand, screenshots reviewed.
 
+Done 2026-12-22. Every island now carries a season, a landmark (beacon cairn, great willow,
+bell rock: scored like terrain, modelled, on the season map) and its own coast built from
+land blobs, so the shapes differ and are not recolours. Spring repaints the meadow, the tree
+crowns (blossom) and the light from one look table (`Seasons`); autumn keeps the slice look.
+The onboarding runs only on Firstlight Skerry. Play opens the season map; one sun opens the
+next island; the results offer the next island. The bot wins all three spring islands and
+Emberhollow (testing.md); `--autoplay=tour` plays each island from the map.
+
 ## M3 - Summer and autumn
 
 Saltmeadow, Hightide Isle, Lark Fell, Cider Point, Rookstack; fishing hut, lighthouse,

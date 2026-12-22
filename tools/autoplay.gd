@@ -12,7 +12,9 @@ extends Node
 const SETTINGS_PATH: String = "user://autoplay_settings.cfg"
 const SAVE_PATH: String = "user://autoplay_save.json"
 
-## Scenario from --autoplay=NAME: "play" (everything) or "menu" (menu and settings only).
+## Scenario from --autoplay=NAME: "play" (everything on the first island), "menu" (menu
+## and settings only) or "tour" (every campaign island opened from the season map and
+## played to its end, shots named after the island).
 var argument: String = "play"
 
 var _do: AutoplayDriver
@@ -33,6 +35,8 @@ func _ready() -> void:
 	await _menu_and_settings()
 	if argument == "play" and not _do.failed:
 		await _play()
+	if argument == "tour" and not _do.failed:
+		await _tour()
 	print("AUTOPLAY %s: %d screenshots" % ["FAILED" if _do.failed else "OK", _do.shots])
 	get_tree().quit(1 if _do.failed else 0)
 
@@ -73,9 +77,15 @@ func _menu_and_settings() -> void:
 func _play() -> void:
 	await _do.key(KEY_UP)
 	await _do.key(KEY_ENTER)
+	await _do.wait(0.8)
+	var select: Node = get_tree().current_scene.find_child("IslandSelect", true, false)
+	_do.expect(select != null, "play did not open the island map")
+	await _do.shot("island_select")
+	await _do.key(KEY_ENTER)
 	var island: IslandScene = await _island()
 	if island == null:
 		return
+	_do.expect(island.run().island.tutorial, "a new profile did not start on the tutorial island")
 	await _do.wait(1.0)
 	await _do.shot("pack_choice")
 	await _do.key(KEY_ENTER)
@@ -100,7 +110,13 @@ func _play() -> void:
 	_do.expect(island.mode != IslandScene.Mode.DAY, "the time-lapse did not end")
 	if island.mode == IslandScene.Mode.PICK:
 		await _do.key(KEY_ENTER)
+	var week: int = island.run().week
 	await _place_next(island, false)
+	for retry: int in 3:
+		if island.run().week == week:
+			break
+		week = island.run().week
+		await _place_next(island, false)
 	var count: int = island.run().state.placements.size()
 	await _do.key(KEY_Z, false, true)
 	_do.expect(island.run().state.placements.size() == count - 1, "undo did not remove a building")
@@ -127,6 +143,12 @@ func _to_menu_and_back(placed: int) -> void:
 	await _do.key(KEY_ENTER)
 	await _do.wait(2.5)
 	_do.scene_named("MainMenu")
+	for attempt: int in 20:
+		if _focus_name() == "Continue" and not SceneRouter.is_transitioning:
+			break
+		await _do.wait(0.25)
+	_do.expect(_focus_name() == "Continue", "the menu did not focus Continue")
+	_do.expect(not SceneRouter.is_transitioning, "the fade into the menu never ended")
 	await _do.shot("menu_continue")
 	await _do.key(KEY_ENTER)
 	var island: IslandScene = await _island()
@@ -135,7 +157,7 @@ func _to_menu_and_back(placed: int) -> void:
 		await _do.shot("continued")
 
 
-func _play_to_end(island: IslandScene) -> void:
+func _play_to_end(island: IslandScene, prefix: String = "") -> void:
 	var busiest: bool = false
 	var guard: int = 0
 	while island.run().phase != RunState.Phase.ENDED and guard < 120 and not _do.failed:
@@ -148,14 +170,14 @@ func _play_to_end(island: IslandScene) -> void:
 		if island.mode == IslandScene.Mode.ENDED:
 			break
 		await _place_next(island, guard % 4 == 0)
-		if not busiest and island.run().state.placements.size() >= 18:
+		if not busiest and island.run().state.placements.size() >= 14:
 			busiest = true
 			await _do.mouse_to(get_viewport().get_visible_rect().size * Vector2(0.5, 0.45))
 			await _do.wait(0.3)
-			await _do.shot("busiest")
+			await _do.shot(prefix + "busiest")
 	await _do.wait(2.0)
 	_do.expect(island.run().phase == RunState.Phase.ENDED, "the run never ended")
-	await _do.shot("results")
+	await _do.shot(prefix + "results")
 	print(
 		(
 			"AUTOPLAY RUN: score %d, suns %d, weeks %d, buildings %d"
@@ -167,10 +189,56 @@ func _play_to_end(island: IslandScene) -> void:
 			]
 		)
 	)
-	await _do.key(KEY_RIGHT)
+	for step: int in 3:
+		if _focus_name() != "Menu":
+			await _do.key(KEY_RIGHT)
+	_do.expect(_focus_name() == "Menu", "the results have no main menu button")
 	await _do.key(KEY_ENTER)
 	await _do.wait(2.0)
 	_do.scene_named("MainMenu")
+
+
+func _focus_name() -> String:
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	return String(focused.name) if focused != null else ""
+
+
+## Opens every campaign island from the season map and plays it to its end.
+func _tour() -> void:
+	for id: StringName in Islands.CAMPAIGN:
+		Progress.unlock(Save.data, String(id))
+	var only: String = DevTools.argument(DevTools.user_arguments(), "--island")
+	for id: StringName in Islands.CAMPAIGN:
+		if _do.failed:
+			return
+		if not only.is_empty() and only != String(id):
+			continue
+		for step: int in 2:
+			if _focus_name() != "Play":
+				await _do.key(KEY_UP)
+		await _do.key(KEY_ENTER)
+		await _do.wait(0.8)
+		for step: int in Islands.CAMPAIGN.size():
+			await _do.key(KEY_LEFT)
+		for step: int in Islands.CAMPAIGN.size():
+			if _focus_name() == "Marker_%s" % id:
+				break
+			await _do.key(KEY_RIGHT)
+		_do.expect(_focus_name() == "Marker_%s" % id, "the map did not reach %s" % id)
+		await _do.shot("%s_map" % id)
+		await _do.key(KEY_ENTER)
+		var island: IslandScene = await _island()
+		if island == null:
+			return
+		await _do.wait(1.0)
+		await _do.shot("%s_pack" % id)
+		await _do.key(KEY_ENTER)
+		for count: int in 3:
+			await _place_next(island, false)
+		await _point_at_best(island, false)
+		await _do.wait(0.3)
+		await _do.shot("%s_preview" % id)
+		await _play_to_end(island, "%s_" % id)
 
 
 ## Places the move the greedy player likes, pointing at its cell with the mouse (or the
@@ -189,7 +257,21 @@ func _place_next(island: IslandScene, with_pad: bool) -> void:
 		island.run().state.placements.size() == before
 		and island.run().phase == RunState.Phase.PLACE
 	):
-		_do.fail("placing at %s did not work" % str(target))
+		var shown: PlacementPreview = island.cursor.preview
+		(
+			_do
+			. fail(
+				(
+					"placing %s at %s did not work: cursor at %s, preview %s"
+					% [
+						island.cursor.building,
+						str(target),
+						str(island.cursor.cell),
+						"none" if shown == null else PlacementPreview.Reason.keys()[shown.reason],
+					]
+				)
+			)
+		)
 
 
 ## Chooses the card, turn and spot of the best move it finds and points at it. Returns the
@@ -281,10 +363,12 @@ func _settle(island: IslandScene) -> void:
 
 
 func _island() -> IslandScene:
-	for attempt: int in 40:
+	for attempt: int in 80:
 		await _do.wait(0.25)
 		var scene: IslandScene = get_tree().current_scene as IslandScene
 		if scene != null and scene.mode != IslandScene.Mode.LOADING:
 			return scene
-	_do.fail("the island did not open")
+	var current: Node = get_tree().current_scene
+	_do.fail("the island did not open, the scene is %s" % (current.name if current else "none"))
+	await _do.shot("island_not_open")
 	return null

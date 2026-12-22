@@ -10,6 +10,8 @@ var run: RunState
 var island_id: StringName
 ## True when the finished run set a new best on this island.
 var new_best: bool = false
+## The island the finished run opened in the campaign, &"" when none.
+var opened: StringName = &""
 var _save: Dictionary
 var _backend: PlatformBackend
 var _persist: Callable
@@ -35,9 +37,13 @@ static func start(
 	persist: Callable
 ) -> IslandSession:
 	var island: IslandDef = Islands.by_id(id)
+	if island == null:
+		push_error("No island named %s" % id)
+		return null
 	var session: IslandSession = IslandSession.new(
 		RunState.new(island, run_seed), save_data, backend, persist
 	)
+	Progress.set_last_island(save_data, String(id))
 	session._store_run()
 	return session
 
@@ -106,7 +112,11 @@ func watched_day() -> void:
 
 
 func _finish() -> void:
+	var before: Array[String] = Progress.unlocked(_save)
 	new_best = Progress.record_run(_save, island_id, run.score, run.suns())
+	for id: String in Progress.unlocked(_save):
+		if not before.has(id):
+			opened = StringName(id)
 	Progress.clear_run(_save)
 	_backend.clear_rich_presence()
 	_persist.call()
@@ -121,4 +131,10 @@ func _store_run() -> void:
 
 
 func _presence() -> void:
-	_backend.set_rich_presence("status", "%s, week %d" % [String(island_id), run.week + 1])
+	_backend.set_rich_presence(
+		"status", "%s, %s week %d" % [String(island_id), _season_word(), run.week + 1]
+	)
+
+
+func _season_word() -> String:
+	return Seasons.name_key(run.island.season).trim_prefix("SEASON_").to_lower()

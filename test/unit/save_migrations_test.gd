@@ -26,7 +26,7 @@ func test_version_of_handles_json_numbers_and_garbage() -> void:
 func test_current_version_is_kept_and_missing_keys_filled() -> void:
 	var source: Dictionary = {"version": 1.0, "stats": {"placements": 9}, "extra": "kept"}
 	var data: Dictionary = SaveMigrations.migrate(source)
-	assert_int(SaveMigrations.version_of(data)).is_equal(1)
+	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 	assert_int(Progress.stat(data, "placements")).is_equal(9)
 	assert_int(Progress.stat(data, "days_watched")).is_equal(0)
 	assert_str(str(data["extra"])).is_equal("kept")
@@ -57,3 +57,38 @@ func test_unknown_versions_are_rejected() -> void:
 	assert_dict(SaveMigrations.migrate({"version": 0})).is_empty()
 	assert_dict(SaveMigrations.migrate({"score": 5})).is_empty()
 	assert_bool(SaveMigrations.can_migrate({"version": 99})).is_false()
+
+
+## v1 (the slice) to v2 (the campaign): the first island opens, Emberhollow stays open
+## because it was played, everything else is kept.
+func test_v1_save_opens_the_campaign_and_keeps_emberhollow() -> void:
+	var text: String = FileAccess.get_file_as_string("res://test/fixtures/saves/v1.json")
+	var parsed: Variant = JSON.parse_string(text)
+	assert_bool(parsed is Dictionary).is_true()
+	var source: Dictionary = parsed
+	var data: Dictionary = SaveMigrations.migrate(source)
+	assert_int(SaveMigrations.version_of(data)).is_equal(2)
+	assert_array(Progress.unlocked(data)).contains_exactly(["firstlight_skerry", "emberhollow"])
+	assert_str(Progress.last_island(data)).is_equal("emberhollow")
+	assert_int(Progress.best(data, "emberhollow")).is_equal(182)
+	assert_bool(Progress.has_run(data)).is_true()
+	assert_int(Progress.stat(data, "placements")).is_equal(57)
+
+
+## A v1 save that never played opens only the first island.
+func test_fresh_v1_save_opens_only_the_first_island() -> void:
+	var data: Dictionary = SaveMigrations.migrate({"version": 1, "progress": {"islands": {}}})
+	assert_array(Progress.unlocked(data)).contains_exactly(["firstlight_skerry"])
+
+
+## The v2 fixture is read as it is.
+func test_v2_save_reads_as_it_is() -> void:
+	var text: String = FileAccess.get_file_as_string("res://test/fixtures/saves/v2.json")
+	var parsed: Variant = JSON.parse_string(text)
+	var source: Dictionary = parsed
+	var data: Dictionary = SaveMigrations.migrate(source)
+	assert_array(Progress.unlocked(data)).contains_exactly(
+		["firstlight_skerry", "willow_holm", "bellrock"]
+	)
+	assert_str(Progress.last_island(data)).is_equal("willow_holm")
+	assert_int(Progress.suns(data, "firstlight_skerry")).is_equal(2)

@@ -34,10 +34,12 @@ func test_missing_file_gives_defaults() -> void:
 	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 
 
-func test_fixture_v1_loads_unchanged() -> void:
+## A v1 file loads through the migration and keeps everything it held.
+func test_fixture_v1_loads_migrated_and_unchanged() -> void:
 	var store: SaveStore = _store_with("v1.json")
 	var data: Dictionary = store.load_data()
-	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	assert_bool(Progress.is_unlocked(data, "emberhollow")).is_true()
 	assert_dict(Progress.island(data, "emberhollow")).is_equal({"best": 182, "suns": 1, "runs": 3})
 	assert_int(Progress.stat(data, "placements")).is_equal(57)
 	assert_bool(Progress.hint_seen(data, "first_move")).is_true()

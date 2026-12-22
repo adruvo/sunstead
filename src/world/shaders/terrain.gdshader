@@ -33,6 +33,11 @@ uniform vec3 flower_violet : source_color = vec3(0.62, 0.5, 0.78);
 uniform vec3 flower_gold : source_color = vec3(0.95, 0.78, 0.3);
 uniform vec3 path_colour : source_color = vec3(0.66, 0.58, 0.45);
 uniform vec3 deep_bed : source_color = vec3(0.1, 0.22, 0.25);
+// Season (src/data/seasons.gd): share of dry straw and russet in the meadow, how many
+// wild flowers bloom.
+uniform float dry_amount = 1.0;
+uniform float russet_amount = 0.45;
+uniform float flower_amount = 1.0;
 uniform vec3 cursor = vec3(0.0, 0.0, -100.0);
 uniform float grid_radius = 3.5;
 uniform float grid_strength = 0.0;
@@ -78,8 +83,8 @@ void fragment() {
 	vec3 grass_tex = texture(grass_colour, uv).rgb;
 	float grain = luma(grass_tex) / 0.16;
 	float dry = smoothstep(0.42, 0.7, big.g + (height - 1.0) * 0.1 + slope * 0.15);
-	vec3 meadow = mix(moss, straw, dry * 0.8);
-	meadow = mix(meadow, russet, smoothstep(0.6, 0.78, big.b) * 0.45);
+	vec3 meadow = mix(moss, straw, clamp(dry * 0.8 * dry_amount, 0.0, 1.0));
+	meadow = mix(meadow, russet, smoothstep(0.6, 0.78, big.b) * russet_amount);
 	meadow = mix(meadow, lush, clamp(hints.r * 1.4, 0.0, 0.85));
 	meadow *= 0.9 + 0.22 * small.r;
 	vec3 grass = meadow * mix(1.0, grain, 0.75);
@@ -90,7 +95,9 @@ void fragment() {
 	// Wild flowers: bright specks in meadow patches, away from the trees.
 	vec3 speck = texture(macro, world_pos.xz * 2.7).rgb;
 	float meadow_patch = smoothstep(0.5, 0.68, big.r) * (1.0 - dry * 0.6) * (1.0 - hints.g);
-	float bloom = smoothstep(0.74, 0.8, speck.r) * meadow_patch;
+	float bloom_edge = 0.8 - 0.06 * flower_amount;
+	float bloom = smoothstep(bloom_edge, bloom_edge + 0.06, speck.r) * meadow_patch;
+	bloom *= min(flower_amount, 1.0);
 	vec3 petals = mix(flower_white, flower_violet, step(0.5, speck.g));
 	petals = mix(petals, flower_gold, step(0.62, speck.b));
 	grass = mix(grass, petals, bloom * 0.85);

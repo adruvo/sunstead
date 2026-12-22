@@ -70,6 +70,13 @@ const TABLE: Dictionary[StringName, Array] = {
 	&"flower_violet": [Color("8a6aa8"), Detail.NONE, 0.7],
 	&"mushroom_cap": [Color("b5532f"), Detail.NONE, 0.6],
 	&"mushroom_stem": [Color("efe3c8"), Detail.NONE, 0.8],
+	&"hive_straw": [Color("c9a45c"), Detail.WOOD, 0.95],
+	&"brick": [Color("a8583e"), Detail.STONE, 0.9],
+	&"glass_clear": [Color("9fc2c4"), Detail.NONE, 0.12],
+	&"ember_coals": [Color("e0743a"), Detail.NONE, 0.6],
+	&"bronze": [Color("9a6a3a"), Detail.NONE, 0.35],
+	&"willow_leaf": [Color("9bb054"), Detail.LEAVES, 0.85],
+	&"lichen": [Color("b8b06a"), Detail.LEAVES, 1.0],
 }
 const DETAIL_FILES: Dictionary[Detail, String] = {
 	Detail.PLASTER: "plaster",
@@ -80,13 +87,16 @@ const DETAIL_FILES: Dictionary[Detail, String] = {
 	Detail.CLOTH: "cloth",
 }
 const TEXTURE_FOLDER: String = "res://assets/textures/"
-const GLOWING: Array[StringName] = [&"glass", &"glass_stained"]
+const GLOWING: Array[StringName] = [&"glass", &"glass_stained", &"glass_clear", &"ember_coals"]
 const FOLIAGE: Array[Detail] = [Detail.LEAVES]
+## Crowns of the round trees and bushes: the season repaints them (model shader).
+const CROWNS: Array[StringName] = [&"leaf_autumn_gold", &"leaf_autumn_red", &"leaf_autumn_orange"]
 const MODEL_SHADER: Shader = preload("res://src/world/shaders/model.gdshader")
 const LAYER_PIXELS: int = 512
 ## Vertex flags read by the model shader.
 const FLAG_GLASS: float = 1.0
 const FLAG_FOLIAGE: float = 2.0
+const FLAG_CROWN: float = 3.0
 
 static var _model_material: ShaderMaterial
 
@@ -130,6 +140,8 @@ static func vertex_look(surface_name: StringName) -> Array:
 	var flags: float = 0.0
 	if surface_name in GLOWING:
 		flags = FLAG_GLASS
+	elif surface_name in CROWNS:
+		flags = FLAG_CROWN
 	elif detail in FOLIAGE:
 		flags = FLAG_FOLIAGE
 	var linear: Color = albedo.srgb_to_linear()
@@ -138,6 +150,13 @@ static func vertex_look(surface_name: StringName) -> Array:
 
 static func has_material(surface_name: StringName) -> bool:
 	return TABLE.has(surface_name)
+
+
+## Paints the deciduous crowns for a season (src/data/seasons.gd look).
+static func set_season(look: Dictionary) -> void:
+	var material: ShaderMaterial = model_material()
+	for key: String in ["crown_mix", "crown_a", "crown_b", "crown_c", "blossom"]:
+		material.set_shader_parameter(key, look[key])
 
 
 ## Lamps behind the windows: 0 by day, 1 at dusk.

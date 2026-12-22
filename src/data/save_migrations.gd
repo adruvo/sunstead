@@ -7,14 +7,20 @@ extends RefCounted
 ##
 ## v1: {version, progress: {islands: {id: {best, suns, runs}}}, run: {} or
 ##     {island, seed, actions}, hints_seen: [], stats: {placements, days_watched}}
+## v2: the campaign. progress gains unlocked: [island ids open to play, in the order
+##     they opened] and last_island: the island the player chose last. A v1 save (the
+##     slice had Emberhollow only) keeps Emberhollow open and starts the campaign at the
+##     first island.
 
-const CURRENT_VERSION: int = 1
+const CURRENT_VERSION: int = 2
+## The first campaign island, written out: an old step never follows later renames.
+const V2_FIRST_ISLAND: String = "firstlight_skerry"
 
 
 static func defaults() -> Dictionary:
 	return {
 		"version": CURRENT_VERSION,
-		"progress": {"islands": {}},
+		"progress": {"islands": {}, "unlocked": [V2_FIRST_ISLAND], "last_island": V2_FIRST_ISLAND},
 		"run": {},
 		"hints_seen": [],
 		"stats": {"placements": 0, "days_watched": 0},
@@ -45,8 +51,36 @@ static func migrate(data: Dictionary) -> Dictionary:
 	if not can_migrate(data):
 		return {}
 	var result: Dictionary = data.duplicate(true)
+	if version_of(result) == 1:
+		result = _v1_to_v2(result)
 	result["version"] = CURRENT_VERSION
 	return _fill_missing(result, defaults())
+
+
+## The campaign arrives: the first island opens, and every island the slice played (and
+## the island of an open run) stays open, so nobody loses Emberhollow.
+static func _v1_to_v2(data: Dictionary) -> Dictionary:
+	var progress: Dictionary = {}
+	if data.get("progress") is Dictionary:
+		progress = data["progress"]
+	var unlocked: Array = [V2_FIRST_ISLAND]
+	var islands: Variant = progress.get("islands")
+	if islands is Dictionary:
+		var played: Dictionary = islands
+		for id: Variant in played:
+			if id is String and not unlocked.has(id):
+				unlocked.append(id)
+	var run: Variant = data.get("run")
+	if run is Dictionary:
+		var open_run: Dictionary = run
+		var island: Variant = open_run.get("island")
+		if island is String and not str(island).is_empty() and not unlocked.has(island):
+			unlocked.append(island)
+	progress["unlocked"] = unlocked
+	progress["last_island"] = unlocked[unlocked.size() - 1]
+	data["progress"] = progress
+	data["version"] = 2
+	return data
 
 
 ## Adds keys that exist in the template but not in the data, and replaces values whose type

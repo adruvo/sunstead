@@ -40,7 +40,11 @@ func setup(island_run: RunState) -> void:
 	terrain_view = TerrainView.new()
 	terrain_view.name = "Terrain"
 	add_child(terrain_view)
-	terrain_view.build(terrain, coast)
+	terrain_view.build(terrain, run.island.recipe)
+	var look: Dictionary = Seasons.look(run.island.season)
+	terrain_view.set_season(look)
+	sky.set_season(look)
+	Materials.set_season(look)
 	water = WaterView.new()
 	add_child(water)
 	water.build(Vector2(field.width, field.depth) * 0.5)
@@ -86,10 +90,9 @@ func centre() -> Vector3:
 	return Vector3(field.width * 0.5, 0.6, field.depth * 0.5)
 
 
-## (centre x, centre z, radius) of the coast, from the island's recipe.
+## (centre x, centre z, radius) of a circle around the coast, from the island's recipe.
 func coast_circle() -> Vector3:
-	var recipe: IslandRecipe = run.island.recipe
-	return Vector3(recipe.centre.x, recipe.centre.y, recipe.radius)
+	return run.island.recipe.bounding_circle()
 
 
 ## Points around the land (the hull of every land cell, pushed out a little for the beach

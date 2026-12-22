@@ -1,6 +1,6 @@
 extends Control
-## Main menu over the living island: continue, a new island, settings, quit. Works with
-## keyboard, gamepad and mouse.
+## Main menu over the living island: continue, play (the island select screen over the
+## menu), settings, quit. Works with keyboard, gamepad and mouse.
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
 
@@ -55,16 +55,17 @@ func _is_blocked() -> bool:
 
 
 func _refresh_best_score() -> void:
-	var best: int = Progress.best(Save.data, Islands.EMBERHOLLOW)
+	var id: String = Progress.last_island(Save.data)
+	var best: int = Progress.best(Save.data, id)
 	_best_score.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_best_score.text = (
 		(
 			tr("MENU_BEST_SCORE")
 			. format(
 				{
-					"island": tr("ISLAND_EMBERHOLLOW"),
+					"island": tr(Islands.by_id(StringName(id)).name_key()),
 					"score": best,
-					"suns": Progress.suns(Save.data, Islands.EMBERHOLLOW),
+					"suns": Progress.suns(Save.data, id),
 				}
 			)
 		)
@@ -92,7 +93,41 @@ func _on_continue() -> void:
 
 func _on_play() -> void:
 	Audio.play_ui(&"ui_confirm")
+	var screen: IslandSelect = IslandSelect.new()
+	screen.island_chosen.connect(_on_island_chosen)
+	screen.tree_exited.connect(_hints.show)
+	_hints.hide()
+	UiOverlay.open(_content, screen, self)
+
+
+## A new run replaces an open one, so that asks first.
+func _on_island_chosen(id: StringName) -> void:
+	if not Progress.has_run(Save.data):
+		_start(id)
+		return
+	var open_id: String = str(Progress.saved_run(Save.data)["island"])
+	var open_island: IslandDef = Islands.by_id(StringName(open_id))
+	if open_island == null:
+		_start(id)
+		return
+	var dialog: ConfirmDialog = ConfirmDialog.create(
+		"SELECT_REPLACE_TITLE",
+		tr("SELECT_REPLACE_TEXT").format({"island": tr(open_island.name_key())}),
+		"SELECT_REPLACE_CONFIRM"
+	)
+	var select: Control = find_child("IslandSelect", false, false)
+	UiOverlay.open(select if select else _content, dialog, self)
+	dialog.finished.connect(_on_replace_answer.bind(id))
+
+
+func _on_replace_answer(confirmed: bool, id: StringName) -> void:
+	if confirmed:
+		_start(id)
+
+
+func _start(id: StringName) -> void:
 	IslandScene.resume_requested = false
+	IslandScene.island_requested = id
 	Progress.clear_run(Save.data)
 	SceneRouter.go_to_game()
 

@@ -15,6 +15,17 @@ static func build(recipe: IslandRecipe) -> IslandTerrain:
 		for x: int in recipe.size.x + 1:
 			field.set_corner(x, z, height(recipe, float(x), float(z)))
 	var terrain: IslandTerrain = IslandTerrain.new(field)
+	for index: int in recipe.landmark_ids.size():
+		var cell: Vector2i = recipe.landmark_cells[index]
+		var id: StringName = recipe.landmark_ids[index]
+		var size: Vector2i = Landmarks.footprint(id)
+		var middle: Vector2 = Vector2(cell) + Vector2(size) * 0.5
+		if recipe.landmark_turns[index] % 2 == 1:
+			middle = Vector2(cell) + Vector2(size.y, size.x) * 0.5
+		var ground: float = field.height_at(middle.x, middle.y)
+		terrain.features.append(
+			IslandFeature.make_landmark(id, cell, recipe.landmark_turns[index], ground)
+		)
 	_scatter(terrain, recipe, recipe.groves, IslandFeature.Kind.ROUND_TREE, 101)
 	_scatter(terrain, recipe, recipe.pine_groves, IslandFeature.Kind.PINE, 211)
 	_scatter(terrain, recipe, recipe.rock_groups, IslandFeature.Kind.ROCK, 307)
@@ -30,9 +41,14 @@ static func height(recipe: IslandRecipe, x: float, z: float) -> float:
 	)
 	var distance: float = sqrt(dx * dx + dz * dz) / (recipe.radius * wobble)
 	var inland: float = 1.0 - distance
-	var land: float = _smoothstep(0.0, 0.35, inland)
+	var ground: float = recipe.base_height * _smoothstep(0.0, 0.35, inland)
+	for index: int in recipe.land_blobs.size():
+		var blob_inland: float = 1.0 - recipe.blob_distance(index, x, z) / wobble
+		var share: float = recipe.land_heights[index]
+		ground = maxf(ground, recipe.base_height * share * _smoothstep(0.0, 0.35, blob_inland))
+		inland = maxf(inland, blob_inland)
 	var shelf: float = 1.0 - _smoothstep(-0.25, 0.05, inland)
-	var result: float = recipe.base_height * land - SEA_DEPTH * shelf
+	var result: float = ground - SEA_DEPTH * shelf
 	var relief: float = _smoothstep(0.02, 0.3, inland)
 	for index: int in recipe.ridge_lines.size():
 		var line: Vector4 = recipe.ridge_lines[index]

@@ -64,11 +64,21 @@ func _draw() -> void:
 		var step: Vector2 = VillagePaths.doorstep(placed) * _scale
 		draw_circle(step, 0.2 * _scale, Color(CHANNEL * 2.0, 0.0, 0.0), true, -1.0, true)
 	for feature: IslandFeature in _state.terrain.features:
-		var at: Vector2 = Vector2(feature.position.x, feature.position.z) * _scale
-		for radius: float in [0.34, 0.24, 0.14]:
-			draw_circle(
-				at, radius * feature.scale * _scale, Color(0.0, 0.0, CHANNEL), true, -1.0, true
-			)
+		var spots: Array[Vector2] = [Vector2(feature.position.x, feature.position.z)]
+		if feature.kind == IslandFeature.Kind.LANDMARK:
+			spots.clear()
+			for cell: Vector2i in feature.cells:
+				spots.append(Vector2(cell) + Vector2(0.5, 0.5))
+		for spot: Vector2 in spots:
+			for radius: float in [0.34, 0.24, 0.14]:
+				draw_circle(
+					spot * _scale,
+					radius * feature.scale * _scale,
+					Color(0.0, 0.0, CHANNEL),
+					true,
+					-1.0,
+					true
+				)
 
 
 ## The ground a building's scored boxes cover, in world x, z.

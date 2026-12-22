@@ -12,8 +12,20 @@ const MUSHROOM_SHED: StringName = &"mushroom_shed"
 const WATCHTOWER: StringName = &"watchtower"
 const WINDMILL: StringName = &"windmill"
 const CHAPEL: StringName = &"chapel"
+const BEEHIVES: StringName = &"beehives"
+const GLASSHOUSE: StringName = &"glasshouse"
 const ORDER: Array[StringName] = [
-	COTTAGE, VINEYARD, DRYING_RACKS, ORCHARD, CELLAR, MUSHROOM_SHED, WATCHTOWER, WINDMILL, CHAPEL
+	COTTAGE,
+	VINEYARD,
+	DRYING_RACKS,
+	ORCHARD,
+	BEEHIVES,
+	GLASSHOUSE,
+	CELLAR,
+	MUSHROOM_SHED,
+	WATCHTOWER,
+	WINDMILL,
+	CHAPEL,
 ]
 
 static var _all: Array[BuildingKind] = []
@@ -26,6 +38,8 @@ static func all() -> Array[BuildingKind]:
 			_vineyard(),
 			_drying_racks(),
 			_orchard(),
+			_beehives(),
+			_glasshouse(),
 			_cellar(),
 			_mushroom_shed(),
 			_watchtower(),
@@ -159,3 +173,32 @@ static func _chapel() -> BuildingKind:
 	kind.box(Vector3(1.45, 0.0, 0.25), Vector3(1.9, 1.9, 0.75))
 	kind.box(Vector3(1.48, 1.9, 0.3), Vector3(1.87, 2.5, 0.7))
 	return kind.box(Vector3(1.6, 2.5, 0.42), Vector3(1.75, 3.2, 0.58))
+
+
+## Three hives on a low bench; the bees want the morning sun on their doors. The hives are
+## a field: their own bodies do not shade the probes on their roofs.
+static func _beehives() -> BuildingKind:
+	var kind: BuildingKind = BuildingKind.new(BEEHIVES, Vector2i(1, 1))
+	kind.wants_light(BuildingKind.Rule.SUN, SunPath.Span.MORNING, 0.3, 0.8)
+	kind.value = 5
+	kind.self_shadow = false
+	kind.material = &"hives"
+	kind.box(Vector3(0.12, 0.0, 0.3), Vector3(0.88, 0.5, 0.7))
+	for x: float in [0.25, 0.5, 0.75]:
+		kind.probe(Vector3(x, 0.52, 0.5))
+	return kind
+
+
+## A long glasshouse on a low brick wall: it wants full sun the whole day.
+static func _glasshouse() -> BuildingKind:
+	var kind: BuildingKind = BuildingKind.new(GLASSHOUSE, Vector2i(2, 1))
+	kind.wants_light(BuildingKind.Rule.SUN, SunPath.Span.ALL, 0.6, 0.95)
+	kind.value = 11
+	kind.self_shadow = false
+	kind.material = &"glass"
+	kind.box(Vector3(0.08, 0.0, 0.12), Vector3(1.92, 0.3, 0.88))
+	kind.box(Vector3(0.1, 0.3, 0.14), Vector3(1.9, 0.62, 0.86))
+	kind.box(Vector3(0.1, 0.62, 0.3), Vector3(1.9, 0.86, 0.7))
+	for x: float in [0.5, 1.0, 1.5]:
+		kind.probe(Vector3(x, 0.88, 0.5))
+	return kind

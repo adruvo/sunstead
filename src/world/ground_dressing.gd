@@ -171,7 +171,8 @@ static func _around_features(terrain: IslandTerrain, rocks: bool) -> Dictionary[
 	for feature: IslandFeature in terrain.features:
 		if (feature.kind == IslandFeature.Kind.ROCK) != rocks:
 			continue
-		for z: int in range(-1, 2):
-			for x: int in range(-1, 2):
-				cells[feature.cell + Vector2i(x, z)] = true
+		for cell: Vector2i in feature.cells:
+			for z: int in range(-1, 2):
+				for x: int in range(-1, 2):
+					cells[cell + Vector2i(x, z)] = true
 	return cells

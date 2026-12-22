@@ -176,6 +176,34 @@ def place_leaves(rng):
     return fade(loud(room(sig, rng, 0.7, 0.15, 0.15), 0.6))
 
 
+def buzz(rng, length, freq):
+    """A warm swarm hum: a few detuned buzzing voices that swell and fade."""
+    t = seconds(length)
+    out = np.zeros_like(t)
+    for voice in range(4):
+        f = freq * (1 + 0.03 * (voice - 1.5)) * (1 + 0.01 * np.sin(2 * np.pi * (5 + voice) * t))
+        phase = np.cumsum(2 * np.pi * f / RATE)
+        out += np.sign(np.sin(phase)) * 0.25 + np.sin(phase * 2) * 0.15
+    out = band(out, 180, 2400, 2) * (0.55 + 0.45 * np.sin(2 * np.pi * 7 * t) ** 2)
+    return out * envelope(length, length * 0.25, length * 0.3)
+
+
+def place_hives(rng):
+    sig = thud(rng, 0.9, 150, 1800, 0.05, body_freq=130)
+    hum = buzz(rng, 0.9, 210.0)
+    sig[int(0.08 * RATE):] += hum[: len(sig) - int(0.08 * RATE)] * 0.45
+    return fade(loud(room(sig, rng, 0.8, 0.18, 0.2), 0.62))
+
+
+def place_glass(rng):
+    sig = thud(rng, 0.9, 100, 1400, 0.05, body_freq=100) * 0.8
+    for i, freq in enumerate([2093.0, 2637.0, 3136.0]):
+        start = int((0.05 + 0.06 * i) * RATE)
+        chime = bell(freq, 0.9 - 0.06 * i) * 0.12
+        sig[start:start + len(chime)] += chime[: len(sig) - start]
+    return fade(loud(room(sig, rng, 1.0, 0.25, 0.25), 0.62))
+
+
 def invalid(rng):
     sig = thud(rng, 0.14, 300, 1500, 0.02, body_freq=150)
     return fade(loud(sig, 0.35))
@@ -378,7 +406,8 @@ SOUNDS = {
     "ui_hover": ui_hover, "ui_click": ui_click, "ui_confirm": ui_confirm, "ui_back": ui_back, "ui_error": ui_error,
     "cursor_step": cursor_step, "card_pick": card_pick, "rotate": rotate,
     "place_timber": place_timber, "place_stone": place_stone, "place_earth": place_earth,
-    "place_cloth": place_cloth, "place_leaves": place_leaves, "invalid": invalid, "loss": loss,
+    "place_cloth": place_cloth, "place_leaves": place_leaves, "place_hives": place_hives,
+    "place_glass": place_glass, "invalid": invalid, "loss": loss,
     "week_bell": week_bell, "pack_open": pack_open, "undo": undo,
     "timelapse_start": timelapse_start, "timelapse_end": timelapse_end, "season_end": season_end,
 }

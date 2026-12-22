@@ -12,6 +12,14 @@ func _init(field: Heightfield) -> void:
 
 func feature_at(cell: Vector2i) -> IslandFeature:
 	for feature: IslandFeature in features:
-		if feature.cell == cell:
+		if feature.cells.has(cell):
+			return feature
+	return null
+
+
+## The island's landmark, null when it has none.
+func landmark() -> IslandFeature:
+	for feature: IslandFeature in features:
+		if feature.kind == IslandFeature.Kind.LANDMARK:
 			return feature
 	return null

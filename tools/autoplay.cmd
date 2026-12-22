@@ -2,10 +2,14 @@
 rem Scripted visual playtest with screenshots in out\autoplay\. Opens a real window.
 rem   tools\autoplay.cmd               1920x1080
 rem   tools\autoplay.cmd 1280x800      Steam Deck size (any WxH works)
+rem   tools\autoplay.cmd 1280x800 tour every campaign island played from the map
+rem   tools\autoplay.cmd 1280x800 tour bellrock   one island of the tour
 setlocal
 cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1
 set "SIZE=%~1"
 if "%SIZE%"=="" set "SIZE=1920x1080"
-"%GODOT_BIN%" --path . --resolution %SIZE% -- --autoplay=play
+set "SCENARIO=%~2"
+if "%SCENARIO%"=="" set "SCENARIO=play"
+"%GODOT_BIN%" --path . --resolution %SIZE% -- --autoplay=%SCENARIO% --island=%~3
 exit /b %ERRORLEVEL%

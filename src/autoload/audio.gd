@@ -18,6 +18,8 @@ const SOUNDS: Array[StringName] = [
 	&"place_earth",
 	&"place_cloth",
 	&"place_leaves",
+	&"place_hives",
+	&"place_glass",
 	&"invalid",
 	&"loss",
 	&"week_bell",

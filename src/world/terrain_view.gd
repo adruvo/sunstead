@@ -12,8 +12,8 @@ const MACRO_PIXELS: int = 128
 var _material: ShaderMaterial
 
 
-## coast: (centre x, centre z, radius) of the island's coast from its recipe.
-func build(terrain: IslandTerrain, coast: Vector3) -> void:
+## coast: the island's recipe (its coast shapes the sea bed).
+func build(terrain: IslandTerrain, coast: IslandRecipe) -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
 	for ground: String in GROUNDS:
@@ -31,6 +31,17 @@ func build(terrain: IslandTerrain, coast: Vector3) -> void:
 	bed.material_override = _material
 	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(bed)
+
+
+## Colours the meadow for a season (src/data/seasons.gd look).
+func set_season(look: Dictionary) -> void:
+	for key: String in ["moss", "straw", "lush"]:
+		_material.set_shader_parameter(key, look[key])
+	_material.set_shader_parameter("leaf_gold", look["litter_a"])
+	_material.set_shader_parameter("leaf_red", look["litter_b"])
+	_material.set_shader_parameter("dry_amount", look["dry"])
+	_material.set_shader_parameter("russet_amount", look["russet"])
+	_material.set_shader_parameter("flower_amount", look["flowers"])
 
 
 ## Shows the cell grid near a point (strength 0 hides it).

@@ -1,10 +1,11 @@
 class_name IconPainter
 extends RefCounted
-## Small icons painted from distance functions, cached: sun, cloud, houses, hill, moon.
+## Small icons painted from distance functions, cached: sun, cloud, houses, hill, moon,
+## padlock.
 ## Used by the HUD and by the badges over buildings. White on transparent with a soft dark
 ## edge, tinted by whoever shows them.
 
-enum Icon { SUN, CLOUD, HOUSES, HILL, MOON }
+enum Icon { SUN, CLOUD, HOUSES, HILL, MOON, LOCK }
 
 const SIZE: int = 96
 
@@ -75,6 +76,12 @@ static func distance(icon: Icon, p: Vector2) -> float:
 			var outer: float = p.length() - 0.3
 			var inner: float = (p - Vector2(0.13, -0.1)).length() - 0.25
 			return maxf(outer, -inner)
+		Icon.LOCK:
+			var body: float = _box(p - Vector2(0.0, 0.1), Vector2(0.22, 0.17)) - 0.03
+			var ring: float = absf((p - Vector2(0.0, -0.08)).length() - 0.15) - 0.045
+			var shackle: float = maxf(ring, p.y + 0.02)
+			var hole: float = (p - Vector2(0.0, 0.08)).length() - 0.045
+			return minf(maxf(body, -hole), shackle)
 	return 1.0
 
 

@@ -100,7 +100,8 @@ static func _blocked(state: IslandState) -> Dictionary[Vector2i, bool]:
 		for cell: Vector2i in placed.cells:
 			blocked[cell] = true
 	for feature: IslandFeature in state.terrain.features:
-		blocked[feature.cell] = true
+		for cell: Vector2i in feature.cells:
+			blocked[cell] = true
 	return blocked
 
 

@@ -47,7 +47,59 @@ func test_islands_reference_known_buildings_and_translated_packs() -> void:
 				assert_object(island.kind(building)).is_not_null()
 		assert_int(island.suns.size()).is_equal(3)
 		assert_bool(island.suns[0] < island.suns[1] and island.suns[1] < island.suns[2]).is_true()
+		assert_str(tr(island.lesson_key())).is_not_equal(island.lesson_key())
+		assert_str(tr(Seasons.name_key(island.season))).is_not_equal(
+			Seasons.name_key(island.season)
+		)
+		for kind: BuildingKind in island.kinds:
+			assert_object(kind).is_not_null()
+		assert_bool(island.map_spot.x > 0.0 and island.map_spot.x < 1.0).is_true()
+		assert_bool(island.map_spot.y > 0.0 and island.map_spot.y < 1.0).is_true()
 	assert_object(Islands.by_id(&"nowhere")).is_null()
+	var tutorials: int = 0
+	for id: StringName in Islands.CAMPAIGN:
+		if Islands.by_id(id).tutorial:
+			tutorials += 1
+	assert_int(tutorials).is_equal(1)
+	assert_bool(Islands.by_id(Islands.CAMPAIGN[0]).tutorial).is_true()
+	assert_str(String(Islands.next_of(Islands.CAMPAIGN[0]))).is_equal(String(Islands.CAMPAIGN[1]))
+	var last: StringName = Islands.CAMPAIGN[Islands.CAMPAIGN.size() - 1]
+	assert_str(String(Islands.next_of(last))).is_empty()
+
+
+## Every island is its own place: its landmark stands whole on land, every starter pack
+## fits somewhere, and no two islands share a shape (different land at the same cells).
+func test_islands_are_distinct_and_their_landmarks_stand_on_land() -> void:
+	var shapes: Array[PackedByteArray] = []
+	for id: StringName in Islands.CAMPAIGN:
+		var island: IslandDef = Islands.by_id(id)
+		var terrain: IslandTerrain = IslandShape.build(island.recipe)
+		var field: Heightfield = terrain.heightfield
+		var mark: IslandFeature = terrain.landmark()
+		if island.recipe.landmark_ids.size() > 0:
+			assert_object(mark).override_failure_message(String(id)).is_not_null()
+			for cell: Vector2i in mark.cells:
+				assert_bool(field.contains_cell(cell)).is_true()
+			assert_bool(Landmarks.has(mark.landmark)).is_true()
+		var land: PackedByteArray = PackedByteArray()
+		land.resize(field.width * field.depth)
+		var count: int = 0
+		for z: int in field.depth:
+			for x: int in field.width:
+				var is_land: bool = field.is_land(Vector2i(x, z))
+				land[z * field.width + x] = 1 if is_land else 0
+				count += 1 if is_land else 0
+		assert_int(count).override_failure_message(String(id)).is_greater(150)
+		for other: PackedByteArray in shapes:
+			var differ: int = 0
+			for index: int in land.size():
+				differ += 1 if land[index] != other[index] else 0
+			assert_int(differ).override_failure_message(String(id)).is_greater(60)
+		shapes.append(land)
+		var state: IslandState = IslandState.new(terrain, island.sun_for_week(0))
+		for slot: int in island.starter_packs:
+			for building: StringName in island.packs[slot].contents:
+				assert_bool(state.fits_anywhere(island.kind(building))).is_true()
 
 
 static func _name_key(id: StringName) -> String:

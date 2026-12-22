@@ -7,6 +7,9 @@ enum Mode { LOADING, PICK, PLACE, DAY, ENDED }
 
 ## Set by the menu before the scene opens: continue the saved run instead of a new one.
 static var resume_requested: bool = false
+## The island a new run starts on (the select screen sets it); &"" means the island the
+## player chose last.
+static var island_requested: StringName = &""
 
 var mode: Mode = Mode.LOADING
 var session: IslandSession
@@ -31,10 +34,14 @@ func _ready() -> void:
 	resume_requested = false
 	if session == null:
 		var run_seed: int = randi_range(1, 1_000_000)
+		var island_id: StringName = island_requested
+		if Islands.by_id(island_id) == null:
+			island_id = StringName(Progress.last_island(Save.data))
 		session = IslandSession.start(
-			Islands.EMBERHOLLOW, run_seed, Save.data, Platform.backend, Save.save_game
+			island_id, run_seed, Save.data, Platform.backend, Save.save_game
 		)
-	onboarding = Onboarding.new(Save.data)
+	island_requested = &""
+	onboarding = Onboarding.new(Save.data, session.run.island.tutorial)
 	_build()
 	Audio.play_music(&"music_island")
 	var thumbs: Thumbnails = Thumbnails.new()
@@ -73,6 +80,7 @@ func _build() -> void:
 	hud.card_chosen.connect(_select)
 	hud.pack_chosen.connect(_on_pack_chosen)
 	hud.results.again_pressed.connect(_on_again)
+	hud.results.next_pressed.connect(_on_next)
 	hud.results.menu_pressed.connect(_on_menu)
 	clock = DayClock.new()
 	clock.name = "Clock"
@@ -207,7 +215,11 @@ func _turn_week() -> void:
 	clock.set_path(state.state.sun)
 	Audio.play_sfx(&"week_bell")
 	var title: String = tr("HUD_WEEK").format({"week": state.week + 1})
-	hud.show_banner(title, tr("HUD_SUN_LOWER"))
+	var higher: bool = (
+		state.island.sun_for_week(state.week).noon_elevation()
+		> (state.island.sun_for_week(state.week - 1).noon_elevation())
+	)
+	hud.show_banner(title, tr("HUD_SUN_HIGHER" if higher else "HUD_SUN_LOWER"))
 	hud.show_run(state, &"")
 	_hint(Onboarding.WEEK)
 	if Juice.reduced_motion:
@@ -223,7 +235,7 @@ func _show_results() -> void:
 	hud.show_hint("")
 	Audio.play_music(&"music_end")
 	Audio.play_sfx(&"season_end")
-	hud.results.show_result(session.run, session.best(), session.new_best)
+	hud.results.show_result(session.run, session.best(), session.new_best, session.opened)
 	camera.frame_island(world.coast_outline())
 
 
@@ -367,6 +379,12 @@ func _on_pause() -> void:
 
 
 func _on_again() -> void:
+	island_requested = session.island_id
+	SceneRouter.go_to_game()
+
+
+func _on_next() -> void:
+	island_requested = Islands.next_of(session.island_id)
 	SceneRouter.go_to_game()
 
 

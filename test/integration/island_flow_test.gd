@@ -18,6 +18,7 @@ func before_test() -> void:
 	Save.use_path(_dir.path_join("save.json"))
 	Save.data = SaveMigrations.defaults()
 	IslandScene.resume_requested = false
+	IslandScene.island_requested = &""
 
 
 func after() -> void:
@@ -105,7 +106,27 @@ func test_a_whole_run_ends_on_the_results() -> void:
 	assert_int(island.mode).is_equal(IslandScene.Mode.ENDED)
 	assert_bool(island.hud.results.visible).is_true()
 	assert_bool(Progress.has_run(Save.data)).is_false()
-	assert_int(Progress.best(Save.data, Islands.EMBERHOLLOW)).is_equal(island.run().score)
+	assert_str(String(island.run().island.id)).is_equal(String(Islands.FIRSTLIGHT_SKERRY))
+	assert_int(Progress.best(Save.data, Islands.FIRSTLIGHT_SKERRY)).is_equal(island.run().score)
+	var opened_next: bool = Progress.is_unlocked(Save.data, Islands.WILLOW_HOLM)
+	assert_bool(opened_next).is_equal(island.run().suns() >= 1)
+	assert_bool(island.hud.results.next_button.visible).is_equal(opened_next)
+
+
+## A chosen island opens; off the tutorial island no hint ever shows.
+func test_a_chosen_island_opens_without_hints() -> void:
+	Progress.unlock(Save.data, Islands.BELLROCK)
+	IslandScene.island_requested = Islands.BELLROCK
+	var opened: Array = await _open()
+	var runner: GdUnitSceneRunner = opened[0]
+	var island: IslandScene = opened[1]
+	assert_str(String(island.run().island.id)).is_equal(String(Islands.BELLROCK))
+	assert_bool(island.onboarding.active).is_false()
+	assert_str(island.hud.hint_text()).is_empty()
+	island.hud.packs.card(0).pressed.emit()
+	await runner.simulate_frames(2)
+	assert_str(island.hud.hint_text()).is_empty()
+	assert_str(Progress.last_island(Save.data)).is_equal(String(Islands.BELLROCK))
 
 
 func test_scrubbing_and_the_day_move_the_sun() -> void:

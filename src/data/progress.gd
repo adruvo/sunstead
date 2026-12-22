@@ -27,7 +27,52 @@ static func run_seed(data: Dictionary) -> int:
 	return _int(saved_run(data).get("seed"))
 
 
-## Records a finished run. Suns only ever go up. Returns true when it is a new best score.
+## Island ids open to play, in the order they opened. The first island is always open.
+static func unlocked(data: Dictionary) -> Array[String]:
+	var result: Array[String] = [String(Islands.CAMPAIGN[0])]
+	var raw: Variant = _dict(data.get("progress")).get("unlocked")
+	if raw is Array:
+		var list: Array = raw
+		for item: Variant in list:
+			if item is String and Islands.by_id(StringName(str(item))) != null:
+				if not result.has(str(item)):
+					result.append(str(item))
+	return result
+
+
+static func is_unlocked(data: Dictionary, id: String) -> bool:
+	return unlocked(data).has(id)
+
+
+## Opens an island. True when it was closed before.
+static func unlock(data: Dictionary, id: String) -> bool:
+	var open: Array[String] = unlocked(data)
+	if open.has(id) or Islands.by_id(StringName(id)) == null:
+		return false
+	open.append(id)
+	var progress: Dictionary = _dict(data.get("progress"))
+	progress["unlocked"] = open
+	data["progress"] = progress
+	return true
+
+
+## The island the player chose last (the select screen opens on it).
+static func last_island(data: Dictionary) -> String:
+	var raw: Variant = _dict(data.get("progress")).get("last_island")
+	if raw is String and is_unlocked(data, str(raw)):
+		return str(raw)
+	var open: Array[String] = unlocked(data)
+	return open[open.size() - 1]
+
+
+static func set_last_island(data: Dictionary, id: String) -> void:
+	var progress: Dictionary = _dict(data.get("progress"))
+	progress["last_island"] = id
+	data["progress"] = progress
+
+
+## Records a finished run. Suns only ever go up; one sun opens the next campaign island.
+## Returns true when it is a new best score.
 static func record_run(data: Dictionary, id: String, score: int, reached: int) -> bool:
 	var before: Dictionary = island(data, id)
 	var old_best: int = _int(before["best"])
@@ -41,6 +86,10 @@ static func record_run(data: Dictionary, id: String, score: int, reached: int) -
 	}
 	progress["islands"] = islands
 	data["progress"] = progress
+	if reached >= 1:
+		var next: StringName = Islands.next_of(StringName(id))
+		if next != &"":
+			unlock(data, String(next))
 	return is_best
 
 

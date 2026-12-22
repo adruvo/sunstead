@@ -135,7 +135,7 @@ PACK_CHOOSE,Choose a pack,Vyber si balík
 RESULT_SEASON_DONE,The season is over,Sezóna sa skončila
 RESULT_HAND_EMPTY,Your hand is empty,Došli ti stavby
 RESULT_NO_ROOM,No room left for what you hold,"Pre to, čo máš, už niet miesta"
-RESULT_AGAIN,New island,Nový ostrov
+RESULT_AGAIN,Play again,Hrať znova
 RESULT_NEW_BEST,A new best on this island!,Nový rekord na tomto ostrove!
 RESULT_BEST,Best on this island: {score},Rekord na tomto ostrove: {score}
 HINT_PACK,Pick a pack. Its buildings join your hand.,Vyber balík. Jeho stavby pribudnú do ruky.
@@ -143,7 +143,7 @@ HINT_MOVE,Move to choose a spot. The fan on the ground is this building's shadow
 HINT_CLOCK,Bright marks: hours in sun. Blue marks: hours in shade.,Svetlé značky: hodiny na slnku. Modré: hodiny v tieni.
 HINT_ROTATE,Its door faces away from the morning. Turn it with {rotate}.,Dvere má odvrátené od rána. Otoč ju tlačidlom {rotate}.
 HINT_DAY,Watch a whole day with {day}.,Celý deň si pozri tlačidlom {day}.
-HINT_WEEK,A week passes. The sun sits lower now and shadows grow longer.,Prešiel týždeň. Slnko stojí nižšie a tiene sa predlžujú.
+HINT_WEEK,A week passes. The sun climbs higher and the shadows grow shorter.,Prešiel týždeň. Slnko vystupuje vyššie a tiene sa skracujú.
 HINT_LOSS,A cloud means a building would lose sun here.,"Mráčik znamená, že stavba by tu prišla o slnko."
 MONTH_1,January,januára
 MONTH_2,February,februára
@@ -157,3 +157,36 @@ MONTH_9,September,septembra
 MONTH_10,October,októbra
 MONTH_11,November,novembra
 MONTH_12,December,decembra
+ISLAND_FIRSTLIGHT_SKERRY,Firstlight Skerry,Útes Prvého svetla
+ISLAND_WILLOW_HOLM,Willow Holm,Vŕbový ostrovček
+ISLAND_BELLROCK,Bellrock,Zvonová skala
+LESSON_FIRSTLIGHT_SKERRY,"A low, flat skerry where every house learns to face the morning.","Nízky plochý útes, kde sa každý dom učí hľadieť do rána."
+LESSON_WILLOW_HOLM,A wooded rise in the middle keeps the north in shade. Bees and glass arrive.,Zalesnený kopček v strede drží sever v tieni. Prichádzajú včely a sklo.
+LESSON_BELLROCK,A rock spine runs from east to west. Its south slopes stay gold all day.,Skalný chrbát sa tiahne z východu na západ. Jeho južné svahy sú celý deň zlaté.
+LESSON_EMBERHOLLOW,"A bowl valley under a western ridge. Evening comes early here, and longer every week.",Kotlina pod západným hrebeňom. Večer tu prichádza skoro a každým týždňom skôr.
+SEASON_SPRING,Spring,Jar
+SEASON_SUMMER,Summer,Leto
+SEASON_AUTUMN,Autumn,Jeseň
+SELECT_TITLE,Islands,Ostrovy
+SELECT_GOALS,Sun goals,Ciele pre slnká
+SELECT_PLAY,Set sail,Vyplávať
+SELECT_SEASON_LINE,{season} · {weeks} weeks,{season} · týždne: {weeks}
+SELECT_BEST,Best: {score},Rekord: {score}
+SELECT_CLOSED,Win a sun on {island} to open this island.,Získaj slnko na ostrove {island} a otvorí sa aj tento.
+SELECT_REPLACE_TITLE,Leave your open island?,Opustiť rozostavaný ostrov?
+SELECT_REPLACE_TEXT,Your season on {island} is still open. Setting sail for a new island ends it.,Tvoja sezóna na ostrove {island} ešte beží. Vyplávanie na nový ostrov ju ukončí.
+SELECT_REPLACE_CONFIRM,Set sail,Vyplávať
+MAP_NORTH,N,S
+RESULT_NEXT,Next island,Ďalší ostrov
+RESULT_MENU,Main menu,Hlavné menu
+RESULT_OPENED,{island} is open!,{island}: ostrov je otvorený!
+HUD_SUN_HIGHER,The sun climbs higher now.,Slnko už vystupuje vyššie.
+BUILDING_BEEHIVES,Beehives,Úle
+BUILDING_GLASSHOUSE,Glasshouse,Skleník
+WISH_BEEHIVES,Wants morning sun on its hives.,Chce ranné slnko na úľoch.
+WISH_GLASSHOUSE,Wants full sun the whole day.,Chce plné slnko po celý deň.
+PACK_DOORSTEPS,Doorsteps,Prahy
+PACK_GARDEN,Garden,Záhrada
+PACK_FIELD,Field,Pole
+PACK_APIARY,Apiary,Včelín
+PACK_GLASS,Glass,Sklo

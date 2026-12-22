@@ -20,6 +20,8 @@ func build(terrain: IslandTerrain, library: ModelLibrary, nature_seed: int) -> v
 		var model_name: String = ModelLibrary.feature_name(
 			feature.kind, feature.cell.x * 3 + feature.cell.y
 		)
+		if feature.kind == IslandFeature.Kind.LANDMARK:
+			model_name = Landmarks.model_name(feature.landmark)
 		var basis: Basis = Basis(Vector3.UP, feature.turn * TAU).scaled(Vector3.ONE * feature.scale)
 		_features.add(model_name, Transform3D(basis, feature.position))
 	_features.commit()

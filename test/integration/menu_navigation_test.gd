@@ -227,9 +227,39 @@ func test_escape_asks_before_quitting_and_cancel_is_default() -> void:
 
 
 func test_best_score_is_shown_from_save() -> void:
+	Save.data = SaveMigrations.defaults()
+	Progress.unlock(Save.data, "emberhollow")
+	Progress.set_last_island(Save.data, "emberhollow")
 	Progress.record_run(Save.data, "emberhollow", 12, 0)
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
 	var label: Label = runner.find_child("BestScore")
 	assert_str(label.text).is_equal("Emberhollow: best 12, 0 of 3 suns")
 	Save.data = SaveMigrations.defaults()
+
+
+## Play opens the season map on the last island; arrows walk the route, a closed island
+## does not start, Escape goes back to Play.
+func test_play_opens_the_island_map() -> void:
+	Save.data = SaveMigrations.defaults()
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(2)
+	var screen: IslandSelect = runner.find_child("IslandSelect", true, false)
+	assert_object(screen).is_not_null()
+	assert_str(_focused()).is_equal("Marker_firstlight_skerry")
+	assert_str(String(screen.shown_island().id)).is_equal("firstlight_skerry")
+	assert_bool(screen.play_button.disabled).is_false()
+	await _key(runner, KEY_RIGHT)
+	assert_str(_focused()).is_equal("Marker_willow_holm")
+	assert_bool(screen.play_button.disabled).is_true()
+	var chosen: Array[StringName] = []
+	screen.island_chosen.connect(func(id: StringName) -> void: chosen.append(id))
+	await _key(runner, KEY_ENTER)
+	assert_array(chosen).is_empty()
+	await _key(runner, KEY_LEFT)
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_object(runner.find_child("IslandSelect", true, false)).is_null()
+	assert_str(_focused()).is_equal("Play")

@@ -63,6 +63,26 @@ Colour-safe mode swaps loss to `#3F6FD8` and gain to `#F09A2E` and keeps the ico
 Seasons shift the same table: spring greener and cooler, summer whiter sun and short shadows,
 autumn gold crowns and warmer light, winter pale sun, snow on roofs, blue ambient.
 
+### Season looks (`src/data/seasons.gd`)
+
+One table drives the meadow (moss, straw, lush and dry grass, russet and litter, wild
+flowers), the tree crowns (repaint mix and three crown colours, blossom specks) and the
+light (sun tint and share, sky tint and share, both fading out towards sunrise and sunset
+so dawn stays warm in every season).
+
+| Season | Meadow | Crowns | Light |
+|---|---|---|---|
+| Spring | Fresh moss green, little straw, no russet, many white and pink flowers | Fresh green, about one tree in three in white or pink blossom | Sun a little cooler, sky a little cleaner blue |
+| Autumn | The slice look: straw, russet and leaf litter | Gold, red and orange as modelled | The slice look |
+
+### Spring buildings and landmarks
+
+Beehives: straw skeps or painted box hives on a trestle with flower clumps. Glasshouse:
+clear glass (`glass_clear`, catches the evening glow) on a low brick or stone wall with
+plants against the panes; one variant has a potting shed. The landmarks are the
+islands' faces: a dry-stone beacon cairn with an ember basket, a great willow with
+hanging strands and a swing, a weathered bell rock with a timber bell frame and steps.
+
 ## Materials
 
 - Walls: lime wash with low-frequency dirt at the base, roughness 0.85.
@@ -232,3 +252,13 @@ banner covers the island's lower middle while it is shown.
 | The hint banner covered the lower middle of the island | Hints sit in the bottom-left corner above the control glyphs, where the sea is at the framed view; they wrap at 500 px and fade while the pointer is over them |
 | Fan outlines were thin neon lines that read like a debug tool | Soft brush strokes: dark wash, faint glow, soft-edged core with round joins, paint-leaning colours, less emission |
 | Buildings small at whole-island zoom on 1280x800 | Framing fits the land outline instead of a padded circle and the far pitch dropped from 50 to 42 degrees: the island is about 20 percent larger on screen |
+
+### 2026-12-22, M2 spring islands (tour shots at 1280x800)
+
+| Finding | Fix or status |
+|---|---|
+| The menu's own hint bar showed through under the season map | Hidden while the map is open |
+| Spring islands bunched at the left edge and the route crossed a marker | Spread along a zigzag; the summer column stays free for M3 |
+| The three spring islands must not read as recolours | Firstlight is a low skerry with a beach tail, Willow Holm a round wooded rise with a wide sand rim, Bellrock a long east-west spine; each has its own landmark |
+| Landmarks read small at whole-island zoom (the cairn most) | Open: they are modelled to their scoring boxes; scaling them up would change the rules |
+| Glass reads opaque (the model shader has no transparency) | Open: plants lean on the panes so green shows through |

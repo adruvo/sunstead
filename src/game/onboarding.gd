@@ -2,7 +2,7 @@ class_name Onboarding
 extends RefCounted
 ## Short hints that teach the game while it is played (docs/gdd.md, Onboarding). Each one
 ## shows once per profile, next to the moment it is about, and goes away when the player
-## does what it says.
+## does what it says. Only the tutorial island teaches.
 
 const PACK: String = "HINT_PACK"
 const MOVE: String = "HINT_MOVE"
@@ -13,16 +13,19 @@ const WEEK: String = "HINT_WEEK"
 const LOSS: String = "HINT_LOSS"
 
 var current: String = ""
+## Hints live on the tutorial island (Firstlight Skerry); elsewhere the game stays quiet.
+var active: bool = true
 var _save: Dictionary
 
 
-func _init(save_data: Dictionary) -> void:
+func _init(save_data: Dictionary, on_tutorial_island: bool = true) -> void:
 	_save = save_data
+	active = on_tutorial_island
 
 
 ## Shows a hint if it was never shown and nothing else is showing. True when shown.
 func offer(key: String) -> bool:
-	if not current.is_empty() or Progress.hint_seen(_save, key):
+	if not active or not current.is_empty() or Progress.hint_seen(_save, key):
 		return false
 	Progress.mark_hint(_save, key)
 	current = key

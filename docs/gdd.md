@@ -192,6 +192,10 @@ ridges, coast), trees and rocks, latitude, calendar, pack table, sun totals.
 | 11 | Winter | Lantern Key | Thin island ring around a lagoon |
 | 12 | Winter | Longnight | The lowest sun of the year, a crowded hilltop |
 
+Spring tuning (bot, 8 seeds, greedy): Firstlight Skerry 5 weeks, goals 90 / 135 / 165 (first sun kept low: the autoplay player, which turns and moves like a person, scored 93 and 112);
+Willow Holm 7 weeks, 110 / 165 / 215; Bellrock 8 weeks, 160 / 250 / 310. The spring
+calendar starts on 10 March with 7 days per week, so the sun climbs every week.
+
 Islands unlock in order; finishing an island (one sun) opens the next. Seasons unlock
 together with their first island. Length: 12 islands x 20 to 40 minutes, with retries,
 **5 to 8 hours** to see every island with one sun; 3 suns everywhere takes longer.
@@ -217,7 +221,27 @@ and it disappears when the player does it. Each hint shows once per profile.
 6. At the first threshold: "A week passes. The sun sits lower now."
 7. First negative preview: "Red marks: buildings this one would shade."
 
-In 1.0 these live on Firstlight Skerry; in the slice they run on Emberhollow.
+They live on Firstlight Skerry, the tutorial island; on every other island no hint shows.
+The week hint follows the season: in spring "The sun climbs higher and the shadows grow
+shorter", in autumn the sun sits lower.
+
+## Island select
+
+Play opens a sea chart of the campaign: every island is a miniature painted from its real
+heightfield with its landmark as a gold dot, under a soft wash of its season colour and the
+season name, linked by a dotted route in campaign order. Closed islands carry a padlock
+and cannot start. Arrows, the pad and the mouse move along the route; the page beside the
+map shows the season and length, the island's lesson, its sun goals and the best result.
+Starting an island while another run is open asks first. The map opens on the last island
+played; the results screen of a won island offers "Next island".
+
+## Landmarks
+
+Each campaign island has one landmark: a hand-made feature that scores like terrain (it
+casts shade and takes cells) and gives the island a face. Spring: the beacon cairn on
+Firstlight Skerry (1x1), the great willow on Willow Holm (2x2, a big shade crown), the
+bell rock on Bellrock (2x2, a crag on the spine). Emberhollow has none; its ridge and
+pines are its face.
 
 ## UX and controls
 

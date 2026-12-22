@@ -22,7 +22,7 @@ const BORDER_BLEND: float = 2.0
 ## Height of the visible ground: the island down to a little under the waterline, then
 ## blending into a bed that falls away with the distance past the coast. Continuous at the
 ## edge of the grid.
-static func ground_height(field: Heightfield, coast: Vector3, x: float, z: float) -> float:
+static func ground_height(field: Heightfield, coast: IslandRecipe, x: float, z: float) -> float:
 	var deep: float = _deep(coast, x, z)
 	if x < 0.0 or z < 0.0 or x > float(field.width) or z > float(field.depth):
 		return deep
@@ -34,8 +34,8 @@ static func ground_height(field: Heightfield, coast: Vector3, x: float, z: float
 	return lerpf(lerpf(land, minf(land, deep), under), deep, border)
 
 
-## coast: (centre x, centre z, radius) of the island's coast.
-static func land(terrain: IslandTerrain, coast: Vector3) -> ArrayMesh:
+## coast: the island's recipe, whose coast_distance shapes the sea bed.
+static func land(terrain: IslandTerrain, coast: IslandRecipe) -> ArrayMesh:
 	var field: Heightfield = terrain.heightfield
 	var columns: int = field.width * STEPS_PER_CELL + 1
 	var rows: int = field.depth * STEPS_PER_CELL + 1
@@ -56,10 +56,11 @@ static func land(terrain: IslandTerrain, coast: Vector3) -> ArrayMesh:
 
 ## The sea bed around the island, a square of BED_SIZE units centred on it. Its vertices
 ## inside the island grid sink under the land mesh.
-static func bed(field: Heightfield, coast: Vector3) -> ArrayMesh:
+static func bed(field: Heightfield, coast: IslandRecipe) -> ArrayMesh:
 	var cells: int = BED_SIZE / BED_STEP
 	var origin: Vector2 = Vector2(
-		snappedf(coast.x - BED_SIZE * 0.5, BED_STEP), snappedf(coast.y - BED_SIZE * 0.5, BED_STEP)
+		snappedf(coast.centre.x - BED_SIZE * 0.5, BED_STEP),
+		snappedf(coast.centre.y - BED_SIZE * 0.5, BED_STEP)
 	)
 	var vertices: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
@@ -76,8 +77,8 @@ static func bed(field: Heightfield, coast: Vector3) -> ArrayMesh:
 	return _grid_mesh(vertices, normals, colours, cells + 1, cells + 1)
 
 
-static func _deep(coast: Vector3, x: float, z: float) -> float:
-	var past: float = Vector2(x - coast.x, z - coast.y).length() - coast.z - 1.0
+static func _deep(coast: IslandRecipe, x: float, z: float) -> float:
+	var past: float = coast.coast_distance(x, z) - 1.0
 	return clampf(SHELF - past * FALL_PER_UNIT, DEEPEST, SHELF)
 
 
@@ -113,7 +114,7 @@ static func _grid_mesh(
 
 
 ## How much a point lies in a hollow: the ring around it is higher than it, 0 to 1.
-static func _hollow(field: Heightfield, coast: Vector3, x: float, z: float) -> float:
+static func _hollow(field: Heightfield, coast: IslandRecipe, x: float, z: float) -> float:
 	var here: float = ground_height(field, coast, x, z)
 	var ring: float = 0.0
 	for offset: Vector2 in [Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.5), Vector2(0, -1.5)]:
@@ -125,7 +126,7 @@ static func _mark_features(
 	terrain: IslandTerrain, colours: PackedColorArray, columns: int, rows: int
 ) -> void:
 	for feature: IslandFeature in terrain.features:
-		if feature.kind == IslandFeature.Kind.ROCK:
+		if feature.kind == IslandFeature.Kind.ROCK or feature.kind == IslandFeature.Kind.LANDMARK:
 			continue
 		var pine: bool = feature.kind == IslandFeature.Kind.PINE
 		var reach: float = (PINE_REACH if pine else LEAF_REACH) * feature.scale
@@ -146,7 +147,7 @@ static func _mark_features(
 				colours[index] = colour
 
 
-static func _normal(field: Heightfield, coast: Vector3, x: float, z: float) -> Vector3:
+static func _normal(field: Heightfield, coast: IslandRecipe, x: float, z: float) -> Vector3:
 	var e: float = 0.2
 	var left: float = ground_height(field, coast, x - e, z)
 	var right: float = ground_height(field, coast, x + e, z)

@@ -5,6 +5,11 @@ extends RefCounted
 
 var id: StringName
 var recipe: IslandRecipe
+var season: Seasons.Season = Seasons.Season.AUTUMN
+## The tutorial island teaches with hints (src/game/onboarding.gd); others stay quiet.
+var tutorial: bool = false
+## Where the island sits on the season map of the island select screen, 0 to 1.
+var map_spot: Vector2 = Vector2(0.5, 0.5)
 var latitude: float = 46.0
 ## Day of the year of the first week and the days between weeks.
 var first_day: int = 265
@@ -57,3 +62,12 @@ func suns_for(score: int) -> int:
 		if score >= goal:
 			count += 1
 	return count
+
+
+func name_key() -> String:
+	return "ISLAND_" + String(id).to_upper()
+
+
+## One line about the island's shape and what it teaches.
+func lesson_key() -> String:
+	return "LESSON_" + String(id).to_upper()

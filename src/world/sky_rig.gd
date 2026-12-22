@@ -23,6 +23,11 @@ var light: DirectionalLight3D
 var environment: Environment
 var _sky: ProceduralSkyMaterial
 var _glow_wanted: bool = true
+## Season tints (src/data/seasons.gd look): the sun and the sky lean toward them.
+var _sun_tint: Color = Color.WHITE
+var _sun_share: float = 0.0
+var _sky_tint: Color = Color.WHITE
+var _sky_share: float = 0.0
 
 
 func _ready() -> void:
@@ -78,14 +83,15 @@ func set_sun(path: SunPath, hour: float) -> void:
 	var elevation: float = rad_to_deg(asin(clampf(toward_sun.y, -1.0, 1.0)))
 	var stops: Array[Array] = MORNING if hour < 12.0 else EVENING
 	var row: Array = _blend(stops, elevation)
-	light.light_color = _colour(row, 0)
+	var day: float = clampf(remap(elevation, 2.0, 20.0, 0.0, 1.0), 0.0, 1.0)
+	light.light_color = _colour(row, 0).lerp(_sun_tint, _sun_share * day)
 	light.light_energy = clampf(remap(elevation, -1.0, 12.0, 0.0, 1.15), 0.0, 1.15)
 	var lit_direction: Vector3 = toward_sun
 	lit_direction.y = maxf(lit_direction.y, 0.02)
 	light.look_at_from_position(Vector3.ZERO, -lit_direction.normalized(), Vector3.UP)
 	light.visible = elevation > -2.0
-	var top: Color = _colour(row, 1)
-	var horizon: Color = _colour(row, 2)
+	var top: Color = _colour(row, 1).lerp(_sky_tint, _sky_share * day)
+	var horizon: Color = _colour(row, 2).lerp(_sky_tint.lightened(0.45), _sky_share * 0.6 * day)
 	_sky.sky_top_color = top
 	_sky.sky_horizon_color = horizon
 	_sky.ground_horizon_color = horizon.lerp(Color("3e9c98"), 0.6)
@@ -95,6 +101,13 @@ func set_sun(path: SunPath, hour: float) -> void:
 	var dusk: float = clampf(remap(elevation, 8.0, -2.0, 0.0, 1.0), 0.0, 1.0)
 	environment.glow_enabled = _glow_wanted
 	environment.glow_intensity = 0.55 + 0.4 * dusk
+
+
+func set_season(look: Dictionary) -> void:
+	_sun_tint = look["sun_tint"]
+	_sun_share = look["sun_share"]
+	_sky_tint = look["sky_tint"]
+	_sky_share = look["sky_share"]
 
 
 func apply_settings(data: SettingsData) -> void:

@@ -115,3 +115,25 @@ func test_newer_save_is_set_aside_and_defaults_used() -> void:
 	assert_int(store.last_status).is_equal(SaveStore.Status.RESET_NEWER_VERSION)
 	assert_bool(Progress.has_run(data)).is_false()
 	assert_bool(FileAccess.file_exists(store.newer_path())).is_true()
+
+
+## The campaign opens in order: one sun on an island opens the next, never one further,
+## and the list survives junk.
+func test_one_sun_opens_the_next_island() -> void:
+	var data: Dictionary = SaveMigrations.defaults()
+	assert_array(Progress.unlocked(data)).contains_exactly([String(Islands.CAMPAIGN[0])])
+	Progress.record_run(data, Islands.FIRSTLIGHT_SKERRY, 40, 0)
+	assert_bool(Progress.is_unlocked(data, Islands.WILLOW_HOLM)).is_false()
+	Progress.record_run(data, Islands.FIRSTLIGHT_SKERRY, 90, 1)
+	assert_bool(Progress.is_unlocked(data, Islands.WILLOW_HOLM)).is_true()
+	assert_bool(Progress.is_unlocked(data, Islands.BELLROCK)).is_false()
+	assert_bool(Progress.unlock(data, Islands.WILLOW_HOLM)).is_false()
+	assert_bool(Progress.unlock(data, "nowhere")).is_false()
+	Progress.set_last_island(data, Islands.WILLOW_HOLM)
+	assert_str(Progress.last_island(data)).is_equal(String(Islands.WILLOW_HOLM))
+	Progress.set_last_island(data, Islands.BELLROCK)
+	assert_str(Progress.last_island(data)).is_equal(String(Islands.WILLOW_HOLM))
+	var junk: Dictionary = {"progress": {"unlocked": [3, "nowhere", "bellrock", "bellrock"]}}
+	assert_array(Progress.unlocked(junk)).contains_exactly(
+		[String(Islands.CAMPAIGN[0]), String(Islands.BELLROCK)]
+	)

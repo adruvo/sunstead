@@ -49,7 +49,11 @@ continue, playing to the end, results. It writes PNG files named `<size>_NN_<ste
 `out/autoplay/`, an 18 frame sequence of the time-lapse to `out/autoplay/<size>_timelapse/`
 (`tools/contact_sheet.py` makes one picture of it) and ends with `AUTOPLAY OK` or names the
 failed step. It prints the time of every screenshot, so a slow step shows in the log.
-`--quality=deck` (or `low`, `high`, `ultra`) plays on that graphics preset.
+`--quality=deck` (or `low`, `high`, `ultra`) plays on that graphics preset. The play
+scenario goes through the season map and starts on the tutorial island (a new profile).
+`--autoplay=tour` (`tools\autoplay.cmd 1280x800 tour [island]`) opens every campaign island
+from the map and plays it to its end with shots `<island>_map`, `_pack`, `_preview`,
+`_busiest`, `_results`; it runs locally only (about 4 minutes per island).
 `test/integration/island_flow_test.gd` covers the same flow headless in CI.
 
 CI runs the autoplay at 1280x800 on the Steam Deck preset (what a Deck owner starts with)
@@ -59,9 +63,11 @@ there: one software frame takes about half a second.
 
 ## Bot
 
-`tools/bot.gd` plays Emberhollow headless with a greedy policy (best preview result, ties by
-cell order) for 20 seeds and prints the suns reached and the number of placements. It proves
-the island can be won and gives a length estimate; it does not prove fun.
+`tools/bot.gd` plays every campaign island headless with a greedy policy (best preview
+result among sampled spots) for several seeds (`tools\bot.cmd [seeds] [island]`) and prints
+per island the suns reached, the score spread against the goals and the placements. It
+fails when an island is never won. It proves winnability and gives a length estimate; it
+does not prove fun.
 
 ## Measured values
 
@@ -78,9 +84,17 @@ window, vsync off, showcase island with 30 buildings and all village life on,
 | Frame, day time-lapse | 3.85 ms | 7.41 ms | 16.6 ms |
 | Preview CPU per cell change (sim and fan) | 2.72 ms | 4.89 ms | 14.5 ms |
 
+After M2 (2026-12-22, same command, the GPU at 99 percent from other Godot processes of
+other projects, so only the draw calls and memory are comparable): 343 draw calls, video
+memory 329 MB, static 120 MB, preview CPU 3.0 ms mean; frame times 11.9 to 17.7 ms mean and
+island open 4.4 to 10.2 s were limited by the shared GPU, not measured clean.
+
 Island open from the menu (replay included) 1.5 s, 366 draw calls (budget 600; 797 before the
 model shader and instancing), video memory 323 MB, static memory 112 MB. Before the review
 round the same bench gave 7.79 / 8.42 ms mean frame times. The bench was not run at
 1920x1080 nor on a Steam Deck.
 
-Bot, 6 seeds, greedy: 5 of 6 reach one sun, mean score 245, mean 36 placements.
+Bot, 8 seeds, greedy, 2026-12-22 (spring tuning): Firstlight Skerry 8 of 8 won (all three
+suns at the first guess, so they were raised to 90 / 135 / 165), mean 19 placements; Willow
+Holm 5 of 8, median 126, mean 24 placements; Bellrock 7 of 8, median 290, mean 35
+placements; Emberhollow 7 of 8, median 277, mean 36 placements.

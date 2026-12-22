@@ -116,3 +116,13 @@ func test_cursor_centres_the_footprint_and_caches_the_preview() -> void:
 	cursor.refresh(run)
 	assert_bool(cursor.preview.valid).is_false()
 	assert_object(cursor.ghost_placement(run)).is_not_null()
+
+
+## Only the tutorial island gives hints.
+func test_onboarding_is_quiet_off_the_tutorial_island() -> void:
+	var data: Dictionary = SaveMigrations.defaults()
+	var quiet: Onboarding = Onboarding.new(data, false)
+	assert_bool(quiet.offer(Onboarding.PACK)).is_false()
+	assert_bool(Progress.hint_seen(data, Onboarding.PACK)).is_false()
+	var teaching: Onboarding = Onboarding.new(data, true)
+	assert_bool(teaching.offer(Onboarding.PACK)).is_true()
