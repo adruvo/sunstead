@@ -128,6 +128,40 @@ jobs:
           path: build/
           retention-days: 14
 
+  linux-smoke:
+    name: Linux build smoke run (headless and rendered)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the builds of the check job
+        uses: actions/download-artifact@v4
+        with:
+          name: builds
+          path: build/
+
+      - name: Install virtual display and software Vulkan
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers vulkan-tools
+
+      - name: Full game, headless, opens an island and quits
+        run: sh ci/linux_smoke.sh build/linux/Sunstead.x86_64 headless
+
+      - name: Full game, rendered with Vulkan on a virtual display, opens an island and quits
+        run: sh ci/linux_smoke.sh build/linux/Sunstead.x86_64 rendered
+
+      - name: Demo, rendered, opens its first island and quits
+        run: sh ci/linux_smoke.sh build/linux-demo/SunsteadDemo.x86_64 rendered
+
+      - name: Upload smoke logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-smoke-logs
+          path: smoke_*.log
+          if-no-files-found: warn
+
   visual:
     name: Visual playtest (screenshots, Steam Deck size and preset)
     runs-on: ubuntu-latest

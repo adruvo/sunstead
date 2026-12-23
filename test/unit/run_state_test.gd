@@ -146,3 +146,21 @@ func test_first_in_hand_and_place_count_follow_the_log() -> void:
 	assert_int(run.place_count()).is_equal(1)
 	run.apply(player.best_move(run))
 	assert_int(run.place_count()).is_equal(2)
+
+
+func test_a_held_back_pack_waits_for_its_week() -> void:
+	for island: IslandDef in [
+		SpringIslands.bellrock(), SummerIslands.lark_fell(), AutumnIslands.cider_point()
+	]:
+		var larder: int = -1
+		for index: int in island.packs.size():
+			if island.packs[index].id == &"larder":
+				larder = index
+		assert_int(larder).is_not_equal(-1)
+		assert_int(island.packs[larder].earliest_week).is_equal(2)
+		for week: int in [0, 1]:
+			assert_bool(island.offer_pool(week).has(larder)).is_false()
+			assert_int(island.offer_pool(week).size()).is_equal(island.packs.size() - 1)
+		assert_bool(island.offer_pool(2).has(larder)).is_true()
+	var emberhollow: IslandDef = AutumnIslands.emberhollow()
+	assert_int(emberhollow.offer_pool(0).size()).is_equal(emberhollow.packs.size())

@@ -5,13 +5,16 @@ extends RefCounted
 ##   --bench=600        performance bench over N frames of the busiest island (tools/bench.gd)
 ##   --review=label     fixed-view shots of the busiest island for look reviews (tools/review.gd)
 ##   --capsules         Steam store capsules and screenshots (tools/capsules.gd)
+##   --trailer          the trailer's shots for Movie Maker (tools/trailer.gd)
 ## The tools folder is not in release exports, so those ignore these arguments.
+## --smoke[=island] is part of every build (SmokeRun): open an island and quit.
 
 const TOOLS: Dictionary[String, String] = {
 	"--autoplay": "res://tools/autoplay.gd",
 	"--bench": "res://tools/bench.gd",
 	"--review": "res://tools/review.gd",
 	"--capsules": "res://tools/capsules.gd",
+	"--trailer": "res://tools/trailer.gd",
 }
 
 ## Graphics presets by their command line name (--quality=deck).
@@ -51,11 +54,16 @@ static func is_automated() -> bool:
 	for flag: String in TOOLS:
 		if not argument(arguments, flag).is_empty():
 			return true
-	return false
+	return not argument(arguments, SmokeRun.FLAG).is_empty()
 
 
 static func attach_if_requested(host: Node) -> void:
 	var arguments: PackedStringArray = user_arguments()
+	var smoke: String = argument(arguments, SmokeRun.FLAG)
+	if not smoke.is_empty():
+		var run: SmokeRun = SmokeRun.new()
+		run.island_id = SmokeRun.island_of(smoke)
+		host.add_child.call_deferred(run)
 	for flag: String in TOOLS:
 		var value: String = argument(arguments, flag)
 		if value.is_empty() or not ResourceLoader.exists(TOOLS[flag]):

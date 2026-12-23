@@ -154,7 +154,7 @@ func test_seasons_turn_and_offers_follow_them() -> void:
 	assert_array(autumn).not_contains([&"ice_harvest"])
 	var campaign: IslandDef = Islands.by_id(Islands.EMBERHOLLOW)
 	assert_int(campaign.season_of_week(9)).is_equal(campaign.season)
-	assert_int(campaign.offer_pool(9).size()).is_equal(0)
+	assert_int(campaign.offer_pool(9).size()).is_equal(campaign.packs.size())
 
 
 ## A greedy run on an endless island lives into the next season and its sun follows.

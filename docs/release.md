@@ -5,8 +5,9 @@ against an own Steamworks app yet; the adapter is checked with Valve's test app 
 
 ## Model
 
-Premium game on Steam (Windows, Linux, Steam Deck), target price 11.99 USD. A free demo as a
-separate Steam app: the first week. No in-game purchases. DLC is possible, none is planned.
+Premium game on Steam (Windows, Linux, Steam Deck), target price 9.99 USD (decision.md,
+marketing.md). A free demo as a separate Steam app: three islands (gdd.md, "Demo
+content"). No in-game purchases. DLC is possible, none is planned.
 
 ## Builds
 
@@ -190,7 +191,9 @@ Deck review.
   (`file_version`, `product_version`; `app_icon_test.gd` compares them).
 - `python tools/check_exe.py build/windows/Sunstead.exe` takes the icon, name and version out
   of the exe and compares them with ours. CI does it for the full game and the demo.
-- Exported build started once by hand on each platform.
+- Exported build started once by hand on each platform, with `tools\run_build.cmd` so the
+  run does not write into the real user folder (testing.md, "User folders"). CI runs the
+  Linux build and demo with `-- --smoke` on every push.
 
 ## AI disclosure for the Steam content survey
 

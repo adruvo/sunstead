@@ -173,13 +173,18 @@ static func bellrock() -> IslandDef:
 		PackDef.new(&"heights").with(Buildings.WATCHTOWER, 1).with(Buildings.WINDMILL, 1).with(
 			Buildings.COTTAGE, 2
 		),
-		PackDef.new(&"larder").with(Buildings.CELLAR, 2).with(Buildings.MUSHROOM_SHED, 2).with(
-			Buildings.COTTAGE, 1
+		(
+			PackDef
+			. new(&"larder")
+			. from_week(2)
+			. with(Buildings.CELLAR, 2)
+			. with(Buildings.MUSHROOM_SHED, 2)
+			. with(Buildings.COTTAGE, 1)
 		),
 		PackDef.new(&"apiary").with(Buildings.BEEHIVES, 2).with(Buildings.ORCHARD, 1).with(
 			Buildings.COTTAGE, 1
 		),
 	]
 	island.starter_packs = PackedInt32Array([0, 1, 2])
-	island.suns = PackedInt32Array([160, 250, 310])
+	island.suns = PackedInt32Array([160, 250, 335])
 	return island

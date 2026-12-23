@@ -77,9 +77,18 @@ func season_of_week(week: int) -> Seasons.Season:
 	return posmod(int(season) + turns, Seasons.Season.size()) as Seasons.Season
 
 
-## Indices into packs that a week's offer may draw from; empty means every pack.
+## Indices into packs that a week's offer may draw from: the season's packs (endless) or
+## every pack, without the packs that are held back until a later week (PackDef.from_week).
+## Empty means every pack.
 func offer_pool(week: int) -> PackedInt32Array:
-	return season_packs.get(season_of_week(week), PackedInt32Array())
+	var pool: PackedInt32Array = season_packs.get(season_of_week(week), PackedInt32Array())
+	if pool.is_empty():
+		pool = PackedInt32Array(range(packs.size()))
+	var open: PackedInt32Array = PackedInt32Array()
+	for index: int in pool:
+		if packs[index].earliest_week <= week:
+			open.append(index)
+	return open
 
 
 ## Score needed to finish a week (0-based). The last week has no threshold: it lasts until

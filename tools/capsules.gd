@@ -21,16 +21,18 @@ const VILLAGES: Array[Array] = [
 const STORE_ISLAND: Array = [&"willow_holm", 7, 24]
 const STORE_SEASON: Seasons.Season = Seasons.Season.AUTUMN
 ## Store assets: name, size, logo layout ("" none), zoom, heading, hour (share of the
-## afternoon from 15:00 to sunset), where the great willow lands (share of the frame).
+## afternoon from 15:00 to sunset), where the great willow lands (share of the frame), field
+## of view against the island camera's (below 1 brings the willow closer than the nearest
+## zoom).
 const ASSETS: Array[Array] = [
-	["header_capsule", Vector2i(920, 430), "right", 0.2, 3, 0.45, Vector2(0.26, 0.58)],
-	["small_capsule", Vector2i(462, 174), "side", 0.0, 3, 0.45, Vector2(0.2, 0.5)],
-	["main_capsule", Vector2i(1232, 706), "right", 0.2, 3, 0.45, Vector2(0.26, 0.58)],
-	["vertical_capsule", Vector2i(748, 896), "top", 0.2, 3, 0.45, Vector2(0.5, 0.66)],
-	["page_background", Vector2i(1438, 810), "", 0.5, 3, 0.8, Vector2(0.3, 0.55)],
-	["library_capsule", Vector2i(600, 900), "top", 0.2, 3, 0.5, Vector2(0.5, 0.68)],
-	["library_header", Vector2i(920, 430), "right", 0.22, 3, 0.55, Vector2(0.26, 0.58)],
-	["library_hero", Vector2i(3840, 1240), "", 0.34, 3, 0.55, Vector2(0.36, 0.55)],
+	["header_capsule", Vector2i(920, 430), "right", 0.2, 3, 0.45, Vector2(0.26, 0.58), 1.0],
+	["small_capsule", Vector2i(462, 174), "side", 0.0, 3, 0.45, Vector2(0.22, 0.56), 0.55],
+	["main_capsule", Vector2i(1232, 706), "right", 0.2, 3, 0.45, Vector2(0.26, 0.58), 1.0],
+	["vertical_capsule", Vector2i(748, 896), "top", 0.2, 3, 0.45, Vector2(0.5, 0.66), 1.0],
+	["page_background", Vector2i(1438, 810), "", 0.5, 3, 0.8, Vector2(0.3, 0.55), 1.0],
+	["library_capsule", Vector2i(600, 900), "top", 0.2, 3, 0.5, Vector2(0.5, 0.68), 1.0],
+	["library_header", Vector2i(920, 430), "right", 0.22, 3, 0.55, Vector2(0.26, 0.58), 1.0],
+	["library_hero", Vector2i(3840, 1240), "", 0.34, 3, 0.55, Vector2(0.36, 0.55), 1.0],
 ]
 const NO_AIM: Vector2 = Vector2(-1.0, -1.0)
 ## Width of a small capsule in the store's search list, for the legibility check.
@@ -61,7 +63,9 @@ func _ready() -> void:
 	var store_id: StringName = STORE_ISLAND[0]
 	var store_seed: int = STORE_ISLAND[1]
 	var store_count: int = STORE_ISLAND[2]
-	if not await _open(store_id, store_seed, _greedy_actions(store_id, store_seed, store_count)):
+	if not await _open(
+		store_id, store_seed, ToolIsland.greedy_actions(store_id, store_seed, store_count)
+	):
 		get_tree().quit(1)
 		return
 	_island.world.set_season(STORE_SEASON)
@@ -80,7 +84,7 @@ func _ready() -> void:
 		var id: StringName = village[0]
 		var seed_value: int = village[1]
 		var count: int = village[2]
-		if not await _open(id, seed_value, _greedy_actions(id, seed_value, count)):
+		if not await _open(id, seed_value, ToolIsland.greedy_actions(id, seed_value, count)):
 			get_tree().quit(1)
 			return
 		await _screenshots_here(String(id), [0.6])
@@ -90,38 +94,12 @@ func _ready() -> void:
 
 ## Opens an island with a saved run of these actions; false when it did not open.
 func _open(id: StringName, seed_value: int, actions: Array[Dictionary]) -> bool:
-	Save.data = SaveMigrations.defaults()
-	Progress.unlock(Save.data, String(id))
-	Progress.set_run(Save.data, String(id), seed_value, actions)
 	var previous: int = _island.get_instance_id() if _island != null else 0
-	IslandScene.resume_requested = true
-	SceneRouter.go_to_game()
-	_island = await _wait_island(previous)
+	_island = await ToolIsland.open(get_tree(), id, seed_value, actions, previous)
 	if _island == null:
 		return false
-	if _island.mode == IslandScene.Mode.PICK:
-		_island.hud.packs.card(0).pressed.emit()
 	await _wait(1.2)
 	return true
-
-
-## A village built by the greedy player, as saved actions.
-static func _greedy_actions(id: StringName, seed_value: int, count: int) -> Array[Dictionary]:
-	var run: RunState = RunState.new(Islands.by_id(id), seed_value)
-	var player: GreedyPlayer = GreedyPlayer.new(seed_value)
-	var placed: int = 0
-	while placed < count and run.phase != RunState.Phase.ENDED:
-		var action: RunAction = (
-			RunAction.pick(0) if run.phase == RunState.Phase.PICK_PACK else player.best_move(run)
-		)
-		if not run.apply(action):
-			break
-		if action.type == RunAction.Type.PLACE:
-			placed += 1
-	var list: Array[Dictionary] = []
-	for action: RunAction in run.actions:
-		list.append(action.to_dict())
-	return list
 
 
 func _asset(asset: Array) -> void:
@@ -132,6 +110,7 @@ func _asset(asset: Array) -> void:
 	var heading: int = asset[4]
 	var share: float = asset[5]
 	var focal: Vector2 = asset[6]
+	var fov_scale: float = asset[7]
 	_island.hud.visible = false
 	_island.presenter.clear()
 	_island.camera.heading = heading
@@ -140,7 +119,7 @@ func _asset(asset: Array) -> void:
 	_island.camera.snap()
 	_set_afternoon(share)
 	await _wait(0.6)
-	var image: Image = await _render(size, title, focal)
+	var image: Image = await _render(size, title, focal, fov_scale)
 	if name == "page_background":
 		image = _ambient(image)
 	_save(image, name)
@@ -167,7 +146,9 @@ func _set_afternoon(share: float) -> void:
 ## The island's world seen by the island camera at another size, moved sideways so the
 ## great willow lands at focal (shares of the frame; NO_AIM keeps the island camera's view),
 ## with the logo over it.
-func _render(size: Vector2i, title: String, focal: Vector2 = NO_AIM) -> Image:
+func _render(
+	size: Vector2i, title: String, focal: Vector2 = NO_AIM, fov_scale: float = 1.0
+) -> Image:
 	var view: SubViewport = SubViewport.new()
 	view.size = size
 	view.world_3d = get_viewport().world_3d
@@ -177,7 +158,7 @@ func _render(size: Vector2i, title: String, focal: Vector2 = NO_AIM) -> Image:
 	add_child(view)
 	var source: Camera3D = _island.camera.camera
 	var eye: Camera3D = Camera3D.new()
-	eye.fov = source.fov
+	eye.fov = source.fov * fov_scale
 	eye.near = source.near
 	eye.far = source.far
 	eye.keep_aspect = Camera3D.KEEP_HEIGHT if size.x >= size.y else Camera3D.KEEP_WIDTH
@@ -298,18 +279,3 @@ func _save(image: Image, name: String) -> void:
 
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
-
-
-## The newly opened island, not the one that is being closed.
-func _wait_island(previous: int) -> IslandScene:
-	for attempt: int in 120:
-		await _wait(0.1)
-		var scene: IslandScene = get_tree().current_scene as IslandScene
-		if (
-			scene != null
-			and scene.get_instance_id() != previous
-			and scene.mode != IslandScene.Mode.LOADING
-		):
-			return scene
-	printerr("CAPSULES: the island did not open")
-	return null

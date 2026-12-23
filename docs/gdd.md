@@ -145,6 +145,9 @@ and one-line wish ("Wants morning sun on its door").
   `SimRng`. The chosen pack is added to the hand. The first offer comes only from the
   island's starter packs (Emberhollow: Hearth, Harvest, Village), so a run never opens with
   a hand that can only score in shade.
+  A pack can be held back until a later week (`PackDef.from_week`): on Bellrock, Lark Fell
+  and Cider Point the Larder (shade lovers) is offered from the third week on, when the
+  island has something to stand behind (balance.md, "Changes after M7").
 - Slice pack table (Emberhollow):
 
 | Pack | Contents |
@@ -200,7 +203,7 @@ ridges, coast), trees and rocks, latitude, calendar, pack table, sun totals.
 | 12 | Winter | Longnight | The lowest sun of the year, a crowded hilltop under the yule fir |
 
 Spring tuning (bot, 8 seeds, greedy): Firstlight Skerry 5 weeks, goals 90 / 135 / 165 (first sun kept low: the autoplay player, which turns and moves like a person, scored 93 and 112);
-Willow Holm 7 weeks, 110 / 195 / 250; Bellrock 8 weeks, 160 / 250 / 310. The spring
+Willow Holm 7 weeks, 110 / 195 / 250; Bellrock 8 weeks, 160 / 250 / 335. The spring
 calendar starts on 10 March with 7 days per week, so the sun climbs every week.
 Summer (from 20 May, 11 days per week): Saltmeadow 7 weeks, 140 / 205 / 260; Hightide Isle
 8 weeks, 160 / 240 / 300; Lark Fell 8 weeks, 170 / 260 / 330. Autumn (from 22 September,

@@ -163,8 +163,13 @@ static func longnight() -> IslandDef:
 		PackDef.new(&"heights").with(Buildings.WATCHTOWER, 1).with(Buildings.WINDMILL, 1).with(
 			Buildings.COTTAGE, 2
 		),
-		PackDef.new(&"larder").with(Buildings.CELLAR, 2).with(Buildings.MUSHROOM_SHED, 2).with(
-			Buildings.COTTAGE, 1
+		(
+			PackDef
+			. new(&"larder")
+			. from_week(2)
+			. with(Buildings.CELLAR, 2)
+			. with(Buildings.MUSHROOM_SHED, 2)
+			. with(Buildings.COTTAGE, 1)
 		),
 		PackDef.new(&"cold_store").with(Buildings.ICE_HOUSE, 2).with(Buildings.CELLAR, 1).with(
 			Buildings.MUSHROOM_SHED, 1
@@ -176,6 +181,6 @@ static func longnight() -> IslandDef:
 	]
 	# Under the lowest sun a shade pack alone must still carry the first week.
 	island.first_threshold = 14
-	island.starter_packs = PackedInt32Array([0, 2, 3])
+	island.starter_packs = PackedInt32Array([0, 1, 3])
 	island.suns = PackedInt32Array([220, 280, 330])
 	return island

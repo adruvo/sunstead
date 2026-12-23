@@ -21,6 +21,8 @@ uniform vec3 crown_a : source_color = vec3(0.8, 0.6, 0.2);
 uniform vec3 crown_b : source_color = vec3(0.66, 0.29, 0.16);
 uniform vec3 crown_c : source_color = vec3(0.78, 0.45, 0.18);
 uniform float blossom = 0.0;
+// The great willow's crown (flag 4) in every season, autumn included.
+uniform vec3 willow_colour : source_color = vec3(0.61, 0.69, 0.33);
 uniform vec3 blossom_colour : source_color = vec3(0.96, 0.86, 0.88);
 // Winter: snow on every surface that faces up (roofs, crowns, ledges), broken at the edge
 // by the detail map so it lies in clumps; never on window glass.
@@ -51,11 +53,12 @@ void fragment() {
 	vec3 albedo = COLOR.rgb * detail;
 	float plain = 1.0 - step(0.5, abs(flags - 4.0));
 	float crown = max(1.0 - step(0.5, abs(flags - 3.0)), plain);
-	if (crown > 0.5 && crown_mix > 0.0) {
+	if (plain > 0.5) {
+		albedo = willow_colour * detail;
+	} else if (crown > 0.5 && crown_mix > 0.0) {
 		vec3 pick = tree_pick < 0.34 ? crown_a : (tree_pick < 0.67 ? crown_b : crown_c);
-		pick = mix(pick, crown_a, plain);
 		vec3 seasonal = pick * detail;
-		float flowering = step(1.0 - blossom, fract(tree_pick * 7.31)) * (1.0 - plain);
+		float flowering = step(1.0 - blossom, fract(tree_pick * 7.31));
 		float speck = step(0.62, hash2(floor(UV * 26.0)));
 		seasonal = mix(seasonal, blossom_colour * (0.85 + 0.15 * detail), flowering * speck);
 		albedo = mix(albedo, seasonal, crown_mix);

@@ -9,6 +9,7 @@
 | End to end | `tools\autoplay.cmd [WxH]` | The real game through real input: menu -> island -> pack -> place -> time-lapse -> pause -> save -> quit -> continue -> end; screenshots |
 | Bot | `tools\bot.cmd` | The island can be won (suns reached) and how long a run is |
 | Bench | `tools\bench.cmd` | Frame times and sim times against the budgets in architecture.md |
+| Smoke run of the builds | `Sunstead.x86_64 --headless -- --smoke` (CI job "Linux build smoke run") | The exported Linux build and demo open an island headless and rendered (Vulkan on a virtual display) and quit with exit code 0 |
 | Look review | `tools\review.cmd <label> [WxH]` | The showcase island from fixed views (overview, evening, preview on grass and sand, close-ups) into `out/review/<label>/`, for before and after comparisons |
 
 ## What the unit tests cover
@@ -119,7 +120,9 @@ picture of them to compare with the campaign islands.
 result among sampled spots) for several seeds (`tools\bot.cmd [seeds] [island]`) and prints
 per island the suns reached, the score spread against the goals and the placements. It
 fails when an island is never won. It proves winnability and gives a length estimate; it
-does not prove fun.
+does not prove fun. It also fails when a seed stalls early: the run ends in week 1 or 2
+because the hand ran out or nothing fits (balance.md "Early stall"); such a seed is printed
+as `BOT STALL` with its score.
 
 `tools\bot.cmd 100 generated` plays 100 endless islands (the four first seasons in turn)
 and the 30 daily islands of January 2027: each must pass `IslandSurvey` and the greedy
@@ -139,6 +142,47 @@ real-input autoplay, which moves the pointer like a person but does not think (a
 minutes for a whole run of 30 to 40 placements): a first-time player reads every fan, so
 the estimate is 6 to 10 times slower than the autoplay. 2026-12-22, 8 seeds: 5.7 hours to
 one sun on all 12 islands (target 5 to 8). Not measured with a human player.
+
+## Smoke run of the builds
+
+Every build, the release exports included, understands `-- --smoke` (or
+`-- --smoke=<island id>`): `SmokeRun` moves the save, the settings and the local platform
+file to throwaway files in `user://tmp/smoke`, opens the island, prints `SMOKE OK <island>
+opened in <ms> ms, user folder <path>`, clears the throwaway files (the platform file can be
+written once more at exit; the next smoke run clears it first) and quits with exit code
+0 (1 and `SMOKE FAIL` when the island does not open within 60 s). It never touches the
+player's own files.
+
+CI job "Linux build smoke run" (`ci/linux_smoke.sh`) downloads the builds of the check job
+and runs the full game headless, the full game rendered with Vulkan (Mesa lavapipe) under
+`xvfb-run` at 1280x800, and the demo rendered. Each must exit 0, print `SMOKE OK`, report
+the player's user folder (`.../Sunstead`, not the development one) and print no script error.
+The logs are uploaded as `linux-smoke-logs`.
+
+## User folders: development runs and manual runs of exports
+
+The player's saves live in the user folder `Sunstead` (`%APPDATA%\Sunstead` on Windows,
+`~/.local/share/Sunstead` on Linux and the Deck). Nothing a developer runs may write there:
+
+- Everything started from the project with the editor binary (tests, autoplay, bot, bench,
+  capsules, trailer) uses `Sunstead Dev` instead. `project.godot` sets
+  `application/config/custom_user_dir_name.editor="Sunstead Dev"`; the `editor` feature tag
+  exists only in the editor binary, so exports keep `Sunstead`. Checked 2026-12-23:
+  `OS.get_user_data_dir()` printed `.../Roaming/Sunstead Dev` from the project; the
+  exported Linux build reports `.../Sunstead` in every CI smoke run (`ci/linux_smoke.sh`
+  fails otherwise).
+- An exported build started by hand: use `tools\run_build.cmd [demo] [-- arguments]`. It
+  copies `build\windows` (or `windows-demo`) to `out\run\` and writes an `override.cfg` next
+  to the executable with `application/config/custom_user_dir_name="Sunstead Build Run"`;
+  Godot reads `override.cfg` beside the executable at start, so the run uses
+  `%APPDATA%\Sunstead Build Run`. Godot 4.7 has no `--user-data-dir` command line flag
+  (`--help` lists none); `override.cfg` is the supported way. Never put an `override.cfg`
+  into `build\`: that folder is what SteamPipe uploads. Checked 2026-12-23: a copy of the
+  Windows export with this file wrote its log and platform file to the separate folder and
+  nothing to `%APPDATA%\Sunstead`.
+- `-- --smoke` moves the save, settings and platform files to throwaway files, but Godot's
+  own log still goes to the user folder's `logs`; by hand, smoke a build through
+  `tools\run_build.cmd full -- --smoke`.
 
 ## Measured values
 

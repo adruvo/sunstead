@@ -128,8 +128,13 @@ static func cider_point() -> IslandDef:
 			Buildings.COTTAGE, 1
 		),
 		PackDef.new(&"harbour").with(Buildings.LIGHTHOUSE, 1).with(Buildings.FISHING_HUT, 2),
-		PackDef.new(&"larder").with(Buildings.CELLAR, 2).with(Buildings.MUSHROOM_SHED, 2).with(
-			Buildings.COTTAGE, 1
+		(
+			PackDef
+			. new(&"larder")
+			. from_week(2)
+			. with(Buildings.CELLAR, 2)
+			. with(Buildings.MUSHROOM_SHED, 2)
+			. with(Buildings.COTTAGE, 1)
 		),
 	]
 	island.starter_packs = PackedInt32Array([0, 1, 2])

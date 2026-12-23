@@ -2,7 +2,8 @@ extends SceneTree
 ## Plays every campaign island (or one, with --island=id) with GreedyPlayer for several
 ## seeds and prints per island the suns reached, scores, placements and sim time. It
 ## proves an island can be won and estimates its length; it does not prove fun.
-## Run: tools\bot.cmd [seeds] [island]   Exit code 1 when an island is never won.
+## Run: tools\bot.cmd [seeds] [island]   Exit code 1 when an island is never won or a
+## seed stalls early (ends in week 1 or 2).
 ## tools\bot.cmd 100 generated plays that many generated endless islands instead (the
 ## seasons take turns) and the next 30 daily islands: each must pass IslandSurvey and the
 ## bot must play into its MIN_WEEKS-th week. Exit code 1 when one does not.
@@ -18,6 +19,7 @@ const WEEK_SECONDS: float = 10.0
 const RUN_SECONDS: float = 45.0
 const MIN_WEEKS: int = 3
 const DAILY_DAYS: int = 30
+const EARLY_WEEKS: int = 2
 
 
 func _init() -> void:
@@ -53,6 +55,7 @@ func _play_island(island: IslandDef, seeds: int) -> float:
 	var weeks_total: int = 0
 	var scores: PackedInt32Array = PackedInt32Array()
 	var sun_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+	var stalled: PackedInt32Array = PackedInt32Array()
 	var started: int = Time.get_ticks_msec()
 	for seed_value: int in range(1, seeds + 1):
 		var run: RunState = RunState.new(island, seed_value)
@@ -68,6 +71,14 @@ func _play_island(island: IslandDef, seeds: int) -> float:
 		sun_counts[run.suns()] += 1
 		if run.suns() >= 1:
 			won += 1
+		if is_early_stall(run):
+			stalled.append(seed_value)
+			print(
+				(
+					"BOT STALL %s seed %d: week %d, score %d"
+					% [island.id, seed_value, run.week + 1, run.score]
+				)
+			)
 	var run_seconds: float = (
 		(
 			(places_total * PLACE_SECONDS + picks_total * PICK_SECONDS + weeks_total * WEEK_SECONDS)
@@ -87,7 +98,7 @@ func _play_island(island: IslandDef, seeds: int) -> float:
 			(
 				"BOT %s: %d of %d seeds won a sun (0/1/2/3 suns: %s), scores min %d median %d"
 				+ " max %d mean %d, goals %s, mean placements %d, about %.0f min a run,"
-				+ " %.0f min to a sun, %d ms"
+				+ " %.0f min to a sun, %d early stalls, %d ms"
 			)
 			% [
 				island.id,
@@ -102,11 +113,18 @@ func _play_island(island: IslandDef, seeds: int) -> float:
 				places_total / seeds,
 				run_minutes,
 				island_minutes,
+				stalled.size(),
 				Time.get_ticks_msec() - started,
 			]
 		)
 	)
-	return island_minutes if won > 0 else -1.0
+	return island_minutes if won > 0 and stalled.is_empty() else -1.0
+
+
+## A run that ended in its first two weeks because the hand ran out or nothing fits
+## (balance.md "Early stall"): the island's fault, not the player's choice.
+static func is_early_stall(run: RunState) -> bool:
+	return run.phase == RunState.Phase.ENDED and run.week < EARLY_WEEKS and not run.is_last_week()
 
 
 ## Plays generated islands; true when every one passed.

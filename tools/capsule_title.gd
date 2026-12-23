@@ -4,7 +4,8 @@ extends Control
 ## over the serif title in warm white, with a soft dark glow behind the letters and a calm
 ## pool of deep sea colour under the whole lockup, so it reads on any picture and at the
 ## size of the search list. Layouts: "right" (a wide capsule: the lockup in the right part),
-## "side" (the small capsule: a larger title filling the right part, the mark beside it),
+## "side" (the small capsule: the mark over a title that fills the right part, both on the
+## sea, clear of the village),
 ## "top" (a tall capsule: the lockup across the top).
 
 const TEXT: String = "Sunstead"
@@ -22,22 +23,13 @@ func _init(capsule_size: Vector2i, where: String, theme_used: Theme) -> void:
 	_font = theme_used.get_font(&"font", &"TitleLabel")
 	var area: Rect2 = _area()
 	add_child(_pool(area))
-	var mark_side: float = area.size.y * (0.3 if layout != "side" else 0.4)
-	var title_rect: Rect2 = area
+	var mark_side: float = area.size.y * (0.3 if layout != "side" else 0.34)
 	var mark: SunMark = SunMark.new()
-	if layout == "side":
-		mark.size = Vector2(mark_side, mark_side)
-		mark.position = Vector2(area.position.x, area.get_center().y - mark_side * 0.5)
-		title_rect = Rect2(
-			area.position + Vector2(mark_side * 0.92, 0.0),
-			area.size - Vector2(mark_side * 0.92, 0.0)
-		)
-	else:
-		mark.size = Vector2(mark_side, mark_side)
-		mark.position = Vector2(area.get_center().x - mark_side * 0.5, area.position.y)
-		title_rect = Rect2(
-			area.position + Vector2(0.0, mark_side * 0.9), area.size - Vector2(0.0, mark_side * 0.9)
-		)
+	mark.size = Vector2(mark_side, mark_side)
+	mark.position = Vector2(area.get_center().x - mark_side * 0.5, area.position.y)
+	var title_rect: Rect2 = Rect2(
+		area.position + Vector2(0.0, mark_side * 0.9), area.size - Vector2(0.0, mark_side * 0.9)
+	)
 	add_child(mark)
 	add_child(_label(title_rect))
 
@@ -46,7 +38,7 @@ func _init(capsule_size: Vector2i, where: String, theme_used: Theme) -> void:
 func _area() -> Rect2:
 	match layout:
 		"side":
-			return Rect2(size * Vector2(0.4, 0.1), size * Vector2(0.58, 0.8))
+			return Rect2(size * Vector2(0.5, 0.06), size * Vector2(0.48, 0.86))
 		"top":
 			return Rect2(size * Vector2(0.08, 0.04), size * Vector2(0.84, 0.3))
 		_:

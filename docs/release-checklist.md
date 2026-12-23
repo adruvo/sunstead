@@ -12,7 +12,8 @@ recorded in plan.md, testing.md and release.md. The items below need the owner.
 | App id in the game | Set `GameConfig.STEAM_APP_ID`, export again, start with Steam running: the log line must say `Platform: steam` | release.md "GodotSteam" |
 | Steamworks data | Enter the 16 achievements (EN and SK names in steam-integration.md), the stats, the leaderboards, upload `ci/steam/rich_presence.vdf` and `ci/steam/game_actions.vdf` | steam-integration.md |
 | Steam check | `tools\steam_check.cmd` against the own app id must end with 0 failed | steam-integration.md |
-| Store page | Upload every image in `store/` (capsules, header, library art, screenshots), write the description, fill in the AI disclosure from release.md and the age rating survey | release.md "Store art" |
+| Store page | Upload every image in `store/` (capsules, header, library art, screenshots in the order of marketing.md), the trailers and the loop from `tools\trailer.cmd`, paste the EN and SK text from marketing.md, set the tags, fill in the AI disclosure from release.md and the age rating survey | marketing.md, trailer.md, release.md "Store art" |
+| Launch decisions | Coming-soon date, Next Fest registration (by 2027-04-25), release date, price and every discount (marked OWNER DECISION in marketing.md) | marketing.md |
 | SteamPipe | Log in SteamCMD on the build machine (Steam Guard code once), upload with `ci/steam/app_build.vdf` and `app_build_demo.vdf` | release.md "SteamPipe upload" |
 | Steam Deck | Play the Linux build on a real Deck: frame time on the Deck preset, glyphs, suspend and resume, text size; then ask for Deck review | release.md "Steam Deck" |
 | Slovak review | A native speaker reads every SK string in `locale/strings.csv`, in the game at 1280x800, and the SK achievement texts in steam-integration.md | this file, "Localisation" |

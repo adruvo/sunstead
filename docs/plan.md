@@ -128,3 +128,13 @@ What is left is in release-checklist.md.
 
 **OWNER GATE**: real Steam Deck, native SK review, outside playtests, Steamworks app ids and
 store submission (release-checklist.md).
+
+Release finishing round (2026-12-23): the trailer (`tools\trailer.cmd`, docs/trailer.md: 61.7 s,
+1920x1080, 30 fps, H.264 and AAC, EN and SK, cut on the music's chords from a Movie Maker
+recording of the real game) and an 8 s description loop; the store text, media order, tags,
+launch plan, 20 checked press and creator contacts and the price plan in marketing.md; a
+Linux CI job that smoke-runs the exported Linux build and demo headless and rendered
+(`-- --smoke`, `SmokeRun`); no early stall in 200 greedy runs on any of the 12 islands
+(held-back Larder, balance.md); the great willow follows autumn; the small capsule recomposed
+around a large willow with the mark on the sea; development runs and manual runs of exports
+use their own user folders (testing.md, "User folders").

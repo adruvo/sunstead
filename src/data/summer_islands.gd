@@ -167,8 +167,13 @@ static func lark_fell() -> IslandDef:
 			Buildings.COTTAGE, 2
 		),
 		PackDef.new(&"courtyard").with(Buildings.SUNDIAL_GARDEN, 2).with(Buildings.COTTAGE, 2),
-		PackDef.new(&"larder").with(Buildings.CELLAR, 2).with(Buildings.MUSHROOM_SHED, 2).with(
-			Buildings.COTTAGE, 1
+		(
+			PackDef
+			. new(&"larder")
+			. from_week(2)
+			. with(Buildings.CELLAR, 2)
+			. with(Buildings.MUSHROOM_SHED, 2)
+			. with(Buildings.COTTAGE, 1)
 		),
 		PackDef.new(&"harvest").with(Buildings.VINEYARD, 2).with(Buildings.DRYING_RACKS, 2).with(
 			Buildings.ORCHARD, 1
