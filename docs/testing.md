@@ -109,7 +109,9 @@ does not prove fun.
 and the 30 daily islands of January 2027: each must pass `IslandSurvey` and the greedy
 player must reach week 3. 2026-12-23: 130 islands, 0 failed, weeks reached min 5, median
 7, max 9 (into the third season), scores min 120, median 209, max 316; all eight families
-appear (10 to 23 islands each); 13 minutes.
+appear (10 to 23 islands each); 13 minutes. After the M6 generator (fourteen families, 36x36 grid),
+2026-12-23: 130 islands, 0 failed, weeks min 5, median 7, max 9, scores min 111, median
+204, max 308; all fourteen families appear (5 to 16 islands each); 9 minutes.
 
 ### Campaign length
 
