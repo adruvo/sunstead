@@ -4,22 +4,52 @@ extends RefCounted
 ## shader: each named material becomes vertex colour (linear albedo, roughness in alpha)
 ## and UV2 (detail layer, flags). One draw call per mesh instead of one per material; a
 ## model with clear glass (glasshouse panes, a lighthouse lantern) gets a second, see-
-## through surface.
+## through surface. The models are baked once when they are built (tools/bake_models.gd)
+## and stored in assets/models/baked, so the game never bakes them while loading.
+
+## Surface names of a baked mesh: they say which material a stored model gets at load.
+const SOLID_SURFACE: String = "solid"
+const CLEAR_SURFACE: String = "clear"
+## Level of detail generation for the stored models (degrees, as the scene importer).
+const LOD_MERGE_ANGLE: float = 60.0
+const LOD_SPLIT_ANGLE: float = 25.0
 
 
-## Bakes every mesh under node in place. The baked surfaces carry their materials.
-static func bake_tree(node: Node) -> void:
+## Bakes every mesh under node in place for storing (tools/bake_models.gd): one solid and
+## one clear surface, levels of detail, no materials (they are made by code and set by
+## dress() when the models load).
+static func bake_tree_stored(node: Node) -> void:
 	if node is MeshInstance3D:
 		var instance: MeshInstance3D = node
-		instance.mesh = bake(instance.mesh)
+		instance.mesh = _assemble(instance.mesh, true)
 	for child: Node in node.get_children():
-		bake_tree(child)
+		bake_tree_stored(child)
 
 
-## A copy of a mesh whose surfaces carry named materials: one surface for everything
-## solid (the model material) and, when the mesh has clear glass, a second surface drawn
-## with the see-through glass material.
-static func bake(source: Mesh) -> ArrayMesh:
+## A baked mesh with its materials from surfaces given as [mesh arrays, material name],
+## for meshes made while playing (plinths). Reads nothing back from a mesh.
+static func bake_arrays(parts: Array[Array]) -> ArrayMesh:
+	var solid: SurfaceGather = SurfaceGather.new()
+	var clear: SurfaceGather = SurfaceGather.new()
+	for part: Array in parts:
+		var arrays: Array = part[0]
+		var surface_name: StringName = part[1]
+		var target: SurfaceGather = clear if Materials.is_clear(surface_name) else solid
+		target.add(arrays, Materials.vertex_look(surface_name))
+	var mesh: ArrayMesh = _build(solid, clear, false)
+	dress(mesh)
+	return mesh
+
+
+## Gives every surface of a baked mesh its material by the surface name.
+static func dress(mesh: ArrayMesh) -> void:
+	for surface: int in mesh.get_surface_count():
+		var clear: bool = mesh.surface_get_name(surface) == CLEAR_SURFACE
+		var look: Material = Materials.glass_material() if clear else Materials.model_material()
+		mesh.surface_set_material(surface, look)
+
+
+static func _assemble(source: Mesh, with_lods: bool) -> ArrayMesh:
 	var solid: SurfaceGather = SurfaceGather.new()
 	var clear: SurfaceGather = SurfaceGather.new()
 	for surface: int in source.get_surface_count():
@@ -27,17 +57,22 @@ static func bake(source: Mesh) -> ArrayMesh:
 		var surface_name: StringName = StringName(imported.resource_name) if imported else &""
 		var target: SurfaceGather = clear if Materials.is_clear(surface_name) else solid
 		target.add(source.surface_get_arrays(surface), Materials.vertex_look(surface_name))
-	var mesh: ArrayMesh = ArrayMesh.new()
+	var mesh: ArrayMesh = _build(solid, clear, with_lods)
 	mesh.resource_name = source.resource_name
+	return mesh
+
+
+## One solid and (when there is glass) one clear surface, named for dress().
+static func _build(solid: SurfaceGather, clear: SurfaceGather, with_lods: bool) -> ArrayMesh:
+	var importer: ImporterMesh = ImporterMesh.new()
 	for part: SurfaceGather in [solid, clear]:
 		if part.is_empty():
 			continue
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part.arrays())
-		var look: Material = (
-			Materials.glass_material() if part == clear else Materials.model_material()
-		)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, look)
-	return mesh
+		var part_name: String = CLEAR_SURFACE if part == clear else SOLID_SURFACE
+		importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, part.arrays(), [], {}, null, part_name)
+	if with_lods:
+		importer.generate_lods(LOD_MERGE_ANGLE, LOD_SPLIT_ANGLE, [])
+	return importer.get_mesh()
 
 
 ## The vertices of the surfaces that go into one baked surface.

@@ -21,6 +21,7 @@ var water: WaterView
 var run: RunState
 var hour: float = 15.0
 var village: VillageGround
+var nature: IslandNature
 var _buildings: Node3D
 var _views: Array[BuildingView] = []
 var _dressing: GroundDressing
@@ -52,7 +53,7 @@ func setup(island_run: RunState) -> void:
 	water = WaterView.new()
 	add_child(water)
 	water.build(Vector2(field.width, field.depth) * 0.5)
-	var nature: IslandNature = IslandNature.new()
+	nature = IslandNature.new()
 	nature.name = "Nature"
 	add_child(nature)
 	nature.build(terrain, library, run.island.recipe.seed_value)
@@ -85,6 +86,7 @@ func set_season(season: Seasons.Season) -> void:
 	_season = season
 	var look: Dictionary = Seasons.look(season)
 	terrain_view.set_season(look)
+	nature.set_season(season)
 	sky.set_season(look)
 	Materials.set_season(look)
 	set_hour(hour)

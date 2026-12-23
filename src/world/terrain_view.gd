@@ -9,6 +9,8 @@ const TEXTURES: String = "res://assets/textures/"
 const GROUNDS: Array[String] = ["grass", "sand", "rock", "soil"]
 const MACRO_PIXELS: int = 128
 
+static var _macro: ImageTexture
+
 var _material: ShaderMaterial
 
 
@@ -76,7 +78,10 @@ func show_footprint(cells: Rect2i, colour: Color) -> void:
 
 ## Slow, large noise for meadow patches, beach width and leaf scatter. Three channels from
 ## three seeds so they do not line up.
+## Made once per process (the same for every island).
 static func _macro_noise() -> ImageTexture:
+	if _macro != null:
+		return _macro
 	var layers: Array[Image] = []
 	for noise_seed: int in [3, 17, 41]:
 		var noise: FastNoiseLite = FastNoiseLite.new()
@@ -92,4 +97,5 @@ static func _macro_noise() -> ImageTexture:
 			var blue: float = layers[2].get_pixel(x, y).r
 			image.set_pixel(x, y, Color(red, green, blue))
 	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	_macro = ImageTexture.create_from_image(image)
+	return _macro

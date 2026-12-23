@@ -229,8 +229,15 @@ Target hardware: Steam Deck (1280x800, Steam Deck preset) and a mid-range deskto
 | Draw calls, busiest island at High | 600 | bench |
 
 The bench prints these numbers; `docs/testing.md` keeps the last measured values.
-`ModelLibrary` bakes the model files once per process (the menu does it at start) and keeps
-them as packed scenes; every island's library instantiates copies from them.
+Island open (M7 profile, Deck preset): baking the models at load took 5.1 of the 6.3 s, a
+StandardMaterial3D and a GPU read-back per plinth 0.9 s, the land mesh 0.4 s, the card
+pictures 0.2 s. Now the models are baked when they are built (`tools/bake_models.gd` writes
+`assets/models/baked/*.scn` with named surfaces and levels of detail, stamped with the
+md5 of the GLB, `Materials` and `ModelBaker`; a test fails on a stale stamp and the export
+leaves the GLB files out), plinths are built from arrays, the land mesh samples the
+ground once on a padded grid with tangents written directly, and the card pictures render
+under the fade after the island is shown. `ModelLibrary` loads each baked file once per
+process and gives the meshes their code-made materials (`ModelBaker.dress`).
 
 ## Dev tools
 

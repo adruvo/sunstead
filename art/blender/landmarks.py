@@ -84,6 +84,15 @@ def beacon_cairn():
 
 def willow_trunk(part):
     """A short, thick, twisted bole with root flares and four limbs that fork into the crown."""
+    willow_trunk_bole(part)
+    limbs = [(15, 38, 0.095), (110, 30, 0.085), (200, 42, 0.09), (290, 34, 0.08), (60, 12, 0.07)]
+    for turn, tilt, radius in limbs:
+        part.box((-radius, 0.55, -radius), (radius, 1.28, radius), "bark", bevel=0.035, turn=turn, tilt=tilt,
+                 pivot=(0.0, 0.58, 0.0))
+
+
+def willow_trunk_bole(part):
+    """The bole: root flares, burrs and the knuckles where the limbs leave it."""
     part.lathe([(0.23, 0.0), (0.2, 0.08), (0.17, 0.25), (0.18, 0.42), (0.21, 0.55), (0.16, 0.68)], (0.0, 0.0),
                "bark", sides=12)
     for i, x, z, _ in ring(6, 0.17, phase=0.3):
@@ -91,10 +100,6 @@ def willow_trunk(part):
     for i, x, z, _ in ring(5, 0.17, phase=1.1):
         part.blob((x * 0.8, 0.36 + 0.05 * (i % 2), z * 0.8), (0.07, 0.11, 0.07), "bark", rings=4, sides=7,
                   seed=i + 9, rough=0.3)
-    limbs = [(15, 38, 0.095), (110, 30, 0.085), (200, 42, 0.09), (290, 34, 0.08), (60, 12, 0.07)]
-    for turn, tilt, radius in limbs:
-        part.box((-radius, 0.55, -radius), (radius, 1.28, radius), "bark", bevel=0.035, turn=turn, tilt=tilt,
-                 pivot=(0.0, 0.58, 0.0))
     for i, x, z, _ in ring(4, 0.24, phase=0.8):
         part.blob((x, 0.6, z), (0.08, 0.08, 0.08), "bark", rings=4, sides=7, seed=i + 30, rough=0.3)
 
@@ -154,6 +159,90 @@ def great_willow():
         for k in range(3):
             part.blob((x + 0.03 * (k - 1), 0.07, z + 0.02 * (k % 2)), (0.016, 0.014, 0.016),
                       ("flower_white", "flower_violet")[(i + k) % 2], rings=3, sides=5, seed=k, rough=0.1)
+    return part.done()
+
+
+def curve(points, steps):
+    """Points of a Bezier curve over the control points (game space)."""
+    result = []
+    for k in range(steps + 1):
+        t = k / steps
+        layer = [tuple(p) for p in points]
+        while len(layer) > 1:
+            layer = [tuple((1 - t) * a[i] + t * b[i] for i in range(3)) for a, b in zip(layer, layer[1:])]
+        result.append(layer[0])
+    return result
+
+
+def swing_side(x, z):
+    """The swing hangs south-east; the twigs over it stay short."""
+    return 15 < math.degrees(math.atan2(z, x)) % 360 < 105
+
+
+def at_radius(heading, radius, height):
+    return (math.cos(heading) * radius, height, math.sin(heading) * radius)
+
+
+def winter_willow_limbs(part):
+    """The bare frame: five limbs out of the bole fork into fifteen branches that climb to
+    the crown, spread into a low dome and bow down at its rim; a side branch off each one
+    fills the dome. Returns the points along the outer branches the twigs hang from."""
+    hangs = []
+    limbs = ((15, 0.085), (85, 0.075), (160, 0.08), (235, 0.075), (305, 0.08))
+    for index, (heading, radius) in enumerate(limbs):
+        angle = math.radians(heading)
+        fork = at_radius(angle, 0.36, 1.08 + 0.05 * (index % 2))
+        limb = curve([at_radius(angle, 0.04, 0.58), at_radius(angle, 0.16, 0.86), fork], 5)
+        part.tube(limb, [radius * (1.0 - 0.07 * k) for k in range(6)], "bark", sides=8)
+        part.blob(fork, (radius * 0.9, radius * 0.8, radius * 0.9), "bark", rings=4, sides=7, seed=index,
+                  rough=0.2)
+        for branch, spread in enumerate((-27, 2, 29)):
+            turn = angle + math.radians(spread + 5 * ((index + branch) % 2))
+            reach = 0.93 - 0.04 * ((index + branch) % 3)
+            crest = 1.98 + 0.05 * ((index * 2 + branch) % 3)
+            arch = curve([fork, at_radius(turn, 0.42, crest + 0.1), at_radius(turn, 0.78, crest),
+                          at_radius(turn, reach, 1.42 + 0.04 * (branch % 2))], 9)
+            base = radius * 0.55
+            part.tube(arch, [base * (1.0 - 0.085 * k) for k in range(10)], "bark", sides=6)
+            hangs.extend(arch[4:])
+            side_turn = turn + math.radians(17 if branch % 2 == 0 else -17)
+            start = arch[4]
+            twig = curve([start, at_radius(side_turn, 0.72, start[1] + 0.06), at_radius(side_turn, 0.86, 1.5)], 5)
+            part.tube(twig, [base * (0.55 - 0.08 * k) for k in range(6)], "bark", sides=5)
+            hangs.extend(twig[2:])
+    return hangs
+
+
+def winter_willow_twigs(part, hangs):
+    """Bare whips hanging from the branches, three from every point: ochre shoots, one in
+    four white with hoarfrost. Thin and apart, so the frame shows through them."""
+    for index, (x, y, z) in enumerate(hangs):
+        distance = math.hypot(x, z) or 1.0
+        out = (x / distance, z / distance)
+        for k in range(3):
+            seed = index * 3 + k
+            lean = 0.025 * math.sin(seed * 2.3)
+            side = (-out[1] * lean, out[0] * lean)
+            floor_y = 1.05 if swing_side(x, z) else 0.5 + 0.12 * ((seed * 7) % 3)
+            length = max(min(0.45 + 0.4 * ((seed * 37) % 10) / 10.0, y - floor_y), 0.12)
+            top = (x + side[0], y - 0.01, z + side[1])
+            spread = 0.03 + 0.025 * k
+            path = [top,
+                    (top[0] + out[0] * spread * 0.6, y - 0.1, top[2] + out[1] * spread * 0.6),
+                    (top[0] + out[0] * spread, y - length * 0.55, top[2] + out[1] * spread),
+                    (top[0] + out[0] * spread * 1.05, y - length, top[2] + out[1] * spread * 1.05)]
+            name = "twig_rime" if seed % 4 == 0 else "willow_twig"
+            part.tube(path, [0.011, 0.009, 0.006, 0.003], name, sides=4)
+
+
+def great_willow_winter():
+    """The great willow in winter: no leaves, so its frame carries the shape (the season
+    view swaps it in). The same footprint, bole, swing and bench as the leafy tree."""
+    part = Part("landmark_great_willow_winter")
+    willow_trunk_bole(part)
+    winter_willow_twigs(part, winter_willow_limbs(part))
+    swing(part)
+    ring_bench(part)
     return part.done()
 
 
@@ -217,7 +306,7 @@ def bell_rock():
 
 def main():
     kit.begin()
-    builders = [beacon_cairn, great_willow, bell_rock]
+    builders = [beacon_cairn, great_willow, great_willow_winter, bell_rock]
     for index, builder in enumerate(builders):
         obj = builder()
         obj.location = (index * 4.0, 0, 0)

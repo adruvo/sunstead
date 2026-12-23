@@ -76,6 +76,8 @@ const TABLE: Dictionary[StringName, Array] = {
 	&"ember_coals": [Color("e0743a"), Detail.NONE, 0.6],
 	&"bronze": [Color("9a6a3a"), Detail.NONE, 0.35],
 	&"willow_leaf": [Color("9bb054"), Detail.LEAVES, 0.85],
+	&"willow_twig": [Color("a27a3c"), Detail.WOOD, 0.9],
+	&"twig_rime": [Color("dfe5ea"), Detail.NONE, 0.65],
 	&"lichen": [Color("b8b06a"), Detail.LEAVES, 1.0],
 	&"lantern_glass": [Color("f2c46a"), Detail.NONE, 0.15],
 	&"net": [Color("7d8a74"), Detail.CLOTH, 0.95],
@@ -103,8 +105,8 @@ const CLEAR: Array[StringName] = [&"glass_clear", &"lantern_glass"]
 const FOLIAGE: Array[Detail] = [Detail.LEAVES]
 ## Crowns of the round trees and bushes: the season repaints them (model shader).
 const CROWNS: Array[StringName] = [&"leaf_autumn_gold", &"leaf_autumn_red", &"leaf_autumn_orange"]
-## Crowns that follow the season in one colour and never flower (the great willow: bare
-## twigs in winter, not green fronds in the snow).
+## Crowns that follow the season in one colour and never flower (the great willow; in
+## winter the island shows its bare twin, IslandNature).
 const PLAIN_CROWNS: Array[StringName] = [&"willow_leaf"]
 ## Turf on domes and roofs: snow holds on its steep sides too, so a turf ice house reads
 ## white in winter from every side, in the world and on its card.

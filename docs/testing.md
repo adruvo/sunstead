@@ -184,6 +184,14 @@ from 18 Godot processes of other projects (an upper bound, not a Deck):
 The island open includes baking the models once (the bench opens the island straight
 from start, without the menu). Not measured on a Steam Deck (owner gate).
 
+M7 (2026-12-23), same Deck preset command, Emberhollow showcase: island open **1.45 to
+1.71 s** over three runs (was 6.3 s; budget 2 s), GPU shared with other projects (19 to 87
+percent busy). Profile of the open before the fix, with timers around each step: model
+bake 5.16 s, plinths 0.87 s (30 x 29 ms: a StandardMaterial3D per part and a GPU read-back
+of the box arrays), land mesh 0.44 s, card pictures 0.19 s, run replay 0.25 s. After: model
+load 0.21 s once per process (in the menu), plinths under 0.03 s, land mesh 0.17 to 0.23 s,
+replay 0.21 s; the cards render under the fade.
+
 Island open from the menu (replay included) 1.5 s, 366 draw calls (budget 600; 797 before the
 model shader and instancing), video memory 323 MB, static memory 112 MB. Before the review
 round the same bench gave 7.79 / 8.42 ms mean frame times. The bench was not run at

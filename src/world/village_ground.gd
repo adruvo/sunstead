@@ -10,6 +10,8 @@ const CHANNEL: float = 0.34
 const PATH_WIDTHS: Array[float] = [0.34, 0.24, 0.14]
 const YARD_GROWTH: Array[float] = [0.34, 0.22, 0.12]
 const SHADE_GROWTH: Array[float] = [0.14, 0.08, 0.03]
+## A landmark box that starts this close to the landmark's base stands on the ground.
+const GROUND_REACH: float = 0.1
 
 var paths: Array[PackedVector2Array] = []
 var viewport: SubViewport
@@ -64,21 +66,30 @@ func _draw() -> void:
 		var step: Vector2 = VillagePaths.doorstep(placed) * _scale
 		draw_circle(step, 0.2 * _scale, Color(CHANNEL * 2.0, 0.0, 0.0), true, -1.0, true)
 	for feature: IslandFeature in _state.terrain.features:
-		var spots: Array[Vector2] = [Vector2(feature.position.x, feature.position.z)]
 		if feature.kind == IslandFeature.Kind.LANDMARK:
-			spots.clear()
-			for cell: Vector2i in feature.cells:
-				spots.append(Vector2(cell) + Vector2(0.5, 0.5))
-		for spot: Vector2 in spots:
-			for radius: float in [0.34, 0.24, 0.14]:
-				draw_circle(
-					spot * _scale,
-					radius * feature.scale * _scale,
-					Color(0.0, 0.0, CHANNEL),
-					true,
-					-1.0,
-					true
-				)
+			_landmark_shade(feature)
+			continue
+		var spot: Vector2 = Vector2(feature.position.x, feature.position.z)
+		for radius: float in [0.34, 0.24, 0.14]:
+			draw_circle(
+				spot * _scale,
+				radius * feature.scale * _scale,
+				Color(0.0, 0.0, CHANNEL),
+				true,
+				-1.0,
+				true
+			)
+
+
+## Contact shade under the parts of a landmark that stand on the ground (the willow's
+## bole, not its crown).
+func _landmark_shade(feature: IslandFeature) -> void:
+	for part: AABB in feature.boxes:
+		if part.position.y > feature.position.y + GROUND_REACH:
+			continue
+		var body: Rect2 = Rect2(part.position.x, part.position.z, part.size.x, part.size.z)
+		for grow: float in SHADE_GROWTH:
+			_rect(body.grow(grow), Color(0.0, 0.0, CHANNEL))
 
 
 ## The ground a building's scored boxes cover, in world x, z.

@@ -6,6 +6,8 @@ signal chosen(slot: int)
 
 var _cards: Array[Button] = []
 var _title: Label
+## The building pictures of the packs on offer, for refresh_pictures.
+var _pictures: Dictionary[TextureRect, StringName] = {}
 
 
 func _ready() -> void:
@@ -33,6 +35,7 @@ func _ready() -> void:
 
 
 func offer(run: RunState) -> void:
+	_pictures.clear()
 	for slot: int in 2:
 		_fill(_cards[slot], run.offer(slot))
 	visible = true
@@ -75,6 +78,7 @@ func _fill(card_button: Button, pack: PackDef) -> void:
 		row.add_child(item)
 		var picture: TextureRect = TextureRect.new()
 		picture.texture = Thumbnails.texture(building)
+		_pictures[picture] = building
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.custom_minimum_size = Vector2(104.0, 104.0)
@@ -86,6 +90,13 @@ func _fill(card_button: Button, pack: PackDef) -> void:
 		count.theme_type_variation = &"AccentLabel"
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		item.add_child(count)
+
+
+## Shows the building pictures once Thumbnails has rendered them (they may arrive after
+## the choice opened).
+func refresh_pictures() -> void:
+	for picture: TextureRect in _pictures:
+		picture.texture = Thumbnails.texture(_pictures[picture])
 
 
 func _on_pressed(slot: int) -> void:

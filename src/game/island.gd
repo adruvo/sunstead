@@ -44,8 +44,10 @@ func _ready() -> void:
 	onboarding = Onboarding.new(Save.data, session.run.island.tutorial)
 	_build()
 	Audio.play_music(&"music_island")
-	await _render_cards(session.run.season())
 	_enter_phase()
+	# The card pictures arrive two frames later, under the fade from the menu: the island
+	# does not wait for them.
+	_render_cards(session.run.season())
 
 
 func run() -> RunState:
@@ -252,6 +254,7 @@ func _render_cards(season: Seasons.Season) -> void:
 	await thumbs.finished
 	thumbs.queue_free()
 	hud.hand.refresh_pictures()
+	hud.packs.refresh_pictures()
 
 
 func _show_results() -> void:

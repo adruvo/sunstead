@@ -11,6 +11,8 @@ const PLINTH_MARGIN: float = 0.05
 const PLINTH_SINK: float = 0.12
 
 static var _plinths: Dictionary[String, ArrayMesh] = {}
+## The arrays of a unit box, made once.
+static var _unit_box: Array = []
 
 var placement: Placement
 var _sails: Node3D
@@ -90,32 +92,34 @@ func _add_plinth(placed: Placement, field: Heightfield) -> void:
 
 
 ## A block of coursed stone for the model shader; a terrace (under fields) has a turf top
-## so it reads as raised ground, not as paving.
+## so it reads as raised ground, not as paving. Built from arrays: making a mesh and a
+## material per part costs tens of milliseconds with a real renderer.
 static func plinth_mesh(size: Vector3, terrace: bool) -> ArrayMesh:
 	var key: String = "%.2f_%.2f_%.2f_%s" % [size.x, size.y, size.z, terrace]
 	if _plinths.has(key):
 		return _plinths[key]
-	var parts: ArrayMesh = ArrayMesh.new()
-	_add_box(parts, size, Vector3.ZERO, "stone")
+	var parts: Array[Array] = [[_box_arrays(size, Vector3.ZERO), &"stone"]]
 	if terrace:
 		var turf: Vector3 = Vector3(size.x - 0.02, 0.04, size.z - 0.02)
-		_add_box(parts, turf, Vector3(0.0, size.y * 0.5 - 0.01, 0.0), "mound")
-	var baked: ArrayMesh = ModelBaker.bake(parts)
+		parts.append([_box_arrays(turf, Vector3(0.0, size.y * 0.5 - 0.01, 0.0)), &"mound"])
+	var baked: ArrayMesh = ModelBaker.bake_arrays(parts)
 	_plinths[key] = baked
 	return baked
 
 
-static func _add_box(
-	target: ArrayMesh, size: Vector3, offset: Vector3, surface_name: String
-) -> void:
-	var box: BoxMesh = BoxMesh.new()
-	box.size = size
-	var arrays: Array = box.get_mesh_arrays()
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	for index: int in vertices.size():
-		var at: Vector3 = vertices[index] + offset
+## Arrays of a box of this size around offset, with world-aligned UVs for the detail map.
+static func _box_arrays(size: Vector3, offset: Vector3) -> Array:
+	if _unit_box.is_empty():
+		_unit_box = BoxMesh.new().get_mesh_arrays()
+	var arrays: Array = _unit_box.duplicate()
+	var unit: PackedVector3Array = _unit_box[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = _unit_box[Mesh.ARRAY_NORMAL]
+	var vertices: PackedVector3Array = PackedVector3Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	vertices.resize(unit.size())
+	uvs.resize(unit.size())
+	for index: int in unit.size():
+		var at: Vector3 = unit[index] * size + offset
 		vertices[index] = at
 		var facing: Vector3 = normals[index].abs()
 		if facing.y > 0.5:
@@ -126,7 +130,4 @@ static func _add_box(
 			uvs[index] = Vector2(at.x, -at.y)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var named: StandardMaterial3D = StandardMaterial3D.new()
-	named.resource_name = surface_name
-	target.surface_set_material(target.get_surface_count() - 1, named)
+	return arrays

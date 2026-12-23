@@ -1,14 +1,15 @@
 class_name DailyCard
 extends PanelContainer
-## Today's island on the endless screen: its picture, name and first season, the state of
-## today's try (open, running, counted with its score), the board in three views (top,
-## around you, friends) and the button that sets sail or continues. Offline the board
+## Today's island on the endless screen: its name and first season, a large picture, the
+## state of today's try (open, running, counted with its score), the board in three views
+## (top, around you, friends) and the button that sets sail or continues. Offline the board
 ## holds the player's own score only: the views are hidden and a line says so.
 
 signal chosen(id: StringName)
 
 const VIEW_KEYS: Array[String] = ["BOARD_TOP", "BOARD_AROUND", "BOARD_FRIENDS"]
-const PICTURE: float = 150.0
+## Smallest shown size of the island picture; it grows into the room the board leaves.
+const PICTURE: float = 200.0
 
 var day: StringName
 var play_button: Button
@@ -33,10 +34,7 @@ func _ready() -> void:
 	add_child(column)
 	var island: IslandDef = Islands.by_id(day)
 	column.add_child(_head(island))
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	column.add_child(row)
-	row.visible = _board.online()
+	column.add_child(_picture(island))
 	if not _board.online():
 		var local_note: Label = Label.new()
 		local_note.name = "LocalOnly"
@@ -44,6 +42,10 @@ func _ready() -> void:
 		local_note.theme_type_variation = &"DimLabel"
 		local_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(local_note)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	column.add_child(row)
+	row.visible = _board.online()
 	for index: int in VIEW_KEYS.size():
 		var tab: Button = Button.new()
 		tab.text = VIEW_KEYS[index]
@@ -54,7 +56,6 @@ func _ready() -> void:
 		tabs.append(tab)
 	list = LeaderboardList.new()
 	list.rows_shown = 5 if _board.online() else 1
-	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(list)
 	_status = Label.new()
 	_status.theme_type_variation = &"DimLabel"
@@ -71,19 +72,21 @@ func _ready() -> void:
 	_show_view(DailyBoard.View.TOP)
 
 
-func _head(island: IslandDef) -> HBoxContainer:
-	var head: HBoxContainer = HBoxContainer.new()
-	head.add_theme_constant_override("separation", 24)
+## The island as large as the card leaves room for: the board below it keeps its rows.
+func _picture(island: IslandDef) -> TextureRect:
 	var picture: TextureRect = TextureRect.new()
-	picture.texture = IslandMiniature.texture(island)
+	picture.name = "Picture"
+	picture.texture = IslandMiniature.texture(island, IslandMiniature.LARGE)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.custom_minimum_size = Vector2(PICTURE, PICTURE)
-	head.add_child(picture)
+	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return picture
+
+
+func _head(island: IslandDef) -> VBoxContainer:
 	var text: VBoxContainer = VBoxContainer.new()
-	text.alignment = BoxContainer.ALIGNMENT_CENTER
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(text)
+	text.add_theme_constant_override("separation", 6)
 	var section: Label = Label.new()
 	section.theme_type_variation = &"SectionLabel"
 	section.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -105,7 +108,7 @@ func _head(island: IslandDef) -> HBoxContainer:
 	line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	line.text = tr("DAILY_LINE").format({"season": tr(Seasons.name_key(island.season))})
 	text.add_child(line)
-	return head
+	return text
 
 
 func _refresh_state() -> void:

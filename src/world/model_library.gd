@@ -1,10 +1,11 @@
 class_name ModelLibrary
 extends RefCounted
-## The building and nature models from assets/models, baked for the shared model shader
-## (ModelBaker). Models are named <id>_<variant> in the files (see art/blender/buildings.py).
-## Baking every model takes seconds, so it happens once per process: the baked models are
-## kept as packed scenes, and each library (the menu island, every island) instantiates its
-## own copies from them.
+## The building and nature models, baked for the shared model shader (ModelBaker). The
+## Blender scripts write assets/models/*.glb with models named <id>_<variant> (see
+## art/blender/buildings.py); tools/bake_models.gd bakes them once into
+## assets/models/baked/*.scn, stamped with the sources they came from, so loading only
+## reads finished meshes. Each library (the menu island, every island) instantiates its own
+## copies; the meshes are shared and get their code-made materials when they load.
 
 const BUILDINGS_PATH: String = "res://assets/models/buildings.glb"
 const NATURE_PATH: String = "res://assets/models/nature.glb"
@@ -25,6 +26,14 @@ const PATHS: Array[String] = [
 	WINTER_BUILDINGS_PATH,
 	WINTER_LANDMARKS_PATH,
 ]
+const BAKED_FOLDER: String = "res://assets/models/baked/"
+## The scripts whose code shapes a baked model: a change to them needs a new bake.
+const BAKE_SCRIPTS: Array[String] = [
+	"res://src/world/materials.gd",
+	"res://src/world/model_baker.gd",
+]
+## Meta on the root of a baked file: the stamp of the sources it was baked from.
+const STAMP_META: StringName = &"source_stamp"
 const VARIANTS: int = 3
 const FEATURE_MODELS: Dictionary[IslandFeature.Kind, String] = {
 	IslandFeature.Kind.ROUND_TREE: "round_tree",
@@ -33,48 +42,60 @@ const FEATURE_MODELS: Dictionary[IslandFeature.Kind, String] = {
 	IslandFeature.Kind.LANDMARK: "landmark",
 }
 
-static var _baked: Dictionary[String, PackedScene] = {}
+static var _scenes: Dictionary[String, PackedScene] = {}
 
 var _sources: Dictionary[String, Node3D] = {}
 
 
 func _init() -> void:
-	if _baked.is_empty():
-		_bake_all()
-	for model_name: String in _baked:
-		var model: Node3D = _baked[model_name].instantiate()
-		_sources[model_name] = model
-
-
-static func _bake_all() -> void:
 	for path: String in PATHS:
-		var scene: PackedScene = load(path)
+		var scene: PackedScene = _baked_scene(path)
 		if scene == null:
-			push_error("Cannot load models from %s" % path)
 			continue
 		var root: Node = scene.instantiate()
 		for child: Node in root.get_children():
 			if child is Node3D:
 				var model: Node3D = child
 				root.remove_child(model)
-				model.transform = Transform3D.IDENTITY
-				ModelBaker.bake_tree(model)
-				_own(model, model)
-				var packed: PackedScene = PackedScene.new()
-				var error: Error = packed.pack(model)
-				if error != OK:
-					push_error("Cannot keep the baked model %s (error %d)" % [model.name, error])
-				else:
-					_baked[String(model.name)] = packed
-				model.free()
+				_dress(model)
+				_sources[String(model.name)] = model
 		root.free()
 
 
-## Makes every node under a model part of it, so packing keeps them.
-static func _own(node: Node, owner_node: Node) -> void:
+## Where the baked models of a model file are stored.
+static func baked_path(source: String) -> String:
+	return BAKED_FOLDER + source.get_file().get_basename() + ".scn"
+
+
+## The stamp of a model file and the bake scripts; a baked file must carry the same.
+## Scripts are read without carriage returns, so a checkout's line endings do not matter.
+static func source_stamp(source: String) -> String:
+	var parts: PackedStringArray = PackedStringArray([FileAccess.get_md5(source)])
+	for script: String in BAKE_SCRIPTS:
+		parts.append(FileAccess.get_file_as_string(script).replace("\r", "").md5_text())
+	return "-".join(parts)
+
+
+static func _baked_scene(source: String) -> PackedScene:
+	if _scenes.has(source):
+		return _scenes[source]
+	var path: String = baked_path(source)
+	var scene: PackedScene = load(path) if ResourceLoader.exists(path) else null
+	if scene == null:
+		push_error("Cannot load the baked models %s (run tools\\bake_models.cmd)" % path)
+		return null
+	_scenes[source] = scene
+	return scene
+
+
+static func _dress(node: Node) -> void:
+	if node is MeshInstance3D:
+		var instance: MeshInstance3D = node
+		var mesh: ArrayMesh = instance.mesh as ArrayMesh
+		if mesh:
+			ModelBaker.dress(mesh)
 	for child: Node in node.get_children():
-		child.owner = owner_node
-		_own(child, owner_node)
+		_dress(child)
 
 
 ## Frees the source models. Call when the library is no longer needed.

@@ -19,7 +19,8 @@ func test_every_building_model_fits_its_scored_boxes() -> void:
 	library.release()
 
 
-## Every landmark model hugs its scored boxes the same way the buildings do.
+## Every landmark model hugs its scored boxes the same way the buildings do, and so does
+## its winter twin (the bare great willow).
 func test_every_landmark_model_fits_its_scored_boxes() -> void:
 	var library: ModelLibrary = ModelLibrary.new()
 	for id: StringName in Landmarks.ids():
@@ -28,6 +29,35 @@ func test_every_landmark_model_fits_its_scored_boxes() -> void:
 		for part: AABB in parts:
 			boxes = boxes.merge(part)
 		_check_model(library, Landmarks.model_name(id), boxes)
+		var winter: String = Landmarks.model_name(id) + IslandNature.WINTER_SUFFIX
+		if library.has_model(winter):
+			_check_model(library, winter, boxes)
+	assert_bool(library.has_model("landmark_great_willow" + IslandNature.WINTER_SUFFIX)).is_true()
+	library.release()
+
+
+## The game loads only the baked models: each file must be baked from the model file and
+## the bake scripts as they are now (tools\bake_models.cmd), and its meshes come out of the
+## library with the shared materials.
+func test_baked_models_match_their_sources() -> void:
+	for path: String in ModelLibrary.PATHS:
+		var scene: PackedScene = load(ModelLibrary.baked_path(path))
+		assert_object(scene).override_failure_message(path).is_not_null()
+		if scene == null:
+			continue
+		var root: Node = scene.instantiate()
+		var stamp: String = str(root.get_meta(ModelLibrary.STAMP_META, ""))
+		root.free()
+		(
+			assert_str(stamp)
+			. override_failure_message(
+				"%s is older than its sources: run tools\\bake_models.cmd" % path
+			)
+			. is_equal(ModelLibrary.source_stamp(path))
+		)
+	var library: ModelLibrary = ModelLibrary.new()
+	var mesh: Mesh = library.mesh_of(ModelLibrary.feature_name(IslandFeature.Kind.PINE, 0))
+	assert_object(mesh.surface_get_material(0)).is_same(Materials.model_material())
 	library.release()
 
 
@@ -93,12 +123,10 @@ func test_every_model_is_baked_with_known_materials() -> void:
 
 
 func test_baking_keeps_every_triangle_and_writes_the_look() -> void:
-	var box: BoxMesh = BoxMesh.new()
-	var stone: StandardMaterial3D = StandardMaterial3D.new()
-	stone.resource_name = "stone"
-	box.material = stone
-	var source: Array = box.get_mesh_arrays()
-	var baked: ArrayMesh = ModelBaker.bake(box)
+	var source: Array = BoxMesh.new().get_mesh_arrays()
+	var parts: Array[Array] = [[source, &"stone"]]
+	var baked: ArrayMesh = ModelBaker.bake_arrays(parts)
+	assert_object(baked.surface_get_material(0)).is_same(Materials.model_material())
 	var arrays: Array = baked.surface_get_arrays(0)
 	var source_indices: PackedInt32Array = source[Mesh.ARRAY_INDEX]
 	var baked_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
@@ -116,6 +144,29 @@ func test_baking_keeps_every_triangle_and_writes_the_look() -> void:
 	assert_float(difference.abs()[difference.abs().max_axis_index()]).is_less(0.01)
 	assert_vector(looks[0]).is_equal(expected_look)
 	assert_float(looks[0].x).is_equal(float(Materials.Detail.STONE))
+
+
+## Stored models carry named surfaces and no material (dress sets it at load).
+func test_stored_bake_names_surfaces_for_dressing() -> void:
+	var arrays: Array = SphereMesh.new().get_mesh_arrays()
+	var source: ArrayMesh = ArrayMesh.new()
+	for surface_name: String in ["stone", "glass_clear"]:
+		source.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var named: StandardMaterial3D = StandardMaterial3D.new()
+		named.resource_name = surface_name
+		source.surface_set_material(source.get_surface_count() - 1, named)
+	var holder: MeshInstance3D = MeshInstance3D.new()
+	holder.mesh = source
+	ModelBaker.bake_tree_stored(holder)
+	var stored: ArrayMesh = holder.mesh
+	holder.free()
+	assert_int(stored.get_surface_count()).is_equal(2)
+	assert_str(stored.surface_get_name(0)).is_equal(ModelBaker.SOLID_SURFACE)
+	assert_str(stored.surface_get_name(1)).is_equal(ModelBaker.CLEAR_SURFACE)
+	assert_object(stored.surface_get_material(0)).is_null()
+	ModelBaker.dress(stored)
+	assert_object(stored.surface_get_material(0)).is_same(Materials.model_material())
+	assert_object(stored.surface_get_material(1)).is_same(Materials.glass_material())
 
 
 func test_model_frame_matches_placement_points() -> void:

@@ -77,7 +77,7 @@ so dawn stays warm in every season).
 | Spring | Fresh moss green, little straw, no russet, many white and pink flowers | Fresh green, about one tree in three in white or pink blossom | Sun a little cooler, sky a little cleaner blue |
 | Summer | Drier: more straw, a touch of russet, olive litter | Deep green, no blossom | A whiter sun, a deeper blue sky |
 | Autumn | The slice look: straw, russet and leaf litter | Gold, red and orange as modelled | The slice look |
-| Winter | Snow over everything that faces up (drifts, grass tips through it, less under pines, glints), frozen lakes | Bare brown-grey crowns, pines dark under snow | Low warm sun, long blue shadows (shade lit by a cool blue instead of only the sky), windows glow 1.6x at dusk, snowfall |
+| Winter (the great willow wears its bare twin, `landmark_great_willow_winter`: limbs, arching frosted branches and a curtain of ochre and rimed twigs, swapped by `IslandNature`) | Snow over everything that faces up (drifts, grass tips through it, less under pines, glints), frozen lakes | Bare brown-grey crowns, pines dark under snow | Low warm sun, long blue shadows (shade lit by a cool blue instead of only the sky), windows glow 1.6x at dusk, snowfall |
 
 The table also carries the shade tint and share, the window glow scale, the snow amount and
 the ambience (birds, crickets, wind). Snow is a view effect only: the model shader lays it

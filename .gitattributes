@@ -9,3 +9,5 @@
 *.mp3 binary
 *.webp binary
 *.jpg binary
+*.glb binary
+*.scn binary

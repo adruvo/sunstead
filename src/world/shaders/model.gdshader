@@ -4,9 +4,8 @@ shader_type spatial;
 // (plaster, grain, courses, tiles, leaves, cloth) and UV2.y carries flags (1 window glass,
 // 2 foliage, 3 a deciduous crown that follows the season, 4 a crown that follows it in one
 // colour and never flowers, the great willow, 5 turf that holds snow on steep sides). One
-// draw call per mesh instead
-// of one per named material. In winter snow lies on what faces up, except on the bare
-// willow (flag 4), which turns into a mass of golden hanging twigs with only a dusting.
+// draw call per mesh instead of one per named material. In winter snow lies on what faces
+// up.
 
 uniform sampler2DArray details : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray normals : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -27,9 +26,6 @@ uniform vec3 blossom_colour : source_color = vec3(0.96, 0.86, 0.88);
 // by the detail map so it lies in clumps; never on window glass.
 uniform float snow = 0.0;
 uniform vec3 snow_colour : source_color = vec3(0.93, 0.95, 0.98);
-// Winter twigs of the bare willow: young weeping willow shoots are gold, the gaps dark.
-uniform vec3 twig_colour : source_color = vec3(0.78, 0.6, 0.26);
-uniform vec3 twig_shadow : source_color = vec3(0.3, 0.22, 0.14);
 
 varying flat float layer;
 varying flat float flags;
@@ -64,16 +60,6 @@ void fragment() {
 		seasonal = mix(seasonal, blossom_colour * (0.85 + 0.15 * detail), flowering * speck);
 		albedo = mix(albedo, seasonal, crown_mix);
 	}
-	// The bare willow in snow: hanging strands (thin streaks down the crown, broken by a hash
-	// per column) instead of a white cap.
-	float bare = plain * snow;
-	if (bare > 0.0) {
-		vec2 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
-		float column = floor((UV.x + world.x * 0.7 + world.y * 0.4) * 90.0);
-		float strand = step(0.42, hash2(vec2(column, floor(UV.y * 6.0 + hash2(vec2(column, 3.0)) * 6.0))));
-		vec3 twigs = mix(twig_shadow, twig_colour * (0.8 + 0.4 * hash2(vec2(column, 7.0))), strand);
-		albedo = mix(albedo, twigs * (0.85 + 0.3 * luma_of(detail)), bare);
-	}
 	ALBEDO = albedo;
 	ROUGHNESS = COLOR.a;
 	NORMAL_MAP = texture(normals, uvw).rgb;
@@ -87,7 +73,7 @@ void fragment() {
 		float turf = 1.0 - step(0.5, abs(flags - 5.0));
 		float lowest = mix(0.42, -0.05, turf);
 		cover = smoothstep(lowest, lowest + 0.3, world_normal.y + clump * 0.45);
-		cover *= snow * (1.0 - glass) * (1.0 - 0.8 * plain);
+		cover *= snow * (1.0 - glass);
 		ALBEDO = mix(albedo, snow_colour * (0.92 + 0.08 * luma_of(detail)), cover);
 		ROUGHNESS = mix(COLOR.a, 0.6, cover);
 	}

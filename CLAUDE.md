@@ -44,7 +44,8 @@ tools\bot.cmd                        bot plays Emberhollow for several seeds
 tools\bench.cmd [frames]             performance bench of the busiest island
 tools\review.cmd [label] [WxH]       fixed-view look shots of the busiest island in out\review
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
-tools\build_models.cmd               Blender scripts in art\blender to assets\models
+tools\build_models.cmd               Blender scripts in art\blender to assets\models, then bakes
+tools\bake_models.cmd                bake assets\models\*.glb into assets\models\baked (commit both)
 tools\export.cmd [demo]              release builds in build\
 tools\fetch_godotsteam.cmd           download the GodotSteam binaries (once per clone)
 tools\steam_check.cmd                check the Steam adapter against the running Steam client

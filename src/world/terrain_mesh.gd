@@ -18,15 +18,22 @@ const PINE_REACH: float = 1.0
 ## the sea bed mesh without a step.
 const BORDER_BLEND: float = 2.0
 
+## Triangle lists of the grids, by (columns, rows); the same for every island.
+static var _indices: Dictionary[Vector2i, PackedInt32Array] = {}
+
 
 ## Height of the visible ground: the island down to a little under the waterline, then
 ## blending into a bed that falls away with the distance past the coast. Continuous at the
 ## edge of the grid.
+## Dry land is the heightfield itself; only wet ground asks the coast for the sea bed
+## (the costly part, about ten calls per vertex of the land mesh).
 static func ground_height(field: Heightfield, coast: IslandRecipe, x: float, z: float) -> float:
-	var deep: float = _deep(coast, x, z)
 	if x < 0.0 or z < 0.0 or x > float(field.width) or z > float(field.depth):
-		return deep
+		return _deep(coast, x, z)
 	var land: float = field.height_at(minf(x, field.width - 0.0001), minf(z, field.depth - 0.0001))
+	if land >= 0.0:
+		return land
+	var deep: float = _deep(coast, x, z)
 	var under: float = clampf((-land - 0.2) / 0.5, 0.0, 1.0)
 	var edge: float = minf(minf(x, z), minf(field.width - x, field.depth - z))
 	var wet: float = clampf(-land / 0.2, 0.0, 1.0)
@@ -34,22 +41,26 @@ static func ground_height(field: Heightfield, coast: IslandRecipe, x: float, z: 
 	return lerpf(lerpf(land, minf(land, deep), under), deep, border)
 
 
-## coast: the island's recipe, whose coast_distance shapes the sea bed.
+## coast: the island's recipe, whose coast_distance shapes the sea bed. The ground is
+## sampled once on a padded grid of the vertex spacing; normals and hollows read the grid.
 static func land(terrain: IslandTerrain, coast: IslandRecipe) -> ArrayMesh:
 	var field: Heightfield = terrain.heightfield
 	var columns: int = field.width * STEPS_PER_CELL + 1
 	var rows: int = field.depth * STEPS_PER_CELL + 1
 	var step: float = 1.0 / float(STEPS_PER_CELL)
+	var grid: HeightGrid = HeightGrid.new(field, coast, columns, rows, step)
 	var vertices: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
 	var colours: PackedColorArray = PackedColorArray()
+	vertices.resize(columns * rows)
+	normals.resize(columns * rows)
+	colours.resize(columns * rows)
 	for row: int in rows:
 		for column: int in columns:
-			var x: float = column * step
-			var z: float = row * step
-			vertices.append(Vector3(x, ground_height(field, coast, x, z), z))
-			normals.append(_normal(field, coast, x, z))
-			colours.append(Color(_hollow(field, coast, x, z), 0.0, 0.0))
+			var index: int = row * columns + column
+			vertices[index] = Vector3(column * step, grid.at(column, row), row * step)
+			normals[index] = grid.normal(column, row)
+			colours[index] = Color(grid.hollow(column, row), 0.0, 0.0)
 	_mark_features(terrain, colours, columns, rows)
 	return _grid_mesh(vertices, normals, colours, columns, rows)
 
@@ -90,36 +101,53 @@ static func _grid_mesh(
 	rows: int
 ) -> ArrayMesh:
 	var uvs: PackedVector2Array = PackedVector2Array()
-	for vertex: Vector3 in vertices:
-		uvs.append(Vector2(vertex.x, vertex.z))
-	var indices: PackedInt32Array = PackedInt32Array()
-	for row: int in rows - 1:
-		for column: int in columns - 1:
-			var a: int = row * columns + column
-			var b: int = a + 1
-			var c: int = a + columns
-			var d: int = c + 1
-			indices.append_array([a, b, c, b, d, c])
+	var tangents: PackedFloat32Array = PackedFloat32Array()
+	uvs.resize(vertices.size())
+	tangents.resize(vertices.size() * 4)
+	for index: int in vertices.size():
+		var vertex: Vector3 = vertices[index]
+		uvs[index] = Vector2(vertex.x, vertex.z)
+		var normal: Vector3 = normals[index]
+		var tangent: Vector3 = (Vector3.RIGHT - normal * normal.x).normalized()
+		tangents[index * 4] = tangent.x
+		tangents[index * 4 + 1] = tangent.y
+		tangents[index * 4 + 2] = tangent.z
+		tangents[index * 4 + 3] = 1.0
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TANGENT] = tangents
 	arrays[Mesh.ARRAY_COLOR] = colours
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_INDEX] = indices
+	arrays[Mesh.ARRAY_INDEX] = _grid_indices(columns, rows)
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.regen_normal_maps()
 	return mesh
 
 
-## How much a point lies in a hollow: the ring around it is higher than it, 0 to 1.
-static func _hollow(field: Heightfield, coast: IslandRecipe, x: float, z: float) -> float:
-	var here: float = ground_height(field, coast, x, z)
-	var ring: float = 0.0
-	for offset: Vector2 in [Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.5), Vector2(0, -1.5)]:
-		ring += ground_height(field, coast, x + offset.x, z + offset.y)
-	return clampf((ring * 0.25 - here) * 2.2, 0.0, 1.0)
+## Two triangles per grid square. The UVs run along x and z, so the tangent is the x axis
+## laid onto the ground (what a tangent generator gives for this grid, without its cost).
+static func _grid_indices(columns: int, rows: int) -> PackedInt32Array:
+	var key: Vector2i = Vector2i(columns, rows)
+	if _indices.has(key):
+		return _indices[key]
+	var indices: PackedInt32Array = PackedInt32Array()
+	indices.resize((columns - 1) * (rows - 1) * 6)
+	var at: int = 0
+	for row: int in rows - 1:
+		for column: int in columns - 1:
+			var a: int = row * columns + column
+			var c: int = a + columns
+			indices[at] = a
+			indices[at + 1] = a + 1
+			indices[at + 2] = c
+			indices[at + 3] = a + 1
+			indices[at + 4] = c + 1
+			indices[at + 5] = c
+			at += 6
+	_indices[key] = indices
+	return indices
 
 
 static func _mark_features(
@@ -147,10 +175,46 @@ static func _mark_features(
 				colours[index] = colour
 
 
-static func _normal(field: Heightfield, coast: IslandRecipe, x: float, z: float) -> Vector3:
-	var e: float = 0.2
-	var left: float = ground_height(field, coast, x - e, z)
-	var right: float = ground_height(field, coast, x + e, z)
-	var back: float = ground_height(field, coast, x, z - e)
-	var front: float = ground_height(field, coast, x, z + e)
-	return Vector3(left - right, 2.0 * e, back - front).normalized()
+## Ground heights on the vertex grid of the land mesh with a border around it, so normals
+## and hollows near the edge read real ground.
+class HeightGrid:
+	## Grid steps around the vertices: the outer hollow ring reaches this far.
+	const PAD: int = 5
+	## The hollow ring: the average of two rings, 4 and 5 steps out (1.5 cells at 3 steps).
+	const RINGS: Array[int] = [4, 5]
+
+	var _heights: PackedFloat32Array = PackedFloat32Array()
+	var _stride: int = 0
+	var _step: float = 1.0
+
+	func _init(
+		field: Heightfield, coast: IslandRecipe, columns: int, rows: int, step: float
+	) -> void:
+		_step = step
+		_stride = columns + PAD * 2
+		_heights.resize(_stride * (rows + PAD * 2))
+		for row: int in rows + PAD * 2:
+			for column: int in _stride:
+				var x: float = (column - PAD) * step
+				var z: float = (row - PAD) * step
+				_heights[row * _stride + column] = TerrainMesh.ground_height(field, coast, x, z)
+
+	func at(column: int, row: int) -> float:
+		return _heights[(row + PAD) * _stride + column + PAD]
+
+	## Central difference over one step each way.
+	func normal(column: int, row: int) -> Vector3:
+		var left: float = at(column - 1, row)
+		var right: float = at(column + 1, row)
+		var back: float = at(column, row - 1)
+		var front: float = at(column, row + 1)
+		return Vector3(left - right, 2.0 * _step, back - front).normalized()
+
+	## How much a point lies in a hollow: the ring around it is higher than it, 0 to 1.
+	func hollow(column: int, row: int) -> float:
+		var ring: float = 0.0
+		for reach: int in RINGS:
+			ring += at(column + reach, row) + at(column - reach, row)
+			ring += at(column, row + reach) + at(column, row - reach)
+		ring /= RINGS.size() * 4.0
+		return clampf((ring - at(column, row)) * 2.2, 0.0, 1.0)

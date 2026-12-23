@@ -1,8 +1,10 @@
 extends Node
 ## Look review of the busiest island: the menu's showcase village opened as a run, shot
 ## from fixed views at fixed hours (overview, evening, a preview on grass and on sand, a
-## close-up). The same moments every time, so before and after a visual change can be laid
-## side by side. Run: tools\review.cmd [label] [WxH]   Shots in out/review/<label>/.
+## close-up), then every campaign landmark on its own island at play zoom and close up, and
+## the great willow in all four seasons. The same moments every time, so before and after
+## a visual change can be laid side by side.
+## Run: tools\review.cmd [label] [WxH]   Shots in out/review/<label>/.
 
 const SAVE_PATH: String = "user://review_save.json"
 const SETTINGS_PATH: String = "user://review_settings.cfg"
@@ -11,6 +13,9 @@ const GRASS_SPOT: Vector2 = Vector2(15.0, 18.0)
 const SAND_SPOT: Vector2 = Vector2(25.0, 15.0)
 const EAST_COAST: Vector2 = Vector2(23.0, 13.0)
 const PREFERRED: Array[StringName] = [&"watchtower", &"windmill", &"chapel", &"cottage"]
+## Camera zoom of the landmark shots: as seen while playing, and close.
+const PLAY_ZOOM: float = 0.3
+const CLOSE_ZOOM: float = 0.1
 
 ## Folder name under out/review, from --review=NAME.
 var argument: String = "current"
@@ -64,8 +69,54 @@ func _ready() -> void:
 	island.camera.snap()
 	await _wait(0.4)
 	await _shot("close_east")
+	for id: StringName in Islands.CAMPAIGN:
+		if not await _landmark_shots(id):
+			get_tree().quit(1)
+			return
 	print("REVIEW OK: %s" % ProjectSettings.globalize_path(_folder))
 	get_tree().quit(0)
+
+
+## Opens a fresh run of a campaign island and shoots its landmark; the great willow also
+## in every season. False when the island did not open.
+func _landmark_shots(id: StringName) -> bool:
+	var recipe: IslandRecipe = Islands.by_id(id).recipe
+	if recipe.landmark_ids.is_empty():
+		return true
+	var previous: int = get_tree().current_scene.get_instance_id()
+	Progress.set_run(Save.data, String(id), 11, [])
+	IslandScene.resume_requested = true
+	SceneRouter.go_to_game()
+	var island: IslandScene = await _island(previous)
+	if island == null:
+		return false
+	island.hud.visible = false
+	var cell: Vector2i = recipe.landmark_cells[0]
+	var field: Heightfield = island.run().state.terrain.heightfield
+	var focus: Vector3 = Vector3(
+		cell.x + 1.0, field.height_at(cell.x + 1.0, cell.y + 1.0), cell.y + 1.0
+	)
+	var seasons: Array[Seasons.Season] = [island.run().season()]
+	if recipe.landmark_ids[0] == Landmarks.GREAT_WILLOW:
+		seasons = [
+			Seasons.Season.SPRING,
+			Seasons.Season.SUMMER,
+			Seasons.Season.AUTUMN,
+			Seasons.Season.WINTER
+		]
+	for season: Seasons.Season in seasons:
+		island.world.set_season(season)
+		island.clock.set_season(Seasons.look(season))
+		island.clock.set_hour(15.0)
+		var season_name: String = Seasons.Season.keys()[season]
+		var label: String = "landmark_%s_%s" % [recipe.landmark_ids[0], season_name.to_lower()]
+		for zoom: float in [PLAY_ZOOM, CLOSE_ZOOM]:
+			island.camera.set_focus(focus, true)
+			island.camera.zoom = zoom
+			island.camera.snap()
+			await _wait(0.5)
+			await _shot("%s_%s" % [label, "play" if zoom == PLAY_ZOOM else "close"])
+	return true
 
 
 func _pick_building(island: IslandScene) -> void:
@@ -134,11 +185,16 @@ func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
 
 
-func _island() -> IslandScene:
+## The island scene once it has opened and replaced the scene with the id previous.
+func _island(previous: int = 0) -> IslandScene:
 	for attempt: int in 80:
 		await _wait(0.1)
 		var scene: IslandScene = get_tree().current_scene as IslandScene
-		if scene != null and scene.mode != IslandScene.Mode.LOADING:
+		if (
+			scene != null
+			and scene.get_instance_id() != previous
+			and scene.mode != IslandScene.Mode.LOADING
+		):
 			return scene
 	printerr("REVIEW: the island did not open")
 	return null

@@ -127,6 +127,37 @@ class Part:
         bmesh.ops.recalc_face_normals(piece, faces=piece.faces[:])
         self.take(piece, name, Matrix.Identity(4), smooth=smooth)
 
+    def tube(self, points, radii, name, sides=6):
+        """A round tube through game-space points with a radius at each point (branches,
+        twigs). The rings are carried along the path, so a bending tube does not twist."""
+        piece = bmesh.new()
+        path = [g(*p) for p in points]
+        rings = []
+        side = None
+        for i, here in enumerate(path):
+            ahead = path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]
+            ahead.normalize()
+            if side is None:
+                helper = Vector((0.0, 0.0, 1.0)) if abs(ahead.z) < 0.9 else Vector((1.0, 0.0, 0.0))
+                side = ahead.cross(helper).normalized()
+            else:
+                side = (side - ahead * side.dot(ahead)).normalized()
+            other = ahead.cross(side).normalized()
+            ring_verts = []
+            for k in range(sides):
+                angle = 2 * math.pi * k / sides
+                offset = (side * math.cos(angle) + other * math.sin(angle)) * radii[i]
+                ring_verts.append(piece.verts.new(here + offset))
+            rings.append(ring_verts)
+        for lower, upper in zip(rings, rings[1:]):
+            for k in range(sides):
+                j = (k + 1) % sides
+                piece.faces.new([lower[k], lower[j], upper[j], upper[k]])
+        piece.faces.new(list(reversed(rings[0])))
+        piece.faces.new(rings[-1])
+        bmesh.ops.recalc_face_normals(piece, faces=piece.faces[:])
+        self.take(piece, name, Matrix.Identity(4), smooth=True)
+
     def blob(self, centre, radius, name, squash=1.0, rings=7, sides=12, seed=0, rough=0.12):
         """Lumpy ball: a crown of leaves or a rock. radius per axis via squash on y."""
         piece = bmesh.new()
