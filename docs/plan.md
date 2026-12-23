@@ -90,6 +90,21 @@ notes are fixed (ice, winter grade, ice house card, island open time, frozen fal
 demo export (3 islands), store capsule and trailer shots from the time-lapse. Done: Steam
 Deck Verified checklist all yes, demo build tested.
 
+State (2026-12-23): done without the device. 16 achievements (`Achievements`,
+`AchievementRules`), rich presence with tokens in EN and SK (`ci/steam/rich_presence.vdf`),
+Steam Input action manifest (`ci/steam/game_actions.vdf`), demo with its own island order
+and a "Get the full game" button (export built and started), every store capsule and five
+screenshots from the game (`tools\capsules.cmd`, `store/`), Deck preset measured at
+1280x800 on the desktop, the Deck checklist items that need no device answered in
+release.md. Director's M5 notes fixed: no invented players (offline shows only the
+player's own score), tests isolated from the real user folder with a guard, fourteen
+island families with bays, spits, twin isles, atolls, lakes, rivers and cliffs, the bare
+winter willow, a 512 px endless picture.
+
+**OWNER GATE**: the real Steam Deck check (play the Linux build on a Deck, frame time on
+the Deck preset, glyphs, suspend and resume) and the Steamworks setup on the own app ids
+(achievements, rich presence file, Steam Input configuration, store assets, demo app).
+
 ## M7 - Release candidate
 
 Bug bash, balance pass with bot data and playtest notes, localisation review of SK by a

@@ -1,0 +1,55 @@
+"lang"
+{
+	"english"
+	{
+		"tokens"
+		{
+			"#Status_Menu" "At the harbour, choosing an island"
+			"#Status_Campaign" "Building {#Island_%island%}, {#Season_%season%}, week %week%"
+			"#Status_Endless" "Building an endless island, {#Season_%season%}, week %week%"
+			"#Status_Daily" "Building today's island, {#Season_%season%}, week %week%"
+			"#Island_firstlight_skerry" "Firstlight Skerry"
+			"#Island_willow_holm" "Willow Holm"
+			"#Island_bellrock" "Bellrock"
+			"#Island_saltmeadow" "Saltmeadow"
+			"#Island_hightide_isle" "Hightide Isle"
+			"#Island_lark_fell" "Lark Fell"
+			"#Island_emberhollow" "Emberhollow"
+			"#Island_cider_point" "Cider Point"
+			"#Island_rookstack" "Rookstack"
+			"#Island_frostmere" "Frostmere"
+			"#Island_lantern_key" "Lantern Key"
+			"#Island_longnight" "Longnight"
+			"#Season_spring" "spring"
+			"#Season_summer" "summer"
+			"#Season_autumn" "autumn"
+			"#Season_winter" "winter"
+		}
+	}
+	"slovak"
+	{
+		"tokens"
+		{
+			"#Status_Menu" "V prístave, vyberá si ostrov"
+			"#Status_Campaign" "Stavia na ostrove {#Island_%island%}, {#Season_%season%}, týždeň %week%"
+			"#Status_Endless" "Stavia na nekonečnom ostrove, {#Season_%season%}, týždeň %week%"
+			"#Status_Daily" "Stavia na dnešnom ostrove, {#Season_%season%}, týždeň %week%"
+			"#Island_firstlight_skerry" "Útes Prvého svetla"
+			"#Island_willow_holm" "Vŕbový ostrovček"
+			"#Island_bellrock" "Zvonová skala"
+			"#Island_saltmeadow" "Slaná lúka"
+			"#Island_hightide_isle" "Ostrov prílivu"
+			"#Island_lark_fell" "Škovránčí vrch"
+			"#Island_emberhollow" "Žeravá dolina"
+			"#Island_cider_point" "Jablčný mys"
+			"#Island_rookstack" "Havrania skala"
+			"#Island_frostmere" "Mrazivé pleso"
+			"#Island_lantern_key" "Lampášový ostrov"
+			"#Island_longnight" "Dlhá noc"
+			"#Season_spring" "jar"
+			"#Season_summer" "leto"
+			"#Season_autumn" "jeseň"
+			"#Season_winter" "zima"
+		}
+	}
+}

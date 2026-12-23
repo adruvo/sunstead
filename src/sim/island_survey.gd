@@ -2,7 +2,7 @@ class_name IslandSurvey
 extends RefCounted
 ## Reads a shaped island for the generator: where a landmark would stand best, and whether
 ## the island is good to play (room to build for a long endless run, a shore for the huts,
-## one main land instead of scattered rocks, every building fits somewhere).
+## a few real pieces of land instead of scattered rocks, every building fits somewhere).
 
 enum Fault { NONE, SMALL, LARGE, EDGE, SCATTERED, CRAMPED, SHORE, NO_LANDMARK, MISFIT }
 ## How a landmark likes to stand: on the heights, on flat ground, in a low meadow, or on
@@ -15,8 +15,13 @@ const MAX_LAND: int = 560
 const MIN_FREE: int = 230
 ## Shore cells a fishing hut fits on.
 const MIN_SHORE: int = 14
-## The largest piece of land must hold this share of all land.
-const MAIN_SHARE: float = 0.92
+## Pieces of land smaller than this are scraps: together they stay under SCRAP_SHARE of
+## all land. Bigger pieces (the main island, a twin, islets) count up to MAX_PIECES.
+const SCRAP_CELLS: int = 8
+const SCRAP_SHARE: float = 0.04
+const MAX_PIECES: int = 4
+## The largest piece holds at least this share: twins are two real halves, islets small.
+const MAIN_SHARE: float = 0.45
 ## Cells along the edge of the grid that stay sea.
 const BORDER: int = 2
 ## Landmarks stand at least this far from the edge of the grid.
@@ -31,6 +36,7 @@ const GROUNDS: Dictionary[StringName, Ground] = {
 	Landmarks.CIDER_MILL: Ground.FLAT,
 	Landmarks.GREAT_WILLOW: Ground.MEADOW,
 	Landmarks.TIDE_STONE: Ground.SHORE,
+	Landmarks.WRECK: Ground.SHORE,
 	Landmarks.LANTERN_ARCH: Ground.SHORE,
 }
 
@@ -54,7 +60,7 @@ static func fault(terrain: IslandTerrain) -> Fault:
 		return Fault.SMALL
 	if land > MAX_LAND:
 		return Fault.LARGE
-	if float(largest_land(field)) < float(land) * MAIN_SHARE:
+	if scattered(field, land):
 		return Fault.SCATTERED
 	if terrain.landmark() == null:
 		return Fault.NO_LANDMARK
@@ -80,10 +86,29 @@ static func count_fits(state: IslandState, kind: BuildingKind) -> int:
 	return count
 
 
-## Cells of the largest four-connected piece of land.
-static func largest_land(field: Heightfield) -> int:
+## True when the land falls apart into too many pieces or too much scrap.
+static func scattered(field: Heightfield, land: int) -> bool:
+	var pieces: Array[int] = land_pieces(field)
+	var scrap: int = 0
+	var real: int = 0
+	var biggest: int = 0
+	for piece: int in pieces:
+		biggest = maxi(biggest, piece)
+		if piece < SCRAP_CELLS:
+			scrap += piece
+		else:
+			real += 1
+	return (
+		real > MAX_PIECES
+		or float(scrap) > float(land) * SCRAP_SHARE
+		or float(biggest) < float(land) * MAIN_SHARE
+	)
+
+
+## Sizes of the four-connected pieces of land.
+static func land_pieces(field: Heightfield) -> Array[int]:
 	var seen: Dictionary[Vector2i, bool] = {}
-	var best: int = 0
+	var pieces: Array[int] = []
 	var sides: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 	for z: int in field.depth:
 		for x: int in field.width:
@@ -101,14 +126,16 @@ static func largest_land(field: Heightfield) -> int:
 					if not seen.has(next) and field.is_land(next):
 						seen[next] = true
 						open.append(next)
-			best = maxi(best, size)
-	return best
+			pieces.append(size)
+	return pieces
 
 
 ## The best spot for a landmark: (x, z, quarter turns) of its top-left cell, or z = -1
-## when it fits nowhere. Spots towards the south (the camera's usual side) and a little
-## chance keep the choice from looking machine-made.
-static func landmark_spot(field: Heightfield, id: StringName, rng: SimRng) -> Vector3i:
+## when it fits nowhere or only inside the taken areas. Spots towards the south (the
+## camera's usual side) and a little chance keep the choice from looking machine-made.
+static func landmark_spot(
+	field: Heightfield, id: StringName, rng: SimRng, taken: Array[Rect2i] = []
+) -> Vector3i:
 	var size: Vector2i = Landmarks.footprint(id)
 	var ground: Ground = GROUNDS.get(id, Ground.FLAT)
 	var best: Vector3i = Vector3i(0, -1, 0)
@@ -118,7 +145,10 @@ static func landmark_spot(field: Heightfield, id: StringName, rng: SimRng) -> Ve
 		var turned: Vector2i = Vector2i(size.y, size.x) if turn == 1 else size
 		for z: int in range(LANDMARK_MARGIN, field.depth - LANDMARK_MARGIN - turned.y + 1):
 			for x: int in range(LANDMARK_MARGIN, field.width - LANDMARK_MARGIN - turned.x + 1):
-				var score: float = spot_score(field, Rect2i(Vector2i(x, z), turned), ground)
+				var area: Rect2i = Rect2i(Vector2i(x, z), turned)
+				if taken.any(func(other: Rect2i) -> bool: return other.intersects(area)):
+					continue
+				var score: float = spot_score(field, area, ground)
 				if score == -INF:
 					continue
 				score += 0.25 * (float(z) - middle.y) / middle.y + rng.range_float(0.0, 0.3)

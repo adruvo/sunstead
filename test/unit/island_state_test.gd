@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## IslandState, Placement, PlacementPreview, IslandSnapshot, Scorer and BuildingKind.
 
 var _island: IslandDef

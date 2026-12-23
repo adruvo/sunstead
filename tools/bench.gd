@@ -9,7 +9,8 @@ extends Node
 ## It also reads the GPU and CPU render time of the window's viewport every frame, which
 ## another program on the GPU disturbs less than the frame time. "--without=Ice,Snowfall"
 ## hides those nodes of the island world (by name: Ice, Snowfall, Dressing, Nature, Life,
-## Water) before measuring, to find what a frame costs.
+## Water) before measuring, to find what a frame costs. "--quality=deck" measures on that
+## graphics preset (tools\bench.cmd 300 "" "" deck, at 1280x800 for the Steam Deck).
 
 const SAVE_PATH: String = "user://bench_save.json"
 const SETTINGS_PATH: String = "user://bench_settings.cfg"
@@ -32,6 +33,11 @@ func _ready() -> void:
 			DirAccess.remove_absolute(path)
 	Settings.use_path(SETTINGS_PATH)
 	Save.use_path(SAVE_PATH)
+	Platform.use_storage("user://bench_platform.json")
+	var quality: String = DevTools.argument(DevTools.user_arguments(), "--quality")
+	if DevTools.QUALITY.has(quality):
+		Settings.set_quality(DevTools.QUALITY[quality])
+		print("BENCH quality preset: %s" % quality)
 	var only: String = DevTools.argument(DevTools.user_arguments(), "--island")
 	if only.is_empty():
 		var actions: Array[Dictionary] = []

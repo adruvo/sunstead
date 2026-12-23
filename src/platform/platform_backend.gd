@@ -77,6 +77,12 @@ func store_stats() -> bool:
 	return false
 
 
+## True when boards hold other players' scores (a store platform); false when a board
+## holds the player's own score only.
+func has_online_boards() -> bool:
+	return false
+
+
 # Leaderboards. A board is made the first time it is used (daily boards have new names
 # every day). Scores are higher-is-better whole numbers.
 
@@ -127,3 +133,11 @@ func set_rich_presence(_key: String, _value: String) -> bool:
 
 func clear_rich_presence() -> void:
 	pass
+
+
+## Replaces all rich presence keys with these (RichPresence builds them).
+func show_presence(keys: Dictionary[String, String]) -> void:
+	clear_rich_presence()
+	for key: String in keys:
+		if not set_rich_presence(key, keys[key]):
+			push_warning("Rich presence key %s was not set" % key)

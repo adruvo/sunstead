@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## The logo of the engine must never stand for the game: not on the exe, not on the window
 ## or the taskbar, not on the first screen.
 

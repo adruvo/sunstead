@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 ## On a pad the view follows the cursor, so panning has no button of its own.
 const KEYBOARD_ONLY: Array[StringName] = [&"pan_up", &"pan_down", &"pan_left", &"pan_right"]

@@ -11,6 +11,19 @@ var radius: float = 12.0
 var wobble: float = 0.35
 var base_height: float = 0.5
 var noise_height: float = 0.18
+## How far inland (share of the coast distance) the ground takes to rise from the sea to
+## base_height: wide sandy beaches at 0.35, steep shores below 0.15.
+var shore: float = 0.35
+## A side of the island (a unit direction from the centre) whose shore rises as steeply
+## as cliff_shore: a cliff coast facing one way, a beach on the other. Zero: no cliffs.
+var cliff_side: Vector2 = Vector2.ZERO
+var cliff_shore: float = 0.06
+## Sea cut into the land: circles (x, z, radius) that make bays, coves, straits and
+## lagoons, with a beach around their rim.
+var bites: Array[Vector3] = []
+## Rivers: lines from (x, z) to (z, w) in cells dug below the sea, with shape (width, depth).
+var channel_lines: Array[Vector4] = []
+var channel_shapes: Array[Vector2] = []
 ## Ridges: line from (x, y) to (z, w) in cells, with shape (width, height).
 var ridge_lines: Array[Vector4] = []
 var ridge_shapes: Array[Vector2] = []
@@ -66,6 +79,59 @@ func add_land(at: Vector2, radii: Vector2, axis: Vector2, height_share: float) -
 	return self
 
 
+func add_bite(at: Vector2, bite_radius: float) -> IslandRecipe:
+	bites.append(Vector3(at.x, at.y, bite_radius))
+	return self
+
+
+func add_channel(from: Vector2, to: Vector2, channel_width: float, depth: float) -> IslandRecipe:
+	channel_lines.append(Vector4(from.x, from.y, to.x, to.y))
+	channel_shapes.append(Vector2(channel_width, depth))
+	return self
+
+
+## Grows the coast, relief and water of the recipe about a point by a factor (heights
+## stay). The generator draws its families at one size and scales each island.
+func scale_about(at: Vector2, factor: float) -> void:
+	centre = at + (centre - at) * factor
+	radius *= factor
+	for index: int in land_blobs.size():
+		var blob: Vector4 = land_blobs[index]
+		var middle: Vector2 = at + (Vector2(blob.x, blob.y) - at) * factor
+		land_blobs[index] = Vector4(middle.x, middle.y, blob.z * factor, blob.w * factor)
+	for index: int in hills.size():
+		var hill: Vector4 = hills[index]
+		var middle: Vector2 = at + (Vector2(hill.x, hill.y) - at) * factor
+		hills[index] = Vector4(middle.x, middle.y, hill.z * factor, hill.w)
+	for index: int in bites.size():
+		var bite: Vector3 = bites[index]
+		var middle: Vector2 = at + (Vector2(bite.x, bite.y) - at) * factor
+		bites[index] = Vector3(middle.x, middle.y, bite.z * factor)
+	_scale_lines(ridge_lines, ridge_shapes, at, factor)
+	_scale_lines(channel_lines, channel_shapes, at, factor)
+
+
+static func _scale_lines(
+	lines: Array[Vector4], shapes: Array[Vector2], at: Vector2, factor: float
+) -> void:
+	for index: int in lines.size():
+		var line: Vector4 = lines[index]
+		var from: Vector2 = at + (Vector2(line.x, line.y) - at) * factor
+		var to: Vector2 = at + (Vector2(line.z, line.w) - at) * factor
+		lines[index] = Vector4(from.x, from.y, to.x, to.y)
+		shapes[index] = Vector2(shapes[index].x * factor, shapes[index].y)
+
+
+## How far inside a bite a point is, in cells (negative outside it).
+func bite_depth(x: float, z: float) -> float:
+	var deepest: float = -INF
+	for bite: Vector3 in bites:
+		var dx: float = x - bite.x
+		var dz: float = z - bite.y
+		deepest = maxf(deepest, bite.z - sqrt(dx * dx + dz * dz))
+	return deepest
+
+
 func add_landmark(id: StringName, cell: Vector2i, quarter_turns: int) -> IslandRecipe:
 	landmark_ids.append(id)
 	landmark_cells.append(cell)
@@ -81,6 +147,8 @@ func coast_distance(x: float, z: float) -> float:
 		var blob: Vector4 = land_blobs[index]
 		var reach: float = (blob.z + blob.w) * 0.5
 		best = minf(best, (blob_distance(index, x, z) - 1.0) * reach)
+	if not bites.is_empty():
+		best = maxf(best, bite_depth(x, z))
 	return best
 
 

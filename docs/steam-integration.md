@@ -79,7 +79,7 @@ for the daily island):
 | stats | `getStatInt` / `setStatInt` on `NumGames`, `getStatFloat` / `setStatFloat` on `FeetTraveled`, `storeStats`. The first run raised both and a new process read the stored values back, so write, store and reload work without any `requestCurrentStats` |
 | achievement | `setAchievement`, `getAchievement`, `clearAchievement` on `ACH_WIN_ONE_GAME` (cleared again, not stored) |
 | DLC | `isDLCInstalled` answers false for an id the account does not own |
-| rich presence | `setRichPresence` true, `clearRichPresence` |
+| rich presence | `setRichPresence` true, `clearRichPresence`; since M6 (2026-12-23) with the game's own keys (`steam_display` = `#Status_Campaign`, `island`, `season`, `week`); app 480 has no tokens, so how the text reads in the friends list needs the own app |
 | leaderboards (2026-12-23) | `findOrCreateLeaderboard("sunstead_check", 2, 1)` made the board, `uploadLeaderboardScore(1, true, [], handle)` answered success with global rank 1, `downloadLeaderboardEntries` answered the top (1 to 10, global), around the user (-2 to 2) and friends (1 to 100), each with the player's own row; names through `getFriendPersonaName` |
 | shutdown | `storeStats`, `steamShutdown` |
 
@@ -95,6 +95,45 @@ Side effect of the first check run, to be honest about it: the Spacewar stats ar
 only, so `NumGames` went from 0 to 1 and `FeetTraveled` from 0 to 1.5 on the account that
 ran it and Steam refused to set them back. The check now writes the current value back by
 default; `tools\steam_check.cmd --write-stats` raises them on purpose.
+
+## Steamworks setup files (M6)
+
+Made by `python tools/steam_files.py` from `locale/strings.csv` (lint checks they are up to
+date):
+
+- `ci/steam/rich_presence.vdf`: upload in Steamworks > Community > Rich Presence. Tokens
+  `#Status_Menu`, `#Status_Campaign`, `#Status_Endless`, `#Status_Daily`, `#Island_<id>`
+  for the twelve islands and `#Season_<word>`, English and Slovak. The status texts nest
+  tokens: "Building {#Island_%island%}, {#Season_%season%}, week %week%".
+- `ci/steam/game_actions.vdf`: the Steam Input in-game actions file
+  (`game_actions_<appid>.vdf`), two action sets (Menu, Island), every pad action with an
+  English and Slovak name. The game reads the pad through Godot's own input (no Steam
+  Input API calls), so Steam uses the gamepad template; the file names the actions for a
+  bundled configuration the owner makes in the Steam Input configurator.
+
+Achievements to create in Steamworks > Stats & Achievements (api name, English, Slovak):
+
+| Api name | Name | Description | SK name | SK description |
+| --- | --- | --- | --- | --- |
+| ACH_FIRST_LIGHT | First light | Place your first building. | Prvé svetlo | Postav prvú budovu. |
+| ACH_FIRST_WEEK | A week of work | Reach a new week on any island. | Týždeň práce | Dosiahni nový týždeň na ľubovoľnom ostrove. |
+| ACH_ONE_SUN | One sun | Earn a sun on a campaign island. | Jedno slnko | Získaj slnko na ostrove kampane. |
+| ACH_THREE_SUNS | Three suns | Earn all three suns on a campaign island. | Tri slnká | Získaj všetky tri slnká na ostrove kampane. |
+| ACH_SPRING | Spring | Earn a sun on every spring island. | Jar | Získaj slnko na každom jarnom ostrove. |
+| ACH_SUMMER | Summer | Earn a sun on every summer island. | Leto | Získaj slnko na každom letnom ostrove. |
+| ACH_AUTUMN | Autumn | Earn a sun on every autumn island. | Jeseň | Získaj slnko na každom jesennom ostrove. |
+| ACH_WINTER | Winter | Earn a sun on every winter island. | Zima | Získaj slnko na každom zimnom ostrove. |
+| ACH_YEAR_TURNED | The year turns | Earn a sun on Longnight. | Rok sa otočil | Získaj slnko na ostrove Dlhá noc. |
+| ACH_EVERY_SUN | Every sun | Earn three suns on all twelve islands. | Všetky slnká | Získaj tri slnká na všetkých dvanástich ostrovoch. |
+| ACH_BRIGHT_IDEA | Bright idea | Place a building worth 20 points or more at once. | Jasný nápad | Polož budovu, ktorá naraz prinesie 20 bodov alebo viac. |
+| ACH_DEEP_SHADE | Deep shade | Keep a mushroom shed at full points under the summer sun. | Hlboký tieň | Udrž hubáreň na plných bodoch pod letným slnkom. |
+| ACH_HARBOUR_LIGHT | Harbour light | Build a lighthouse that counts four fishing huts. | Prístavné svetlo | Postav maják, ktorý počíta štyri rybárske chatrče. |
+| ACH_HUNDRED_ROOFS | A hundred roofs | Place 100 buildings. | Sto striech | Postav 100 budov. |
+| ACH_DAILY | Today's island | Finish a try on the daily island. | Dnešný ostrov | Dokonči pokus na dennom ostrove. |
+| ACH_WHOLE_YEAR | A whole year | Reach week 13 of an endless or daily run. | Celý rok | Dosiahni 13. týždeň v nekonečnej alebo dennej hre. |
+
+On app 480 only Valve's `ACH_WIN_ONE_GAME` exists, so the game's own api names were not
+unlocked against Steam; the calls are the same ones proven above.
 
 ## What could not be verified on app 480
 

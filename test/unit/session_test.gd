@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## IslandSession (saving, replay, achievements), Onboarding and PlacementCursor.
 
 var _saved: int = 0
@@ -60,7 +60,7 @@ func test_placements_unlock_achievements_and_count_stats() -> void:
 		Islands.EMBERHOLLOW, 3, save, backend, _persist
 	)
 	_play(session, 2)
-	assert_bool(backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_FIRST_LIGHT)).is_true()
+	assert_bool(backend.is_achievement_unlocked(Achievements.FIRST_LIGHT)).is_true()
 	assert_int(Progress.stat(save, "placements")).is_equal(2)
 	session.watched_day()
 	assert_int(Progress.stat(save, "days_watched")).is_equal(1)
@@ -77,7 +77,7 @@ func test_a_finished_run_records_progress_and_clears_the_saved_run() -> void:
 	assert_bool(Progress.has_run(save)).is_false()
 	assert_int(session.best()).is_equal(session.run.score)
 	assert_bool(session.new_best).is_true()
-	assert_bool(backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_FIRST_WEEK)).is_true()
+	assert_bool(backend.is_achievement_unlocked(Achievements.FIRST_WEEK)).is_true()
 
 
 ## An endless run keeps its best by first season and opens nothing in the campaign; a
@@ -87,7 +87,9 @@ func test_endless_and_daily_runs_record_their_own_bests() -> void:
 	var backend: NullBackend = NullBackend.new("")
 	var endless_id: StringName = EndlessIslands.endless_id(Seasons.Season.SUMMER, 8)
 	var endless: IslandSession = IslandSession.start(endless_id, 2, save, backend, _persist)
-	assert_str(str(backend.rich_presence()["status"])).starts_with("endless island, summer")
+	assert_dict(backend.rich_presence()).is_equal(
+		{"steam_display": RichPresence.ENDLESS, "season": "summer", "week": "1"}
+	)
 	_play(endless, 400)
 	assert_int(endless.run.phase).is_equal(RunState.Phase.ENDED)
 	assert_bool(endless.new_best).is_true()

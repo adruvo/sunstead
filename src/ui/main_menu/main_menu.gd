@@ -32,6 +32,7 @@ func _ready() -> void:
 	_demo_badge.visible = Platform.entitlements.is_demo()
 	_endless.visible = not Platform.entitlements.is_demo()
 	_send_pending_daily()
+	Platform.backend.show_presence(RichPresence.menu())
 	_version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_version.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", ""))
 	_hints.text_variation = &"HudSmallLabel"

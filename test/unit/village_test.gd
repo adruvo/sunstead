@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## The view's village and ground maths: footpaths, yard props inside their own cells, the
 ## sea bed falling away, dressing hidden under buildings and paths, the merged shadow of a
 ## sample, framing points, walkers on their paths.

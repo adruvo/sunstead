@@ -1,5 +1,6 @@
-extends GdUnitTestSuite
-## Leaderboards through PlatformBackend: NullBackend, SteamBackend over FakeSteam,
+extends IsolatedSuite
+## Leaderboards through PlatformBackend: NullBackend (the player's own score only),
+## FixtureBoards (a test board with other players), SteamBackend over FakeSteam,
 ## LeaderboardEntry, DailyBoard and the endless and daily records of Progress.
 
 const DAY: StringName = &"daily_20270104"
@@ -10,6 +11,7 @@ var _persisted: int = 0
 
 
 func before_test() -> void:
+	super()
 	_received.clear()
 	_submitted.clear()
 	_persisted = 0
@@ -29,11 +31,10 @@ func _persist() -> void:
 	_persisted += 1
 
 
-func _null_with_rivals() -> NullBackend:
-	var backend: NullBackend = NullBackend.new("")
-	backend.initialize()
+func _fixture_with_rivals() -> FixtureBoards:
+	var backend: FixtureBoards = FixtureBoards.new()
 	for index: int in 9:
-		backend.add_local_score("board", "rival_%d" % index, "Rival %d" % index, 100 * index)
+		backend.add_score("board", "rival_%d" % index, "Rival %d" % index, 100 * index)
 	return backend
 
 
@@ -50,8 +51,59 @@ func test_the_base_backend_answers_with_failure() -> void:
 		assert_bool(answer[2]).is_false()
 
 
-func test_null_backend_ranks_keeps_best_and_answers_views() -> void:
-	var backend: NullBackend = _null_with_rivals()
+## Offline nobody else is on a board: every view is the player's own best, unnamed (the
+## list calls it "You"), and the backend says its boards are not online.
+func test_null_backend_boards_hold_the_player_alone() -> void:
+	var backend: NullBackend = NullBackend.new("")
+	backend.initialize()
+	_listen(backend)
+	assert_bool(backend.has_online_boards()).is_false()
+	backend.fetch_top("board")
+	var before: Array[LeaderboardEntry] = _received[0][1]
+	assert_int(before.size()).is_equal(0)
+	backend.submit_score("board", 450)
+	backend.submit_score("board", 10)
+	assert_array(_submitted).is_equal([["board", true, 1], ["board", true, 1]])
+	backend.fetch_top("board", 3)
+	backend.fetch_around_player("board", 1, 1)
+	backend.fetch_friends("board")
+	for answer: Array in _received.slice(1):
+		var rows: Array[LeaderboardEntry] = answer[1]
+		assert_int(rows.size()).is_equal(1)
+		assert_int(rows[0].score).is_equal(450)
+		assert_bool(rows[0].is_local_player).is_true()
+		assert_str(rows[0].player_name).is_empty()
+
+
+## A file from before the change kept rows of other names; only the player's row is read.
+func test_null_backend_drops_foreign_rows_of_an_old_file() -> void:
+	var path: String = create_temp_dir("old_boards").path_join("platform.json")
+	var old: Dictionary = {
+		"boards":
+		{
+			"daily_x":
+			[
+				{"id": "rival_1", "name": "Marta", "score": 412, "details": []},
+				{"id": "local", "name": "Player", "score": 222, "details": []},
+			]
+		}
+	}
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	var backend: NullBackend = NullBackend.new(path)
+	backend.initialize()
+	_listen(backend)
+	backend.fetch_top("daily_x")
+	var rows: Array[LeaderboardEntry] = _received[0][1]
+	assert_int(rows.size()).is_equal(1)
+	assert_int(rows[0].score).is_equal(222)
+	backend.shutdown()
+	assert_str(FileAccess.get_file_as_string(path)).not_contains("Marta")
+
+
+func test_fixture_boards_rank_keep_best_and_answer_views() -> void:
+	var backend: FixtureBoards = _fixture_with_rivals()
 	_listen(backend)
 	backend.submit_score("board", 450)
 	assert_array(_submitted).is_equal([["board", true, 5]])
@@ -142,7 +194,7 @@ func test_steam_backend_fails_cleanly_when_boards_are_unreachable() -> void:
 
 func test_daily_board_sends_once_marks_sent_and_answers_views() -> void:
 	var save: Dictionary = SaveMigrations.defaults()
-	var backend: NullBackend = _null_with_rivals()
+	var backend: FixtureBoards = _fixture_with_rivals()
 	var board: DailyBoard = DailyBoard.new(backend, save, _persist, &"board")
 	board.received.connect(
 		func(view: DailyBoard.View, entries: Array[LeaderboardEntry], ok: bool) -> void:
@@ -243,6 +295,10 @@ func test_leaderboard_list_shows_rows_and_states() -> void:
 	entries[2].is_local_player = true
 	list.show_entries(entries)
 	assert_array(list.shown_names()).is_equal(["BOARD_SOMEONE", "Cy"])
+	entries[1].is_local_player = true
+	entries[2].is_local_player = false
+	list.show_entries(entries)
+	assert_array(list.shown_names()).is_equal(["Ada", "BOARD_YOU"])
 	list.show_state(LeaderboardList.State.FAILED)
 	assert_int(list.row_count()).is_equal(0)
 	list.show_entries([] as Array[LeaderboardEntry])

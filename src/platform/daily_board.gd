@@ -73,6 +73,11 @@ func fetch(view: View) -> void:
 			_backend.fetch_friends(board)
 
 
+## False offline: the board then holds the player's own score only.
+func online() -> bool:
+	return _backend.has_online_boards()
+
+
 ## Stops listening; the board can be dropped afterwards.
 func close() -> void:
 	if _backend.leaderboard_received.is_connected(_on_received):

@@ -239,23 +239,33 @@ open: every island can be replayed for more suns.
   the year (spring, summer, autumn, winter, spring...), thresholds keep growing, packs from the
   full table. Ends when stuck. Local best per season start.
 - **Daily**: Endless with the seed of the UTC date, one counted attempt per day, Steam
-  leaderboard per day (`findOrCreateLeaderboard`), friends and global views.
+  leaderboard per day (`findOrCreateLeaderboard`), friends and global views. Without Steam
+  the board shows only the player's own score, labelled as offline and local (M6: never
+  sample players a person could take for real ones).
 
 How it plays (M5):
 
-- **The island.** `IslandGenerator` shapes a 30x30 island from a seed with the campaign's
-  recipe parts. Each seed picks one of eight families the campaign taught: a wooded rise, a
-  spine, twin isles, a bay, a peninsula, a bowl under a ridge, a lake island, a tall fell,
-  sometimes with a headland. Groves go on the gentle middle ground, pines on the heights,
-  rocks on steep ground and the shore, and one landmark that suits the family stands where
-  its ground is (`IslandSurvey.GROUNDS`: the cairn and the bell rock high, the stone ring
-  and the cider mill flat, the willow on the meadow, the tide stone and the arch on the
-  shore). `IslandSurvey` rejects a shape that would play badly: too little or too much land
-  (300 to 560 cells), land at the map edge, scattered land (the main island under 92
-  percent), fewer than 230 cottage spots, fewer than 14 fishing hut spots, no landmark spot,
-  a landmark that blocks the land. The next attempt reshapes; the 24th is a plain rise.
-  The camera starts facing the landmark, never into the sun unless clearly better. Names
-  come from a list of 32 (`GEN_NAME_01` to `_32`).
+- **The island.** `IslandGenerator` shapes a 36x36 island from a seed with the campaign's
+  recipe parts and four more (M6): bites (coves, bays and the pinch of a tombolo),
+  channels (a river or a strait that cuts the land), a cliff side (a narrow shore ramp on
+  one side) and a shore width. Each seed picks one of fourteen families: a wooded rise, a
+  spine, twin isles, a tombolo (two isles on a sand bar), a bay, a spit, headlands
+  (fingers of land), an atoll with its lagoon, a lake island, a river island, a cliff
+  island, a bowl under a ridge, a tall fell and a main island with islets. Every family
+  has its own size range, coves and a headland come by chance, the shore is wide or
+  narrow, and the dressing is bare, open or wooded. Groves go on the gentle middle
+  ground, pines on the heights, rocks on steep ground and the shore, and one landmark that
+  suits the family stands where its ground is (`IslandSurvey.GROUNDS`: the cairn and the
+  bell rock high, the stone ring and the cider mill flat, the willow on the meadow, the
+  tide stone, the arch and the wreck on the shore); a second one (wreck, cairn, stone ring
+  or tide stone) comes on 45 percent of the islands. `IslandSurvey` rejects a shape that
+  would play badly: too little or too much land (300 to 560 cells), land at the map edge,
+  scattered land (more than four real pieces, the largest under 45 percent, or scrap
+  pieces under 8 cells over 4 percent of the land), fewer than 230 cottage spots, fewer
+  than 14 fishing hut spots, no landmark spot, a landmark that blocks the land. The next
+  attempt reshapes; the 24th is a plain rise. The camera starts facing the landmark,
+  never into the sun unless clearly better. Names come from a list of 32 (`GEN_NAME_01`
+  to `_32`).
 - **The year.** A run starts in the chosen season at its equinox or solstice (latitude 48);
   every week is 30 days, every three weeks the season turns. The island changes with it:
   meadow, crowns, snow, ice on lakes, falling snow, light and window lamps, the cards'
@@ -383,18 +393,30 @@ preview, colour-safe, reduced effects). Defaults on Steam Deck: Steam Deck prese
 
 ## Steam
 
-- Achievements (1.0, 16): first sun on each season, 3 suns on any island, all islands with one
-  sun, a placement worth +20 or more, a mushroom shed with full points in summer, finish a daily,
-  and so on. Slice: 4 of them (first placement, first threshold, one sun, three suns on
-  Emberhollow).
-- Rich presence: "Building Emberhollow, autumn week 3".
+- Achievements (16, M6, `Achievements` and `AchievementRules`): First light (place a
+  building), A week of work (reach a new week), One sun and Three suns (on a campaign
+  island), Spring, Summer, Autumn and Winter (one sun on every island of that season), The
+  year turns (one sun on Longnight), Every sun (three suns on all twelve islands), Bright
+  idea (one placement worth +20 or more), Deep shade (a mushroom shed with full points in
+  summer), Harbour light (a lighthouse that counts four fishing huts), A hundred roofs (100
+  buildings placed), Today's island (finish a daily try), A whole year (week 13 of an
+  endless or daily run). The save is the record: a save that earned one while Steam was
+  not running, or a demo save carried over, hands them out at the next start.
+- Rich presence (M6, `RichPresence`, `ci/steam/rich_presence.vdf`): "At the harbour,
+  choosing an island", "Building Emberhollow, autumn, week 3", "Building an endless
+  island, winter, week 9", "Building today's island, summer, week 2", in English and Slovak.
 - Steam Cloud through Auto-Cloud on the save folder.
-- Steam Input: the pad actions above are Godot actions; Steam Input maps the Deck to them.
+- Steam Input: the pad actions above are Godot actions; the action manifest
+  `ci/steam/game_actions.vdf` (two action sets, Menu and Island) names them for the Steam
+  Input configurator, and the Deck uses the gamepad template mapped to them.
 
 ## Demo content
 
 Firstlight Skerry, Willow Holm and Emberhollow (the hook shot season), no endless, no daily.
-Saves carry into the full game.
+Saves carry into the full game. In the demo (M6, `Islands.DEMO`, `Islands.demo_only`) the
+three islands follow each other (a sun on Willow Holm opens Emberhollow), the other nine
+show "In the full game" on the map, and after Emberhollow the results offer "Get the full
+game", which opens the store page in the overlay.
 
 ## What is NOT in 1.0
 

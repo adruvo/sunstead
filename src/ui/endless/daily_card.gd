@@ -2,7 +2,8 @@ class_name DailyCard
 extends PanelContainer
 ## Today's island on the endless screen: its picture, name and first season, the state of
 ## today's try (open, running, counted with its score), the board in three views (top,
-## around you, friends) and the button that sets sail or continues.
+## around you, friends) and the button that sets sail or continues. Offline the board
+## holds the player's own score only: the views are hidden and a line says so.
 
 signal chosen(id: StringName)
 
@@ -35,6 +36,14 @@ func _ready() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	column.add_child(row)
+	row.visible = _board.online()
+	if not _board.online():
+		var local_note: Label = Label.new()
+		local_note.name = "LocalOnly"
+		local_note.text = "BOARD_LOCAL_ONLY"
+		local_note.theme_type_variation = &"DimLabel"
+		local_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(local_note)
 	for index: int in VIEW_KEYS.size():
 		var tab: Button = Button.new()
 		tab.text = VIEW_KEYS[index]
@@ -44,7 +53,7 @@ func _ready() -> void:
 		row.add_child(tab)
 		tabs.append(tab)
 	list = LeaderboardList.new()
-	list.rows_shown = 5
+	list.rows_shown = 5 if _board.online() else 1
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(list)
 	_status = Label.new()

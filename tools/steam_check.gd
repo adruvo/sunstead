@@ -100,10 +100,17 @@ func _check_achievement(steam: SteamBackend) -> void:
 	)
 
 
+## The game's own keys: steam_display names a token of ci/steam/rich_presence.vdf and the
+## other keys fill it. App 480 has no such tokens, so Steam only stores the keys here.
 func _check_presence(steam: SteamBackend) -> void:
-	var ok: bool = steam.set_rich_presence("status", "Integration check")
+	var keys: Dictionary[String, String] = RichPresence.for_run(
+		IslandDef.Mode.CAMPAIGN, Islands.EMBERHOLLOW, Seasons.Season.AUTUMN, 3
+	)
+	var ok: bool = true
+	for key: String in keys:
+		ok = steam.set_rich_presence(key, keys[key]) and ok
 	steam.clear_rich_presence()
-	_check("rich presence", ok, "setRichPresence accepted, then cleared")
+	_check("rich presence", ok, "setRichPresence of %s accepted, then cleared" % str(keys.keys()))
 
 
 func _check_leaderboards(steam: SteamBackend) -> void:

@@ -32,6 +32,12 @@ const CAMPAIGN: Array[StringName] = [
 	LANTERN_KEY,
 	LONGNIGHT,
 ]
+## The demo's islands (docs/gdd.md, "Demo content"): the tutorial, a spring island and the
+## autumn hook island. In the demo they follow each other; the rest wait for the full game.
+const DEMO: Array[StringName] = [FIRSTLIGHT_SKERRY, WILLOW_HOLM, EMBERHOLLOW]
+
+## True in the demo build (set once at start by the Platform autoload).
+static var demo_only: bool = false
 
 
 ## The island of an id: a campaign island, or a generated endless or daily island.
@@ -80,8 +86,27 @@ static func is_last(id: StringName) -> bool:
 	return CAMPAIGN.back() == id
 
 
-## The island after this one in the campaign, &"" for the last.
+## The islands this build lets the player play, in order.
+static func playable() -> Array[StringName]:
+	return DEMO if demo_only else CAMPAIGN
+
+
+## True when this build can play the island (every island in the full game).
+static func in_build(id: StringName) -> bool:
+	return playable().has(id)
+
+
+## The island after this one in the order of this build, &"" for the last.
 static func next_of(id: StringName) -> StringName:
+	var order: Array[StringName] = playable()
+	var at: int = order.find(id)
+	if at < 0 or at + 1 >= order.size():
+		return &""
+	return order[at + 1]
+
+
+## The island after this one in the full game's order, &"" for the last.
+static func full_next_of(id: StringName) -> StringName:
 	var at: int = CAMPAIGN.find(id)
 	if at < 0 or at + 1 >= CAMPAIGN.size():
 		return &""

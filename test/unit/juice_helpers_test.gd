@@ -1,7 +1,8 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 
 func after_test() -> void:
+	super()
 	Juice.reduced_motion = false
 
 

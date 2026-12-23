@@ -1,0 +1,102 @@
+"In Game Actions"
+{
+	"actions"
+	{
+		"Menu"
+		{
+			"title" "#Set_Menu"
+			"Button"
+			{
+				"ui_accept" "#Action_ui_accept"
+				"ui_cancel" "#Action_ui_cancel"
+				"ui_up" "#Action_ui_up"
+				"ui_down" "#Action_ui_down"
+				"ui_left" "#Action_ui_left"
+				"ui_right" "#Action_ui_right"
+				"next_card" "#Action_next_card"
+				"prev_card" "#Action_prev_card"
+			}
+		}
+		"Island"
+		{
+			"title" "#Set_Island"
+			"StickPadGyro"
+			{
+				"cursor"
+				{
+					"title" "#Action_cursor"
+					"input_mode" "joystick_move"
+				}
+			}
+			"Button"
+			{
+				"place" "#Action_place"
+				"rotate" "#Action_rotate"
+				"next_card" "#Action_next_card"
+				"prev_card" "#Action_prev_card"
+				"hour_back" "#Action_hour_back"
+				"hour_forward" "#Action_hour_forward"
+				"timelapse" "#Action_timelapse"
+				"undo" "#Action_undo"
+				"pause" "#Action_pause"
+				"zoom_in" "#Action_zoom_in"
+				"zoom_out" "#Action_zoom_out"
+				"orbit_left" "#Action_orbit_left"
+				"orbit_right" "#Action_orbit_right"
+			}
+		}
+	}
+	"localization"
+	{
+		"english"
+		{
+			"Set_Menu" "Menus"
+			"Action_ui_accept" "Select"
+			"Action_ui_cancel" "Back"
+			"Action_ui_up" "Up"
+			"Action_ui_down" "Down"
+			"Action_ui_left" "Left"
+			"Action_ui_right" "Right"
+			"Action_next_card" "Next building"
+			"Action_prev_card" "Previous building"
+			"Set_Island" "On the island"
+			"Action_cursor" "Move the cursor"
+			"Action_place" "Place"
+			"Action_rotate" "Turn"
+			"Action_hour_back" "Earlier hour"
+			"Action_hour_forward" "Later hour"
+			"Action_timelapse" "Watch the day"
+			"Action_undo" "Undo"
+			"Action_pause" "Pause"
+			"Action_zoom_in" "Zoom in"
+			"Action_zoom_out" "Zoom out"
+			"Action_orbit_left" "Turn the view left"
+			"Action_orbit_right" "Turn the view right"
+		}
+		"slovak"
+		{
+			"Set_Menu" "Ponuky"
+			"Action_ui_accept" "Vybrať"
+			"Action_ui_cancel" "Späť"
+			"Action_ui_up" "Hore"
+			"Action_ui_down" "Dole"
+			"Action_ui_left" "Vľavo"
+			"Action_ui_right" "Vpravo"
+			"Action_next_card" "Ďalšia budova"
+			"Action_prev_card" "Predošlá budova"
+			"Set_Island" "Na ostrove"
+			"Action_cursor" "Posun kurzora"
+			"Action_place" "Postaviť"
+			"Action_rotate" "Otočiť"
+			"Action_hour_back" "Skoršia hodina"
+			"Action_hour_forward" "Neskoršia hodina"
+			"Action_timelapse" "Sledovať deň"
+			"Action_undo" "Späť ťah"
+			"Action_pause" "Pauza"
+			"Action_zoom_in" "Priblížiť"
+			"Action_zoom_out" "Oddialiť"
+			"Action_orbit_left" "Otočiť pohľad doľava"
+			"Action_orbit_right" "Otočiť pohľad doprava"
+		}
+	}
+}

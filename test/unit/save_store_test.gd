@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 const FIXTURES: String = "res://test/fixtures/saves/"
 
@@ -7,6 +7,7 @@ var _path: String
 
 
 func before_test() -> void:
+	super()
 	_dir = create_temp_dir("save_store")
 	_path = _dir.path_join("save.json")
 	SaveStore.new(_path).delete_all()

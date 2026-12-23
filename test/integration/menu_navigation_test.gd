@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## Walks the real main menu scene with simulated keyboard and gamepad input.
 
 const MENU: String = "res://src/ui/main_menu/main_menu.tscn"
@@ -11,6 +11,7 @@ func before() -> void:
 
 
 func before_test() -> void:
+	super()
 	var settings_path: String = _dir.path_join("settings.cfg")
 	if FileAccess.file_exists(settings_path):
 		DirAccess.remove_absolute(settings_path)

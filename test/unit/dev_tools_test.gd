@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 
 func test_dev_tools_argument_parsing() -> void:

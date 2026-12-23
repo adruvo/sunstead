@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## Golden replays: a fixed seed and action list must always give the same island. A change
 ## here means the rules changed; update the numbers only on purpose (docs/testing.md).
 

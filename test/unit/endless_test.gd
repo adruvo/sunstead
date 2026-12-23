@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## IslandGenerator, IslandFamilies, IslandSurvey, EndlessIslands and the turning seasons
 ## of IslandDef and RunState.
 
@@ -17,10 +17,10 @@ func test_generated_islands_pass_the_survey_and_use_every_family() -> void:
 		var recipe: IslandRecipe = IslandGenerator.recipe(seed_value)
 		var terrain: IslandTerrain = IslandShape.build(recipe)
 		assert_int(IslandSurvey.fault(terrain)).is_equal(IslandSurvey.Fault.NONE)
-		assert_int(recipe.landmark_cells.size()).is_equal(1)
+		assert_int(recipe.landmark_cells.size()).is_between(1, 2)
 		assert_int(IslandGenerator.heading_for(recipe)).is_between(0, 3)
 		families[IslandGenerator.family_of(seed_value)] = 1
-	assert_int(families.size()).is_greater_equal(6)
+	assert_int(families.size()).is_greater_equal(10)
 
 
 ## IslandFamilies shapes each family into land the survey can measure.
@@ -29,20 +29,60 @@ func test_every_family_shapes_land() -> void:
 		var recipe: IslandRecipe = IslandRecipe.new()
 		recipe.size = IslandGenerator.SIZE
 		recipe.seed_value = 5
-		recipe.centre = Vector2(15.0, 15.0)
+		recipe.centre = Vector2(IslandGenerator.SIZE) * 0.5
 		var rng: SimRng = SimRng.new(family + 1)
 		IslandFamilies.shape(recipe, family as IslandGenerator.Family, Vector2.RIGHT, rng)
-		var land: int = IslandSurvey.largest_land(IslandShape.build(recipe).heightfield)
-		assert_int(land).is_greater(150)
+		var land: int = 0
+		for piece: int in IslandSurvey.land_pieces(IslandShape.build(recipe).heightfield):
+			land += piece
+		assert_int(land).is_greater(200)
+
+
+## Twin isles are two pieces of land across a strait, tied twins one piece over a sand
+## bar, an atoll a ring round a lagoon: the silhouettes differ, not only the dressing.
+func test_families_make_different_silhouettes() -> void:
+	var pieces: Dictionary[IslandGenerator.Family, int] = {}
+	var lagoon: bool = false
+	for family: IslandGenerator.Family in [
+		IslandGenerator.Family.TWIN, IslandGenerator.Family.TOMBOLO, IslandGenerator.Family.ATOLL
+	]:
+		var recipe: IslandRecipe = IslandRecipe.new()
+		recipe.size = IslandGenerator.SIZE
+		recipe.centre = Vector2(IslandGenerator.SIZE) * 0.5
+		IslandFamilies.shape(recipe, family, Vector2.RIGHT, SimRng.new(3))
+		var field: Heightfield = IslandShape.build(recipe).heightfield
+		var big: int = 0
+		for piece: int in IslandSurvey.land_pieces(field):
+			big += 1 if piece >= IslandSurvey.SCRAP_CELLS else 0
+		pieces[family] = big
+		if family == IslandGenerator.Family.ATOLL:
+			lagoon = not field.is_land(Vector2i(recipe.centre))
+	assert_int(pieces[IslandGenerator.Family.TWIN]).is_equal(2)
+	assert_int(pieces[IslandGenerator.Family.TOMBOLO]).is_equal(1)
+	assert_bool(lagoon).is_true()
+
+
+## A river and a lake are dug below the sea; a cliff side rises steeply from the water.
+func test_rivers_and_cliffs_shape_the_ground() -> void:
+	var recipe: IslandRecipe = IslandRecipe.new()
+	recipe.size = IslandGenerator.SIZE
+	recipe.centre = Vector2(18.0, 18.0)
+	recipe.radius = 12.0
+	recipe.add_channel(Vector2(18.0, 18.0), Vector2(32.0, 18.0), 1.2, 1.2)
+	assert_float(IslandShape.height(recipe, 24.0, 18.0)).is_less(0.0)
+	assert_float(IslandShape.height(recipe, 24.0, 24.0)).is_greater(0.15)
+	var gentle: float = IslandShape.height(recipe, 18.0, 29.2)
+	recipe.cliff_side = Vector2(0.0, 1.0)
+	assert_float(IslandShape.height(recipe, 18.0, 29.2)).is_greater(gentle)
 
 
 func test_the_survey_names_what_is_wrong() -> void:
 	var recipe: IslandRecipe = IslandRecipe.new()
 	recipe.size = IslandGenerator.SIZE
-	recipe.centre = Vector2(15.0, 15.0)
+	recipe.centre = Vector2(IslandGenerator.SIZE) * 0.5
 	recipe.radius = 4.0
 	assert_int(IslandSurvey.fault(IslandShape.build(recipe))).is_equal(IslandSurvey.Fault.SMALL)
-	recipe.radius = 13.5
+	recipe.radius = 16.5
 	assert_int(IslandSurvey.fault(IslandShape.build(recipe))).is_not_equal(IslandSurvey.Fault.NONE)
 
 

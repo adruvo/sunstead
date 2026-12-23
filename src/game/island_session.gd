@@ -26,6 +26,7 @@ func _init(
 	_save = save_data
 	_backend = backend
 	_persist = persist
+	_unlock(AchievementRules.progress(save_data))
 	_presence()
 
 
@@ -85,18 +86,13 @@ func apply(action: RunAction) -> bool:
 	if action.type == RunAction.Type.PLACE:
 		Progress.add_stat(_save, "placements", 1)
 		_backend.add_stat_int(GameConfig.STAT_PLACEMENTS, 1)
-		_backend.unlock_achievement(GameConfig.ACHIEVEMENT_FIRST_LIGHT)
-	if run.week > week_before:
-		_backend.unlock_achievement(GameConfig.ACHIEVEMENT_FIRST_WEEK)
-	if run.suns() >= 1:
-		_backend.unlock_achievement(GameConfig.ACHIEVEMENT_ONE_SUN)
-	if run.suns() >= 3:
-		_backend.unlock_achievement(GameConfig.ACHIEVEMENT_THREE_SUNS)
 	if run.phase == RunState.Phase.ENDED:
 		_finish()
 	else:
 		_store_run()
-	_presence()
+	_unlock(AchievementRules.after_action(run, action, week_before, _save))
+	if run.phase != RunState.Phase.ENDED:
+		_presence()
 	_backend.store_stats()
 	applied.emit(action, week_before)
 	return true
@@ -129,8 +125,14 @@ func _finish() -> void:
 		IslandDef.Mode.DAILY:
 			Progress.record_daily(_save, island_id, run.score)
 	Progress.clear_run(_save)
-	_backend.clear_rich_presence()
+	_backend.show_presence(RichPresence.menu())
 	_persist.call()
+
+
+func _unlock(ids: Array[String]) -> void:
+	for id: String in ids:
+		if not _backend.is_achievement_unlocked(id):
+			_backend.unlock_achievement(id)
 
 
 func _store_run() -> void:
@@ -142,14 +144,6 @@ func _store_run() -> void:
 
 
 func _presence() -> void:
-	var where: String = String(island_id)
-	match run.island.mode:
-		IslandDef.Mode.ENDLESS:
-			where = "endless island"
-		IslandDef.Mode.DAILY:
-			where = "daily island"
-	_backend.set_rich_presence("status", "%s, %s week %d" % [where, _season_word(), run.week + 1])
-
-
-func _season_word() -> String:
-	return EndlessIslands.SEASON_WORDS[run.season()]
+	_backend.show_presence(
+		RichPresence.for_run(run.island.mode, island_id, run.season(), run.week + 1)
+	)

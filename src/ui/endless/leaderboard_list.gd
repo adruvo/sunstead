@@ -86,7 +86,8 @@ static func _row(entry: LeaderboardEntry) -> PanelContainer:
 	rank.theme_type_variation = &"SectionLabel"
 	line.add_child(rank)
 	var name_label: Label = Label.new()
-	name_label.text = entry.player_name if not entry.player_name.is_empty() else "BOARD_SOMEONE"
+	var unnamed: String = "BOARD_YOU" if entry.is_local_player else "BOARD_SOMEONE"
+	name_label.text = entry.player_name if not entry.player_name.is_empty() else unnamed
 	name_label.auto_translate_mode = (
 		Node.AUTO_TRANSLATE_MODE_DISABLED
 		if not entry.player_name.is_empty()

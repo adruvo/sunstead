@@ -171,8 +171,11 @@ func _show_reached(run: RunState) -> void:
 func _show_campaign(run: RunState, best: int, new_best: bool, opened: StringName) -> void:
 	var next: StringName = Islands.next_of(run.island.id)
 	var finale: bool = Islands.is_last(run.island.id) and run.suns() >= 1
-	next_button.text = "RESULT_FINALE" if finale else "RESULT_NEXT"
-	next_button.visible = finale or (next != &"" and Progress.is_unlocked(Save.data, String(next)))
+	var buy: bool = Islands.demo_only and next == &"" and run.suns() >= 1
+	next_button.text = "RESULT_FINALE" if finale else ("RESULT_FULL_GAME" if buy else "RESULT_NEXT")
+	next_button.visible = (
+		finale or buy or (next != &"" and Progress.is_unlocked(Save.data, String(next)))
+	)
 	again_button.text = "RESULT_AGAIN"
 	again_button.theme_type_variation = &"" if next_button.visible else &"PrimaryButton"
 	if opened != &"":

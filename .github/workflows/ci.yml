@@ -42,6 +42,8 @@ jobs:
 
       - name: No em or en dash in any text file
         run: python tools/check_dashes.py
+      - name: Steamworks files up to date
+        run: python tools/steam_files.py --check
 
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v2

@@ -53,8 +53,9 @@ static func unlocked(data: Dictionary) -> Array[String]:
 	return result
 
 
+## Open and playable in this build (the demo plays only its own islands).
 static func is_unlocked(data: Dictionary, id: String) -> bool:
-	return unlocked(data).has(id)
+	return unlocked(data).has(id) and Islands.in_build(StringName(id))
 
 
 ## Opens an island. True when it was closed before.
@@ -74,7 +75,9 @@ static func last_island(data: Dictionary) -> String:
 	var raw: Variant = _dict(data.get("progress")).get("last_island")
 	if raw is String and is_unlocked(data, str(raw)):
 		return str(raw)
-	var open: Array[String] = unlocked(data)
+	var open: Array[String] = unlocked(data).filter(
+		func(id: String) -> bool: return Islands.in_build(StringName(id))
+	)
 	return open[open.size() - 1]
 
 
@@ -84,7 +87,9 @@ static func set_last_island(data: Dictionary, id: String) -> void:
 	data["progress"] = progress
 
 
-## Records a finished run. Suns only ever go up; one sun opens the next campaign island.
+## Records a finished run. Suns only ever go up; one sun opens the next island of this
+## build and of the full game (a demo save that jumped from Willow Holm to Emberhollow opens
+## Bellrock when it is carried into the full game).
 ## Returns true when it is a new best score.
 static func record_run(data: Dictionary, id: String, score: int, reached: int) -> bool:
 	var before: Dictionary = island(data, id)
@@ -100,9 +105,11 @@ static func record_run(data: Dictionary, id: String, score: int, reached: int) -
 	progress["islands"] = islands
 	data["progress"] = progress
 	if reached >= 1:
-		var next: StringName = Islands.next_of(StringName(id))
-		if next != &"":
-			unlock(data, String(next))
+		for next: StringName in [
+			Islands.next_of(StringName(id)), Islands.full_next_of(StringName(id))
+		]:
+			if next != &"":
+				unlock(data, String(next))
 	return is_best
 
 

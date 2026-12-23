@@ -2,18 +2,18 @@ class_name NullBackend
 extends PlatformBackend
 ## Backend for runs without a store SDK (editor, tests, builds started without Steam).
 ## Achievements, stats and leaderboards are kept in one local JSON file. Leaderboard
-## answers are emitted before the request call returns. Without a platform there are no
-## friends: the friends view holds the local player only.
+## answers are emitted before the request call returns. Without a platform nobody else is
+## on a board: every board holds the player's own best only, and the screens say so
+## (has_online_boards is false). Boards with other players exist only in test fixtures.
 
 const LOCAL_PLAYER_ID: String = "local"
-const MAX_ROWS_PER_BOARD: int = 100
 
 var local_player_name: String = "Player"
 
 var _path: String
 var _achievements: Dictionary[String, bool] = {}
 var _stats: Dictionary[String, float] = {}
-var _boards: Dictionary[String, Array] = {}
+var _boards: Dictionary[String, Dictionary] = {}
 var _owned_dlc: Dictionary[int, bool] = {}
 var _rich_presence: Dictionary[String, String] = {}
 
@@ -82,60 +82,25 @@ func submit_score(
 	details: PackedInt32Array = PackedInt32Array(),
 	keep_best: bool = true
 ) -> void:
-	add_local_score(board, LOCAL_PLAYER_ID, local_player_name, score, details, keep_best)
+	var old: Dictionary = _boards.get(board, {})
+	var old_score: int = old.get("score", 0)
+	if old.is_empty() or not keep_best or score > old_score:
+		_boards[board] = {"score": score, "details": details}
 	_save()
-	score_submitted.emit(board, true, _rank_of(board, LOCAL_PLAYER_ID))
+	score_submitted.emit(board, true, 1)
 
 
-## Adds or updates a row. Also used to seed rivals in tests and the autoplay.
-func add_local_score(
-	board: String,
-	id: String,
-	display_name: String,
-	score: int,
-	details: PackedInt32Array = PackedInt32Array(),
-	keep_best: bool = true
-) -> void:
-	var rows: Array = _boards.get(board, [])
-	var row: Dictionary = {"id": id, "name": display_name, "score": score, "details": details}
-	var found: bool = false
-	for index: int in rows.size():
-		var existing: Dictionary = rows[index]
-		if str(existing.get("id", "")) != id:
-			continue
-		found = true
-		var old_score: int = existing.get("score", 0)
-		if not keep_best or score > old_score:
-			rows[index] = row
-		break
-	if not found:
-		rows.append(row)
-	rows.sort_custom(_sort_rows)
-	if rows.size() > MAX_ROWS_PER_BOARD:
-		rows.resize(MAX_ROWS_PER_BOARD)
-	_boards[board] = rows
+## Offline boards hold the player's own score only, so every view is that one row.
+func fetch_top(board: String, _count: int = 10) -> void:
+	leaderboard_received.emit(board, _own_row(board), true)
 
 
-func fetch_top(board: String, count: int = 10) -> void:
-	leaderboard_received.emit(board, _entries(board, 0, maxi(count, 0)), true)
-
-
-func fetch_around_player(board: String, before: int = 4, after: int = 4) -> void:
-	var rank: int = _rank_of(board, LOCAL_PLAYER_ID)
-	if rank == 0:
-		leaderboard_received.emit(board, _entries(board, 0, before + after + 1), true)
-		return
-	var first: int = maxi(rank - 1 - maxi(before, 0), 0)
-	var last: int = rank - 1 + maxi(after, 0)
-	leaderboard_received.emit(board, _entries(board, first, last - first + 1), true)
+func fetch_around_player(board: String, _before: int = 4, _after: int = 4) -> void:
+	leaderboard_received.emit(board, _own_row(board), true)
 
 
 func fetch_friends(board: String) -> void:
-	var rank: int = _rank_of(board, LOCAL_PLAYER_ID)
-	var mine: Array[LeaderboardEntry] = []
-	if rank > 0:
-		mine = _entries(board, rank - 1, 1)
-	leaderboard_received.emit(board, mine, true)
+	leaderboard_received.emit(board, _own_row(board), true)
 
 
 func owns_dlc(dlc_app_id: int) -> bool:
@@ -171,12 +136,8 @@ func _save() -> bool:
 		return true
 	var boards: Dictionary = {}
 	for board: String in _boards:
-		var rows: Array = []
-		for row: Dictionary in _boards[board]:
-			var copy: Dictionary = row.duplicate()
-			copy["details"] = Array(_details(row.get("details")))
-			rows.append(copy)
-		boards[board] = rows
+		var row: Dictionary = _boards[board]
+		boards[board] = {"score": row["score"], "details": Array(_details(row.get("details")))}
 	var data: Dictionary = {
 		"achievements": _achievements,
 		"stats": _stats,
@@ -210,47 +171,40 @@ func _load() -> void:
 	_boards = {}
 	var boards: Dictionary = _dict(data.get("boards"))
 	for board: Variant in boards:
-		var rows: Array = []
-		var stored: Variant = boards[board]
-		if stored is Array:
-			var stored_rows: Array = stored
-			for item: Variant in stored_rows:
-				if item is Dictionary:
-					var row: Dictionary = item
-					row["score"] = int(str(row.get("score", 0)).to_float())
-					rows.append(row)
-		rows.sort_custom(_sort_rows)
-		_boards[str(board)] = rows
+		var row: Dictionary = _stored_row(boards[board])
+		if not row.is_empty():
+			_boards[str(board)] = row
 	local_player_name = str(data.get("player_name", local_player_name))
 
 
-func _sort_rows(a: Dictionary, b: Dictionary) -> bool:
-	var score_a: int = a.get("score", 0)
-	var score_b: int = b.get("score", 0)
-	return score_a > score_b
+## A board as stored: {score, details}. Files from before 0.1 kept a list of rows; only
+## the local player's row is taken from it, anything else on it was never a real player.
+static func _stored_row(stored: Variant) -> Dictionary:
+	var row: Dictionary = {}
+	if stored is Dictionary:
+		row = stored
+	elif stored is Array:
+		var rows: Array = stored
+		for item: Variant in rows:
+			if not item is Dictionary:
+				continue
+			var listed: Dictionary = item
+			if str(listed.get("id", "")) == LOCAL_PLAYER_ID:
+				row = listed
+	if not row.has("score"):
+		return {}
+	return {"score": int(str(row["score"]).to_float()), "details": _details(row.get("details"))}
 
 
-func _rank_of(board: String, id: String) -> int:
-	var rows: Array = _boards.get(board, [])
-	for index: int in rows.size():
-		var row: Dictionary = rows[index]
-		if str(row.get("id", "")) == id:
-			return index + 1
-	return 0
-
-
-func _entries(board: String, first: int, count: int) -> Array[LeaderboardEntry]:
+func _own_row(board: String) -> Array[LeaderboardEntry]:
 	var result: Array[LeaderboardEntry] = []
-	var rows: Array = _boards.get(board, [])
-	for index: int in range(first, mini(first + count, rows.size())):
-		var row: Dictionary = rows[index]
-		var id: String = str(row.get("id", ""))
-		var score: int = row.get("score", 0)
-		var entry: LeaderboardEntry = LeaderboardEntry.create(
-			index + 1, id, str(row.get("name", "")), score, id == LOCAL_PLAYER_ID
-		)
-		entry.details = _details(row.get("details"))
-		result.append(entry)
+	if not _boards.has(board):
+		return result
+	var row: Dictionary = _boards[board]
+	var score: int = row["score"]
+	var entry: LeaderboardEntry = LeaderboardEntry.create(1, LOCAL_PLAYER_ID, "", score, true)
+	entry.details = _details(row.get("details"))
+	result.append(entry)
 	return result
 
 

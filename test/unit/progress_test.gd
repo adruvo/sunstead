@@ -1,9 +1,10 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 var _path: String
 
 
 func before_test() -> void:
+	super()
 	_path = create_temp_dir("progress").path_join("save.json")
 	SaveStore.new(_path).delete_all()
 

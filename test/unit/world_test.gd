@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## The view's maths and its fit to the rules: models inside their scored boxes, model
 ## frames matching Placement, shadow hulls, the sun clock, the HUD date and clock.
 

@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 
 func test_no_steam_gives_null_backend() -> void:

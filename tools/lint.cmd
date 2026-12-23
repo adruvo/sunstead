@@ -14,4 +14,5 @@ rem Compiles every script; untyped and unsafe code are errors (see project.godot
 "%GODOT_BIN%" --headless --path . -s res://tools/check_scripts.gd || exit /b 1
 "%GODOT_BIN%" --headless --path . -s res://tools/check_layers.gd || exit /b 1
 python tools\check_dashes.py || exit /b 1
+python tools\steam_files.py --check || exit /b 1
 echo Lint OK

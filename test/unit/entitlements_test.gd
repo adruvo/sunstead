@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 const DLC: Dictionary[String, int] = {"extra": 7}
 
@@ -19,12 +19,9 @@ func test_the_demo_never_owns_dlc() -> void:
 func test_ids_are_well_formed() -> void:
 	assert_str(GameConfig.GAME_ID).is_equal(GameConfig.GAME_ID.to_snake_case())
 	assert_int(GameConfig.STEAM_APP_ID).is_greater(0)
-	for id: String in [
-		GameConfig.ACHIEVEMENT_FIRST_LIGHT,
-		GameConfig.ACHIEVEMENT_FIRST_WEEK,
-		GameConfig.ACHIEVEMENT_ONE_SUN,
-		GameConfig.ACHIEVEMENT_THREE_SUNS,
-	]:
+	assert_int(Achievements.ALL.size()).is_equal(16)
+	for id: String in Achievements.ALL:
 		assert_str(id).starts_with("ACH_")
+		assert_int(Achievements.ALL.count(id)).is_equal(1)
 	for locale: String in GameConfig.SUPPORTED_LOCALES:
 		assert_array(Array(TranslationServer.get_loaded_locales())).contains([locale])

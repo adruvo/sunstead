@@ -1,9 +1,10 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 var _path: String
 
 
 func before_test() -> void:
+	super()
 	_path = create_temp_dir("null_backend").path_join("platform.json")
 	if FileAccess.file_exists(_path):
 		DirAccess.remove_absolute(_path)

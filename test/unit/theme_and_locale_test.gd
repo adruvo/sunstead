@@ -1,9 +1,10 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 const MIN_FONT_SIZE: int = 24
 
 
 func after_test() -> void:
+	super()
 	Palette.color_safe = false
 
 
@@ -75,6 +76,24 @@ func test_theme_fonts_are_readable_on_steam_deck() -> void:
 	for type: String in theme.get_font_size_type_list():
 		for item: String in theme.get_font_size_list(type):
 			assert_int(theme.get_font_size(item, type)).is_greater_equal(MIN_FONT_SIZE)
+
+
+## Steam Deck Verified, legibility: the smallest character must not fall below 9 px at
+## 1280x800 (Valve, Steam Deck compatibility review). The 1920x1080 base is shown at 2/3
+## there; the smallest font size (theme or an override in code) must stay at 16 px at the
+## default UI scale and at 12 px (Valve's recommendation, a 9 px capital) at the smallest.
+func test_smallest_text_meets_the_deck_rule_at_1280x800() -> void:
+	var theme: Theme = ThemeBuilder.build()
+	var smallest: int = theme.default_font_size
+	for type: String in theme.get_font_size_type_list():
+		for item: String in theme.get_font_size_list(type):
+			smallest = mini(smallest, theme.get_font_size(item, type))
+	var regex: RegEx = RegEx.create_from_string('font_size_override\\("font_size", (\\d+)\\)')
+	for found: RegExMatch in regex.search_all(_source_text("res://src")):
+		smallest = mini(smallest, found.get_string(1).to_int())
+	var shown: float = float(smallest) * minf(1280.0 / 1920.0, 800.0 / 1080.0)
+	assert_float(shown).is_greater_equal(16.0)
+	assert_float(shown * SettingsData.UI_SCALE_MIN).is_greater_equal(12.0)
 
 
 func test_theme_has_visible_focus_states() -> void:

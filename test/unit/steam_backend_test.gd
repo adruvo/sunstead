@@ -1,9 +1,10 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 var _steam: FakeSteam
 
 
 func before_test() -> void:
+	super()
 	_steam = FakeSteam.new()
 
 

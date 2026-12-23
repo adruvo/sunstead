@@ -160,11 +160,24 @@ and `SteamBackend` (GodotSteam 4.24 through `Object.call`). Used features: achie
 stats, rich presence, leaderboards (daily, 1.0), cloud through Auto-Cloud. Leaderboards:
 `submit_score`, `fetch_top`, `fetch_around_player`, `fetch_friends`, answered through the
 `score_submitted` and `leaderboard_received` signals as `LeaderboardEntry` rows; the base
-class answers with failure, `NullBackend` keeps boards in its JSON (100 rows each),
+class answers with failure, `NullBackend` keeps only the player's own best per board in
+its JSON (an old file's other rows are dropped; `has_online_boards()` is false, so the
+endless screen labels the board as offline and local),
 `SteamBackend` runs one request at a time through a queue (Steam does not say which
 request an answer belongs to) and finds or creates each board once. `DailyBoard` (in
 `src/platform`) is the day's board for the game: it sends the counted try once, keeps it
-pending in the save when it fails, and answers the three views. Removed from the
+pending in the save when it fails, and answers the three views. `show_presence(keys)`
+replaces all rich presence keys at once; `RichPresence` (src/data) builds them
+(`steam_display` names a token of `ci/steam/rich_presence.vdf`, which
+`tools/steam_files.py` writes from `locale/strings.csv` together with the Steam Input
+action manifest `ci/steam/game_actions.vdf`; lint fails when either is out of date).
+`Achievements` (src/data) holds the 16 api names, `AchievementRules` (src/game, pure)
+decides from a run, the action just applied and the save which are earned;
+`IslandSession` unlocks them, and on open hands out again what the save already earned.
+`Platform.use_storage(path)` points the null backend at another file (tools and tests).
+The demo: `Islands.demo_only` is set from the entitlements at start; `Islands.playable()`
+is then `Islands.DEMO`, and `Progress` opens and continues only islands in the build.
+Removed from the
 template because this game does not need them: mobile autoload and safe areas, haptics,
 Play Billing, Steam Inventory store, item store, co-op lobbies and `SteamMultiplayerPeer`,
 Android export and tools.
@@ -224,5 +237,8 @@ them as packed scenes; every island's library instantiates copies from them.
 `DevTools` reads arguments after `--`: `--autoplay=play|menu|tour|endless|islands` (real
 input events, screenshots and the time-lapse frame sequence, `tools/autoplay.gd`; the
 endless and island sheet scenarios in `tools/autoplay_endless.gd`) and `--bench=N` (frame
-time bench on the busiest island, `tools/bench.gd`). `tools/make_showcase.gd` writes the
+time bench on the busiest island, `tools/bench.gd`, `--quality=deck` for a preset),
+`--review=label` (fixed views, `tools/review.gd`) and `--capsules` (every Steam store
+capsule and 1920x1080 screenshots rendered from the game in SubViewports of the exact
+size, `tools/capsules.gd`; copies kept in `store/`). `tools/make_showcase.gd` writes the
 menu's showcase run, `tools/contact_sheet.py` turns a frame sequence into one picture.

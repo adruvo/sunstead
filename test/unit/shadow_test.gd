@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## BoxStore and ShadowSolver on a flat test island.
 
 

@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## RunState, RunAction, PackDeck, PackDef, IslandDef and GreedyPlayer.
 
 

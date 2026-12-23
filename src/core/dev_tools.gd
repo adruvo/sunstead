@@ -4,12 +4,22 @@ extends RefCounted
 ##   --autoplay=smoke   scripted visual playtest with screenshots (tools/autoplay.gd)
 ##   --bench=600        performance bench over N frames of the busiest island (tools/bench.gd)
 ##   --review=label     fixed-view shots of the busiest island for look reviews (tools/review.gd)
+##   --capsules         Steam store capsules and screenshots (tools/capsules.gd)
 ## The tools folder is not in release exports, so those ignore these arguments.
 
 const TOOLS: Dictionary[String, String] = {
 	"--autoplay": "res://tools/autoplay.gd",
 	"--bench": "res://tools/bench.gd",
 	"--review": "res://tools/review.gd",
+	"--capsules": "res://tools/capsules.gd",
+}
+
+## Graphics presets by their command line name (--quality=deck).
+const QUALITY: Dictionary[String, SettingsData.Quality] = {
+	"low": SettingsData.Quality.LOW,
+	"deck": SettingsData.Quality.DECK,
+	"high": SettingsData.Quality.HIGH,
+	"ultra": SettingsData.Quality.ULTRA,
 }
 
 ## Tests set this so a window that loses focus does not open the pause menu mid-test.

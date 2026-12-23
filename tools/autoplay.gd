@@ -37,6 +37,7 @@ func _ready() -> void:
 	Settings.set_language("en")
 	_apply_quality(DevTools.argument(DevTools.user_arguments(), "--quality"))
 	Save.use_path(SAVE_PATH)
+	Platform.use_storage("user://autoplay_platform.json")
 	await _menu_and_settings()
 	if argument == "play" and not _do.failed:
 		await _play()
@@ -53,16 +54,10 @@ func _ready() -> void:
 func _apply_quality(name: String) -> void:
 	if name.is_empty():
 		return
-	var presets: Dictionary[String, SettingsData.Quality] = {
-		"low": SettingsData.Quality.LOW,
-		"deck": SettingsData.Quality.DECK,
-		"high": SettingsData.Quality.HIGH,
-		"ultra": SettingsData.Quality.ULTRA,
-	}
-	if not presets.has(name):
+	if not DevTools.QUALITY.has(name):
 		_do.fail("unknown quality preset %s" % name)
 		return
-	Settings.set_quality(presets[name])
+	Settings.set_quality(DevTools.QUALITY[name])
 	print("AUTOPLAY quality preset: %s" % name)
 
 

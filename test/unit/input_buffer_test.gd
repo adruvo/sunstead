@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## InputBuffer: presses made while a screen changes are kept for the next screen.
 
 

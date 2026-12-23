@@ -39,14 +39,20 @@ static func height(recipe: IslandRecipe, x: float, z: float) -> float:
 	var wobble: float = (
 		1.0 + recipe.wobble * (ValueNoise.fractal(x, z, 7.0, recipe.seed_value) - 0.5)
 	)
+	var shore: float = _shore(recipe, dx, dz)
 	var distance: float = sqrt(dx * dx + dz * dz) / (recipe.radius * wobble)
 	var inland: float = 1.0 - distance
-	var ground: float = recipe.base_height * _smoothstep(0.0, 0.35, inland)
+	var ground: float = recipe.base_height * _smoothstep(0.0, shore, inland)
 	for index: int in recipe.land_blobs.size():
 		var blob_inland: float = 1.0 - recipe.blob_distance(index, x, z) / wobble
 		var share: float = recipe.land_heights[index]
-		ground = maxf(ground, recipe.base_height * share * _smoothstep(0.0, 0.35, blob_inland))
+		ground = maxf(ground, recipe.base_height * share * _smoothstep(0.0, shore, blob_inland))
 		inland = maxf(inland, blob_inland)
+	if not recipe.bites.is_empty():
+		# A bite's rim is a coast too: measured in shares of a 10 cell radius, like the land.
+		var cut: float = -recipe.bite_depth(x, z) * wobble / 10.0
+		inland = minf(inland, cut)
+		ground = minf(ground, recipe.base_height * _smoothstep(0.0, shore, cut))
 	var shelf: float = 1.0 - _smoothstep(-0.25, 0.05, inland)
 	var result: float = ground - SEA_DEPTH * shelf
 	var relief: float = _smoothstep(0.02, 0.3, inland)
@@ -61,7 +67,23 @@ static func height(recipe: IslandRecipe, x: float, z: float) -> float:
 		result += relief * hill.w * _bump(sqrt(hx * hx + hz * hz) / hill.z)
 	var grain: float = ValueNoise.fractal(x, z, 3.0, recipe.seed_value + 5) - 0.5
 	result += relief * recipe.noise_height * grain
+	for index: int in recipe.channel_lines.size():
+		var shape: Vector2 = recipe.channel_shapes[index]
+		var gap: float = _segment_distance(x, z, recipe.channel_lines[index]) / shape.x
+		result -= shape.y * _bump(gap)
 	return result
+
+
+## The shore width at a point: recipe.shore, steeper towards the cliff side.
+static func _shore(recipe: IslandRecipe, dx: float, dz: float) -> float:
+	if recipe.cliff_side == Vector2.ZERO:
+		return recipe.shore
+	var length: float = sqrt(dx * dx + dz * dz)
+	if length < 0.001:
+		return recipe.shore
+	var facing: float = (dx * recipe.cliff_side.x + dz * recipe.cliff_side.y) / length
+	var t: float = _smoothstep(0.05, 0.6, facing)
+	return recipe.shore + (recipe.cliff_shore - recipe.shore) * t
 
 
 static func _scatter(

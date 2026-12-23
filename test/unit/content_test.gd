@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## Buildings and Islands: every row is valid, translated and reachable.
 
 

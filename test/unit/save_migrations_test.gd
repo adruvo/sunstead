@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 
 func test_defaults_are_current_version() -> void:

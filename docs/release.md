@@ -62,8 +62,18 @@ code serves the full game and the demo.
 - `Platform.backend.open_store_page()` opens the game's store page in the overlay, or in
   the browser when there is no overlay. Use it for the demo's "get the full game" button
   with the full game's app id.
-- `set_rich_presence(key, value)`: for localized texts define tokens in Steamworks > Rich
-  Presence and set the key `steam_display`.
+- Rich presence: upload `ci/steam/rich_presence.vdf` in Steamworks > Community > Rich
+  Presence (the game sets `steam_display` and the keys it names, docs/steam-integration.md).
+
+### Store art
+
+`tools\capsules.cmd` renders every asset from the game (about a minute, a real window)
+into `out/store/`; the reviewed copies are kept in `store/`. Sizes (Steamworks > Store
+Assets and Library Assets): header 920x430, small 462x174, main 1232x706, vertical
+748x896, page background 1438x810, library capsule 600x900, library header 920x430,
+library hero 3840x1240 (no text, the logo goes on top), library logo 1280x720 (transparent
+PNG), screenshots 1920x1080 (at least five). Only the title is written on the capsules,
+as Valve's rules ask.
 
 ### Demo
 
@@ -71,6 +81,12 @@ code serves the full game and the demo.
 - Upload the `demo` export with `ci/steam/app_build_demo.vdf`.
 - The demo save carries over: both builds use the same user folder and file name. Set the same
   Auto-Cloud root for both apps.
+- Tested (2026-12-23): `tools\export.cmd demo` builds `build\windows-demo\SunsteadDemo.exe`
+  and the Linux demo; the Windows demo starts with `NO_STEAM=1` and reports
+  `Platform: null, demo: true` with no errors. The island order, the closed islands, the
+  "Get the full game" button and the carried save are unit tested
+  (`achievements_test.gd`, `island_select_test.gd`); the demo's map was not looked at in
+  the exported build.
 
 ### DLC
 
@@ -125,8 +141,27 @@ credentials as repository secrets (`config.vdf` / TOTP); not set up.
 ### Steam Deck
 
 Test at 1280x800 with a gamepad only (`tools\autoplay.cmd 1280x800` for layout, a real
-Deck for input). The Linux export is what Deck runs natively. Deck Verified needs: all
-text readable, gamepad glyphs shown, no launcher, on-screen keyboard for text entry.
+Deck for input). The Linux export is what Deck runs natively.
+
+Deck Verified checklist (Valve, partner.steamgames.com/doc/steamdeck/compat and
+/doc/steamdeck/recommendations), checked without a device on 2026-12-23:
+
+| Item | State | How it is checked |
+| --- | --- | --- |
+| Input: all content playable with the Deck's controls, default configuration | Yes, without the device | Every action has a pad binding (gdd.md controls); the autoplay plays the whole loop with pad events; the action manifest names them (`ci/steam/game_actions.vdf`) |
+| Input: glyphs match the Deck's controls, no keyboard or mouse glyphs while the pad is used | Yes, without the device | `InputHints` switches to pad glyphs on the first pad event (`input_hints_test.gd`); the Deck's own button names come from Steam Input on the device: owner gate |
+| Input: no need to change settings for the controller to work | Yes | The pad works from the first start; nothing in Settings enables it |
+| Input: on-screen keyboard for text entry | Not needed | The game has no text entry (no LineEdit or TextEdit in src) |
+| Display: default resolution 1280x800 or 1280x720 | Yes | `canvas_items` stretch with `expand` fills 1280x800; the autoplay runs at 1280x800 |
+| Display: smallest text at least 9 px at 1280x800 | Yes | Smallest font is 24 px on the 1920x1080 base, 16 px at 1280x800 (12.8 px at the smallest UI scale), `theme_and_locale_test.gd` |
+| Seamlessness: no launcher, no unsupported compatibility warnings | Yes | The game starts in its own menu, no launcher |
+| Seamlessness: suspend and resume | Yes, without the device | The run is saved after every action (`Save.save_game` in `IslandSession`) and the game pauses when the window loses focus; nothing is lost by a suspend. Not tried on a Deck: owner gate |
+| Performance: default settings playable | Measured on desktop only | Deck preset at 1280x800 (testing.md), not on the device: owner gate |
+| System support: Steam Cloud, graphics settings per device | Yes | Auto-Cloud syncs `save.json` only; settings stay on the machine (`DECK` preset by default when `SteamDeck=1`) |
+
+Owner gate (needs the device): play on a Steam Deck with the Linux build, measure the
+frame time on the Deck preset, check glyphs and suspend, then send the build to Valve's
+Deck review.
 
 ## Before every release
 

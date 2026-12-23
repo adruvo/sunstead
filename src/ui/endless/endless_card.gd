@@ -6,8 +6,9 @@ extends PanelContainer
 
 signal chosen(id: StringName)
 
-## The miniature is painted small (IslandMiniature.PIXELS): shown larger it turns coarse.
-const PICTURE: float = 220.0
+## Shown size of the island picture; it is painted at IslandMiniature.LARGE, so it stays
+## sharp up to 1.5 times this (a 1440p or 4K window).
+const PICTURE: float = 340.0
 
 var season: Seasons.Season = Seasons.Season.SPRING
 var seed_value: int = 1
@@ -116,5 +117,5 @@ func _another() -> void:
 
 func _show_island() -> void:
 	var island: IslandDef = Islands.by_id(island_id())
-	_picture.texture = IslandMiniature.texture(island)
+	_picture.texture = IslandMiniature.texture(island, IslandMiniature.LARGE)
 	_title.text = island.name_key()

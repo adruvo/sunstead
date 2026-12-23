@@ -28,6 +28,7 @@ func _ready() -> void:
 	Settings.use_path(SETTINGS_PATH)
 	Settings.set_language("en")
 	Save.use_path(SAVE_PATH)
+	Platform.use_storage("user://review_platform.json")
 	var actions: Array[Dictionary] = []
 	for entry: Dictionary in Showcase.ACTIONS:
 		actions.append(entry)

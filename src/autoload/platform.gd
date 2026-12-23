@@ -12,7 +12,19 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	backend = PlatformFactory.create(GameConfig.STEAM_APP_ID, NULL_STORAGE_PATH)
 	entitlements = Entitlements.new(backend, Entitlements.detect_demo(), GameConfig.DLC_APP_IDS)
+	Islands.demo_only = entitlements.is_demo()
 	print("Platform: %s, demo: %s" % [backend.backend_name(), entitlements.is_demo()])
+
+
+## Moves the offline storage (achievements, stats, own scores) to another file: tests and
+## tools use a throwaway path. A store backend keeps its data on the platform and stays.
+## The old file is left as it was (not written again).
+func use_storage(file_path: String) -> void:
+	if not backend is NullBackend:
+		return
+	backend = NullBackend.new(file_path)
+	backend.initialize()
+	entitlements = Entitlements.new(backend, Entitlements.detect_demo(), GameConfig.DLC_APP_IDS)
 
 
 func _process(_delta: float) -> void:

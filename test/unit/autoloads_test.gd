@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## The autoloads are thin, these tests prove they push values into the engine.
 
 var _dir: String
@@ -11,6 +11,7 @@ func before() -> void:
 
 
 func before_test() -> void:
+	super()
 	_device_changes = []
 	_toasts = []
 	var settings_path: String = _dir.path_join("settings.cfg")

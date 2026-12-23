@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## SunPath: solar geometry and the 16 scored samples.
 
 

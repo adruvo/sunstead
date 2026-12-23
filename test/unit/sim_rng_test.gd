@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 
 
 func test_same_seed_gives_same_sequence() -> void:

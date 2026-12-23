@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## Heightfield, ValueNoise, IslandRecipe, IslandShape, IslandTerrain and IslandFeature.
 
 

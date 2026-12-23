@@ -40,6 +40,20 @@
   counts a left daily try; save v2 to v3 and the v3 fixture; the endless screen from the
   menu (`menu_navigation_test.gd`).
 
+- Isolation (`test_isolation_test.gd`, `test/fixtures/isolated_suite.gd`): every suite
+  extends `IsolatedSuite`, which points Settings, Save and Platform at
+  `user://tmp/sunstead_sandbox` before the first test and fails any test after which a file
+  of the real user folder (outside `tmp`, `logs` and engine caches) is new, changed or
+  removed (`UserFolderGuard`, MD5 per file). Multi-player boards exist only in tests
+  (`test/fixtures/fixture_boards.gd`).
+- Steam (`achievements_test.gd`): progress and actions earn the right achievements, endless
+  runs earn no suns but the whole year, rich presence keys and every token in both
+  languages of the Steamworks file, the action manifest, the demo's island order and its
+  save carried into the full game.
+- Steam Deck legibility (`theme_and_locale_test.gd`): the smallest font size in the theme
+  and in code overrides is at least 16 px at 1280x800 and 12 px at the smallest UI scale
+  (Valve's rule is 9 px).
+
 ## Golden replay
 
 `test/unit/replay_test.gd` replays the menu's showcase run (a fixed seed and 30 placements
@@ -155,6 +169,18 @@ the GPU render time of the window.
 Video memory 402 MB, static 132 MB. Hiding the snowfall did not lower the frame time on the
 shared GPU (the noise from other processes is larger than its cost), so the snow, ice and
 snowfall cost could not be separated. Not measured on an idle machine, not at 1920x1080.
+
+Steam Deck preset (M6, 2026-12-23), 1280x800 window, `tools\bench.cmd 300 "" "" deck` and
+`tools\bench.cmd 300 longnight "" deck`, desktop RTX 3070 Ti with the GPU at 99 percent
+from 18 Godot processes of other projects (an upper bound, not a Deck):
+
+| Scene | Island open | Frame, sweep mean / p95 | GPU render mean / p95 | Time-lapse mean / p95 | Preview CPU mean / p95 | Draw calls |
+|---|---|---|---|---|---|---|
+| Emberhollow showcase, 30 buildings | 6.3 s | 10.88 / 11.11 ms | 4.74 / 6.00 ms | 8.23 / 11.11 ms | 3.57 / 6.80 ms | 346 |
+| Longnight, 37 buildings | 6.4 s | 10.73 / 12.12 ms | 5.01 / 6.09 ms | 8.50 / 12.12 ms | 1.53 / 3.45 ms | 305 |
+
+The island open includes baking the models once (the bench opens the island straight
+from start, without the menu). Not measured on a Steam Deck (owner gate).
 
 Island open from the menu (replay included) 1.5 s, 366 draw calls (budget 600; 797 before the
 model shader and instancing), video memory 323 MB, static memory 112 MB. Before the review

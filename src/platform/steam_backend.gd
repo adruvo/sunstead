@@ -176,6 +176,10 @@ func submit_score(
 	)
 
 
+func has_online_boards() -> bool:
+	return true
+
+
 func fetch_top(board: String, count: int = 10) -> void:
 	_queue_board_op({"kind": "top", "board": board, "count": count})
 

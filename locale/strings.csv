@@ -178,6 +178,9 @@ SELECT_REPLACE_TEXT,Your season on {island} is still open. Setting sail for a ne
 SELECT_REPLACE_CONFIRM,Set sail,Vyplávať
 MAP_NORTH,N,S
 RESULT_NEXT,Next island,Ďalší ostrov
+RESULT_FULL_GAME,Get the full game,Získaj plnú hru
+SELECT_FULL_GAME,This island sails with the full game.,Tento ostrov čaká v plnej hre.
+TOAST_STORE_UNAVAILABLE,The store page could not be opened. Find Sunstead on Steam.,Stránku obchodu sa nepodarilo otvoriť. Nájdi Sunstead na Steame.
 RESULT_MENU,Main menu,Hlavné menu
 RESULT_OPENED,{island} is open!,{island}: ostrov je otvorený!
 HUD_SUN_HIGHER,The sun climbs higher now.,Slnko už vystupuje vyššie.
@@ -250,6 +253,8 @@ BOARD_LOADING,Reading the board...,Načítavam rebríček...
 BOARD_OFFLINE,The board cannot be reached right now.,Rebríček je teraz nedostupný.
 BOARD_EMPTY,No scores on this board yet.,V tomto rebríčku ešte nie je žiadne skóre.
 BOARD_SOMEONE,Unknown player,Neznámy hráč
+BOARD_YOU,You,Ty
+BOARD_LOCAL_ONLY,"Offline: only your own score, kept on this computer. Start the game from Steam to see the world board.","Offline: iba tvoje vlastné skóre, uložené v tomto počítači. Spusti hru zo Steamu a uvidíš svetový rebríček."
 ENDLESS_SECTION,Endless,Nekonečná hra
 ENDLESS_LINE,A new island every time. The seasons turn until no building fits.,"Zakaždým nový ostrov. Ročné obdobia sa striedajú, kým sa už nezmestí žiadna stavba."
 ENDLESS_FIRST_SEASON,First season,Prvá sezóna
@@ -301,3 +306,29 @@ GEN_NAME_29,Larchgate,Smrekovcová brána
 GEN_NAME_30,Cobble Key,Okruhliakový ostrov
 GEN_NAME_31,Mistle Holm,Imelový ostrovček
 GEN_NAME_32,Bluebell Point,Zvončekový mys
+STEAM_STATUS_MENU,"At the harbour, choosing an island","V prístave, vyberá si ostrov"
+STEAM_STATUS_CAMPAIGN,"Building {#Island_%island%}, {#Season_%season%}, week %week%","Stavia na ostrove {#Island_%island%}, {#Season_%season%}, týždeň %week%"
+STEAM_STATUS_ENDLESS,"Building an endless island, {#Season_%season%}, week %week%","Stavia na nekonečnom ostrove, {#Season_%season%}, týždeň %week%"
+STEAM_STATUS_DAILY,"Building today's island, {#Season_%season%}, week %week%","Stavia na dnešnom ostrove, {#Season_%season%}, týždeň %week%"
+STEAM_SET_MENU,Menus,Ponuky
+STEAM_SET_ISLAND,On the island,Na ostrove
+STEAM_ACTION_CURSOR,Move the cursor,Posun kurzora
+STEAM_ACTION_UI_ACCEPT,Select,Vybrať
+STEAM_ACTION_UI_CANCEL,Back,Späť
+STEAM_ACTION_UI_UP,Up,Hore
+STEAM_ACTION_UI_DOWN,Down,Dole
+STEAM_ACTION_UI_LEFT,Left,Vľavo
+STEAM_ACTION_UI_RIGHT,Right,Vpravo
+STEAM_ACTION_NEXT_CARD,Next building,Ďalšia budova
+STEAM_ACTION_PREV_CARD,Previous building,Predošlá budova
+STEAM_ACTION_PLACE,Place,Postaviť
+STEAM_ACTION_ROTATE,Turn,Otočiť
+STEAM_ACTION_HOUR_BACK,Earlier hour,Skoršia hodina
+STEAM_ACTION_HOUR_FORWARD,Later hour,Neskoršia hodina
+STEAM_ACTION_TIMELAPSE,Watch the day,Sledovať deň
+STEAM_ACTION_UNDO,Undo,Späť ťah
+STEAM_ACTION_PAUSE,Pause,Pauza
+STEAM_ACTION_ZOOM_IN,Zoom in,Priblížiť
+STEAM_ACTION_ZOOM_OUT,Zoom out,Oddialiť
+STEAM_ACTION_ORBIT_LEFT,Turn the view left,Otočiť pohľad doľava
+STEAM_ACTION_ORBIT_RIGHT,Turn the view right,Otočiť pohľad doprava

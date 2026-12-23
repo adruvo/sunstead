@@ -177,7 +177,9 @@ func _show(island: IslandDef) -> void:
 	_best.text = tr("SELECT_BEST").format({"score": best}) if best > 0 else ""
 	_closed_note.visible = not open
 	play_button.disabled = not open
-	if not open:
+	if not Islands.in_build(island.id):
+		_closed_note.text = tr("SELECT_FULL_GAME")
+	elif not open:
 		var before: int = Islands.CAMPAIGN.find(island.id) - 1
 		var previous: String = tr(Islands.by_id(Islands.CAMPAIGN[maxi(before, 0)]).name_key())
 		_closed_note.text = tr("SELECT_CLOSED").format({"island": previous})

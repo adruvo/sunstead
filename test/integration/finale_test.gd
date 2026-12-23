@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## The end of the campaign: the last island's results lead to the finale, the finale
 ## plays the longest night over the player's own village and returns to the menu.
 
@@ -13,6 +13,7 @@ func before() -> void:
 
 
 func before_test() -> void:
+	super()
 	Settings.use_path(_dir.path_join("settings.cfg"))
 	Settings.set_language("en")
 	Settings.set_reduced_motion(true)

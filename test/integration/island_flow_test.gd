@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends IsolatedSuite
 ## The island scene end to end without a window: pick a pack, place, undo, save, open the
 ## saved run again, play to the end and read the results.
 
@@ -12,6 +12,7 @@ func before() -> void:
 
 
 func before_test() -> void:
+	super()
 	Settings.use_path(_dir.path_join("settings.cfg"))
 	Settings.set_language("en")
 	Settings.set_reduced_motion(true)
@@ -70,6 +71,23 @@ func test_pick_place_undo_and_save() -> void:
 	await runner.simulate_frames(2)
 	assert_int(island.run().state.placements.size()).is_equal(0)
 	assert_int(island.run().score).is_equal(0)
+
+
+## Steam Deck suspend and the Steam overlay take the focus away: the run is saved and the
+## pause menu opens.
+func test_losing_the_focus_saves_and_pauses() -> void:
+	var opened: Array = await _open()
+	var runner: GdUnitSceneRunner = opened[0]
+	var island: IslandScene = opened[1]
+	island.hud.packs.card(0).pressed.emit()
+	await runner.simulate_frames(2)
+	Save.store.delete_all()
+	island.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await runner.simulate_frames(2)
+	assert_bool(island.get_tree().paused).is_true()
+	assert_bool(FileAccess.file_exists(Save.store.path)).is_true()
+	island.get_tree().paused = false
+	Events.pause_changed.emit(false)
 
 
 func test_a_saved_run_opens_where_it_was_left() -> void:

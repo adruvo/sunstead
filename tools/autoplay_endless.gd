@@ -7,14 +7,6 @@ extends RefCounted
 ## whole without the HUD for a contact sheet (python tools/contact_sheet.py).
 
 const SHEET_ISLANDS: int = 16
-const RIVALS: Array[Array] = [
-	["rival_1", "Marta", 412],
-	["rival_2", "Jonas", 305],
-	["rival_3", "Ilse", 288],
-	["rival_4", "Tobiah", 190],
-	["rival_5", "Wren", 96],
-]
-
 var _run: Autoplay
 var _do: AutoplayDriver
 
@@ -24,24 +16,17 @@ func _init(autoplay: Autoplay, driver: AutoplayDriver) -> void:
 	_do = driver
 
 
-## Plays on a board kept in memory: the rivals and the tries never reach the player's own
-## local boards.
+## Plays on an offline board kept in memory: the tries never reach the player's own local
+## boards, and the screen shows what an offline player sees (their own score only).
 func play() -> void:
 	var backend: NullBackend = NullBackend.new("")
 	backend.initialize()
 	Platform.backend = backend
-	for rival: Array in RIVALS:
-		var id: String = rival[0]
-		var shown_name: String = rival[1]
-		var score: int = rival[2]
-		backend.add_local_score(String(DailyBoard.today()), id, shown_name, score)
 	var screen: EndlessScreen = await _open_screen()
 	if screen == null:
 		return
 	await _do.shot("endless_screen")
-	await _do.click(_centre(screen.daily.tabs[DailyBoard.View.AROUND]))
-	await _do.wait(0.3)
-	await _do.shot("endless_board_around")
+	_do.expect(not screen.daily.tabs[0].is_visible_in_tree(), "offline board shows its views")
 	var before: StringName = screen.endless.island_id()
 	await _do.click(_centre(screen.endless.another_button))
 	await _do.wait(0.4)

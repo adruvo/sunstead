@@ -389,6 +389,16 @@ func _on_pause() -> void:
 		_pause.open()
 
 
+## The window lost focus (the Steam overlay, a suspended Deck, another window): the run is
+## saved and paused, so nothing goes on while the player is away.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_APPLICATION_FOCUS_OUT or DevTools.is_automated():
+		return
+	Save.save_game()
+	if mode == Mode.PLACE or mode == Mode.PICK:
+		_on_pause()
+
+
 func _on_again() -> void:
 	island_requested = EndlessIslands.again_id(session.run.island, randi_range(1, 999_999))
 	SceneRouter.go_to_game()
@@ -400,6 +410,12 @@ func _on_next() -> void:
 		SceneRouter.go_to_finale()
 		return
 	island_requested = Islands.next_of(session.island_id)
+	if island_requested == &"":
+		# The demo's last island: the button leads to the full game's store page.
+		if not Platform.backend.open_store_page(GameConfig.STEAM_APP_ID):
+			push_warning("The store page could not be opened")
+			Events.toast_requested.emit("TOAST_STORE_UNAVAILABLE")
+		return
 	SceneRouter.go_to_game()
 
 
