@@ -1,7 +1,9 @@
 extends Node
 ## Store art from the game itself: every Steamworks capsule size (docs/release.md, "Store
-## art") rendered from a lived-in island at a golden hour of the time-lapse, with the title
-## where the asset allows text, plus gameplay screenshots at 1920x1080. Renders off screen
+## art") rendered from Willow Holm with a village in autumn gold, the great willow as the
+## one focal point and the logo lockup (CapsuleTitle) on the calm sea beside it, plus
+## gameplay screenshots at 1920x1080. A small_check picture shows the small capsule at the
+## 120 px of the search list. Renders off screen
 ## in SubViewports that share the island's world, so every asset has its exact size.
 ## Run: tools\capsules.cmd   Files in out/store/.
 
@@ -15,20 +17,24 @@ const VILLAGES: Array[Array] = [
 	[&"longnight", 5, 26],
 	[&"saltmeadow", 3, 24],
 ]
-## Store assets: name, size, title placement ("" none), zoom, heading, hour (share of the
-## afternoon from 15:00 to sunset), focus shift in cells (x, z) from the village.
+## The island of the capsules: id, seed, placements of the greedy village, its season.
+const STORE_ISLAND: Array = [&"willow_holm", 7, 24]
+const STORE_SEASON: Seasons.Season = Seasons.Season.AUTUMN
+## Store assets: name, size, logo layout ("" none), zoom, heading, hour (share of the
+## afternoon from 15:00 to sunset), where the great willow lands (share of the frame).
 const ASSETS: Array[Array] = [
-	["header_capsule", Vector2i(920, 430), "left", 0.34, 1, 0.55, Vector2(1.0, 0.0)],
-	["small_capsule", Vector2i(462, 174), "fill", 0.3, 1, 0.55, Vector2(0.0, 0.0)],
-	["main_capsule", Vector2i(1232, 706), "left", 0.42, 1, 0.7, Vector2(2.0, 1.0)],
-	["vertical_capsule", Vector2i(748, 896), "top", 0.36, 0, 0.6, Vector2(0.0, 1.0)],
-	["page_background", Vector2i(1438, 810), "", 0.62, 2, 0.85, Vector2(0.0, 0.0)],
-	["library_capsule", Vector2i(600, 900), "top", 0.32, 0, 0.75, Vector2(0.0, 0.0)],
-	["library_header", Vector2i(920, 430), "left", 0.34, 3, 0.5, Vector2(0.0, 0.0)],
-	["library_hero", Vector2i(3840, 1240), "", 0.5, 1, 0.8, Vector2(1.0, 2.0)],
+	["header_capsule", Vector2i(920, 430), "right", 0.2, 3, 0.45, Vector2(0.26, 0.58)],
+	["small_capsule", Vector2i(462, 174), "side", 0.0, 3, 0.45, Vector2(0.2, 0.5)],
+	["main_capsule", Vector2i(1232, 706), "right", 0.2, 3, 0.45, Vector2(0.26, 0.58)],
+	["vertical_capsule", Vector2i(748, 896), "top", 0.2, 3, 0.45, Vector2(0.5, 0.66)],
+	["page_background", Vector2i(1438, 810), "", 0.5, 3, 0.8, Vector2(0.3, 0.55)],
+	["library_capsule", Vector2i(600, 900), "top", 0.2, 3, 0.5, Vector2(0.5, 0.68)],
+	["library_header", Vector2i(920, 430), "right", 0.22, 3, 0.55, Vector2(0.26, 0.58)],
+	["library_hero", Vector2i(3840, 1240), "", 0.34, 3, 0.55, Vector2(0.36, 0.55)],
 ]
-const VILLAGE: Vector2 = Vector2(13.0, 21.0)
-const SKY_TOP: Color = Color("2a2440")
+const NO_AIM: Vector2 = Vector2(-1.0, -1.0)
+## Width of a small capsule in the store's search list, for the legibility check.
+const SEARCH_WIDTH: int = 120
 
 ## Unused label from the command line (--capsules).
 var argument: String = ""
@@ -52,15 +58,23 @@ func _ready() -> void:
 	Save.use_path(SAVE_PATH)
 	Platform.use_storage("user://capsules_platform.json")
 	_theme = load(THEME)
+	var store_id: StringName = STORE_ISLAND[0]
+	var store_seed: int = STORE_ISLAND[1]
+	var store_count: int = STORE_ISLAND[2]
+	if not await _open(store_id, store_seed, _greedy_actions(store_id, store_seed, store_count)):
+		get_tree().quit(1)
+		return
+	_island.world.set_season(STORE_SEASON)
+	_island.clock.set_season(Seasons.look(STORE_SEASON))
+	for asset: Array in ASSETS:
+		await _asset(asset)
+	await _logo()
 	var actions: Array[Dictionary] = []
 	for entry: Dictionary in Showcase.ACTIONS:
 		actions.append(entry)
 	if not await _open(Islands.EMBERHOLLOW, Showcase.SEED, actions):
 		get_tree().quit(1)
 		return
-	for asset: Array in ASSETS:
-		await _asset(asset)
-	await _logo()
 	await _screenshots_here("emberhollow", [0.2, 0.75])
 	for village: Array in VILLAGES:
 		var id: StringName = village[0]
@@ -117,20 +131,31 @@ func _asset(asset: Array) -> void:
 	var zoom: float = asset[3]
 	var heading: int = asset[4]
 	var share: float = asset[5]
-	var shift: Vector2 = asset[6]
+	var focal: Vector2 = asset[6]
 	_island.hud.visible = false
 	_island.presenter.clear()
 	_island.camera.heading = heading
-	var focus: Vector2 = VILLAGE + shift
-	_island.camera.set_focus(Vector3(focus.x, 0.6, focus.y), true)
+	_island.camera.set_focus(_willow(), true)
 	_island.camera.zoom = zoom
 	_island.camera.snap()
 	_set_afternoon(share)
 	await _wait(0.6)
-	var image: Image = await _render(size, title)
+	var image: Image = await _render(size, title, focal)
 	if name == "page_background":
 		image = _ambient(image)
 	_save(image, name)
+	if name == "small_capsule":
+		var check: Image = image.duplicate()
+		check.resize(SEARCH_WIDTH, SEARCH_WIDTH * size.y / size.x, Image.INTERPOLATE_LANCZOS)
+		_save(check, "small_check")
+
+
+## The great willow of the store island, at the height of its crown's middle.
+func _willow() -> Vector3:
+	var recipe: IslandRecipe = _island.run().island.recipe
+	var cell: Vector2i = recipe.landmark_cells[0]
+	var field: Heightfield = _island.run().state.terrain.heightfield
+	return Vector3(cell.x + 1.0, field.height_at(cell.x + 1.0, cell.y + 1.0) + 1.0, cell.y + 1.0)
 
 
 ## The hour at a share of the way from 15:00 to sunset (0: 15:00, 1: sunset).
@@ -139,8 +164,10 @@ func _set_afternoon(share: float) -> void:
 	_island.clock.set_hour(lerpf(15.0, sunset - 0.15, share))
 
 
-## The island's world seen by the island camera at another size, with the title over it.
-func _render(size: Vector2i, title: String) -> Image:
+## The island's world seen by the island camera at another size, moved sideways so the
+## great willow lands at focal (shares of the frame; NO_AIM keeps the island camera's view),
+## with the logo over it.
+func _render(size: Vector2i, title: String, focal: Vector2 = NO_AIM) -> Image:
 	var view: SubViewport = SubViewport.new()
 	view.size = size
 	view.world_3d = get_viewport().world_3d
@@ -157,8 +184,10 @@ func _render(size: Vector2i, title: String) -> Image:
 	view.add_child(eye)
 	eye.global_transform = source.global_transform
 	eye.make_current()
+	if focal != NO_AIM:
+		_aim(eye, size, focal)
 	if not title.is_empty():
-		view.add_child(_title(size, title))
+		view.add_child(CapsuleTitle.new(size, title, _theme))
 	for frame: int in 4:
 		await RenderingServer.frame_post_draw
 	var image: Image = view.get_texture().get_image()
@@ -166,70 +195,17 @@ func _render(size: Vector2i, title: String) -> Image:
 	return image
 
 
-## The title as on the main menu: the serif display face in warm white with a soft
-## shadow, placed so it never covers the village.
-func _title(size: Vector2i, where: String) -> Control:
-	var frame: Control = Control.new()
-	frame.size = Vector2(size)
-	frame.theme = _theme
-	var shade: TextureRect = TextureRect.new()
-	shade.texture = _shade_texture(where)
-	shade.size = Vector2(size)
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	frame.add_child(shade)
-	var label: Label = Label.new()
-	label.text = "Sunstead"
-	label.theme_type_variation = &"TitleLabel"
-	label.add_theme_color_override("font_shadow_color", Color(0.08, 0.05, 0.1, 0.55))
-	label.add_theme_constant_override("shadow_offset_x", 0)
-	label.add_theme_constant_override("shadow_offset_y", maxi(2, size.y / 140))
-	label.add_theme_constant_override("shadow_outline_size", maxi(6, size.y / 40))
-	var height: float = float(mini(size.x, size.y))
-	var font_size: int = int(height * 0.22)
-	match where:
-		"fill":
-			font_size = int(size.y * 0.52)
-		"top":
-			font_size = int(size.x * 0.2)
-	label.add_theme_font_size_override("font_size", font_size)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	frame.add_child(label)
-	match where:
-		"left":
-			label.position = Vector2(size.x * 0.05, size.y * 0.06)
-			label.size = Vector2(size.x * 0.5, size.y * 0.42)
-		"fill":
-			label.position = Vector2.ZERO
-			label.size = Vector2(size)
-		"top":
-			label.position = Vector2(0.0, size.y * 0.05)
-			label.size = Vector2(size.x, size.y * 0.24)
-	return frame
-
-
-## A gradient from the sky colour where the title sits to clear, so the title reads on any
-## picture.
-static func _shade_texture(where: String) -> GradientTexture2D:
-	var gradient: Gradient = Gradient.new()
-	var strength: float = 0.35 if where == "fill" else 0.55
-	gradient.set_color(0, Color(SKY_TOP, strength))
-	gradient.set_color(1, Color(SKY_TOP, 0.0))
-	var texture: GradientTexture2D = GradientTexture2D.new()
-	texture.gradient = gradient
-	match where:
-		"left":
-			texture.fill_from = Vector2(0.0, 0.0)
-			texture.fill_to = Vector2(0.65, 0.75)
-		"top":
-			texture.fill_from = Vector2(0.5, 0.0)
-			texture.fill_to = Vector2(0.5, 0.42)
-		_:
-			texture.fill_from = Vector2(0.5, 0.5)
-			texture.fill_to = Vector2(0.5, 1.4)
-			texture.fill = GradientTexture2D.FILL_RADIAL
-	return texture
+## Slides the camera in its own plane (h_offset, v_offset) so the willow is seen at focal.
+func _aim(eye: Camera3D, size: Vector2i, focal: Vector2) -> void:
+	var target: Vector3 = _willow()
+	var seen: Vector2 = eye.unproject_position(target)
+	var wanted: Vector2 = Vector2(size) * focal
+	var depth: float = -(eye.global_transform.affine_inverse() * target).z
+	var span: float = 2.0 * depth * tan(deg_to_rad(eye.fov) * 0.5)
+	var per_pixel: float = span / (size.y if eye.keep_aspect == Camera3D.KEEP_HEIGHT else size.x)
+	var move: Vector2 = (seen - wanted) * per_pixel
+	eye.h_offset = move.x
+	eye.v_offset = -move.y
 
 
 ## The library logo: the title alone with a small sun mark, on a transparent background.
@@ -245,7 +221,7 @@ func _logo() -> void:
 	frame.size = Vector2(size)
 	frame.theme = _theme
 	view.add_child(frame)
-	var sun: SunMark = SunMark.new()
+	var sun: CapsuleTitle.SunMark = CapsuleTitle.SunMark.new()
 	sun.position = Vector2(size.x * 0.5 - 90.0, 70.0)
 	sun.size = Vector2(180.0, 180.0)
 	frame.add_child(sun)
@@ -306,7 +282,7 @@ static func _ambient(image: Image) -> Image:
 			var colour: Color = calm.get_pixel(x, y)
 			var grey: float = colour.get_luminance()
 			var muted: Color = Color(grey, grey, grey).lerp(colour, 0.55)
-			calm.set_pixel(x, y, muted.lerp(SKY_TOP, 0.45))
+			calm.set_pixel(x, y, muted.lerp(CapsuleTitle.POOL, 0.45))
 	return calm
 
 
@@ -337,23 +313,3 @@ func _wait_island(previous: int) -> IslandScene:
 			return scene
 	printerr("CAPSULES: the island did not open")
 	return null
-
-
-## The logomark: a sun disc with short rays in the game's gold.
-class SunMark:
-	extends Control
-
-	func _draw() -> void:
-		var centre: Vector2 = size * 0.5
-		var radius: float = size.x * 0.24
-		for ray: int in 12:
-			var angle: float = TAU * float(ray) / 12.0
-			var way: Vector2 = Vector2(cos(angle), sin(angle))
-			draw_line(
-				centre + way * radius * 1.35,
-				centre + way * radius * 1.85,
-				Palette.ACCENT,
-				10.0,
-				true
-			)
-		draw_circle(centre, radius, Palette.ACCENT)

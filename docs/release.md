@@ -75,6 +75,17 @@ library hero 3840x1240 (no text, the logo goes on top), library logo 1280x720 (t
 PNG), screenshots 1920x1080 (at least five). Only the title is written on the capsules,
 as Valve's rules ask.
 
+Composition (M7, studied against the real capsules of Townscaper, ISLANDERS, Dorfromantik,
+Tiny Glade and Timberborn): one focal point, the great willow of Willow Holm with a village
+in autumn gold at a bright mid-afternoon hour (heading with the open sea beside it); the
+camera is slid in its own plane so the willow lands at a set share of the frame
+(`_aim`); the logo lockup (`tools/capsule_title.gd`: gold sun mark over the serif title in
+warm white with a soft dark glow and outline, on a faint pool of deep sea colour) sits on
+the calm sea, never on roofs. Wide capsules: island left, logo right; tall capsules: logo
+over the sea at the top; the small capsule puts the mark beside a larger title, and
+`small_check_120x45.png` shows it at the 120 px of the search list, where the title still
+reads.
+
 ### Demo
 
 - Create the demo as its own app in Steamworks ("Associated Packages & DLC" > add demo).
