@@ -238,10 +238,11 @@ func test_leaderboard_list_shows_rows_and_states() -> void:
 	]
 	list.show_entries(entries)
 	assert_int(list.row_count()).is_equal(2)
+	assert_str(list.shown_names()[0]).is_equal("Ada")
 	entries[1].is_local_player = false
 	entries[2].is_local_player = true
 	list.show_entries(entries)
-	assert_int(list.row_count()).is_equal(2)
+	assert_array(list.shown_names()).is_equal(["BOARD_SOMEONE", "Cy"])
 	list.show_state(LeaderboardList.State.FAILED)
 	assert_int(list.row_count()).is_equal(0)
 	list.show_entries([] as Array[LeaderboardEntry])

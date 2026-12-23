@@ -59,6 +59,7 @@ func _ready() -> void:
 	_best.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_board_list = LeaderboardList.new()
 	_board_list.rows_shown = 3
+	_board_list.centre_on_player = true
 	_board_list.custom_minimum_size.x = 620.0
 	_board_list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(_board_list)

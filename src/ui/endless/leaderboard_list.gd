@@ -9,6 +9,7 @@ enum State { LOADING, READY, FAILED }
 const ROW_HEIGHT: float = 46.0
 
 var rows_shown: int = 6
+var centre_on_player: bool = false
 var _note: Label
 var _rows: VBoxContainer
 
@@ -33,17 +34,18 @@ func show_state(state: State) -> void:
 	_note.text = "BOARD_LOADING" if state == State.LOADING else "BOARD_OFFLINE"
 
 
-## Shows rows; when there are more than fit, the ones around the player's own row. An
-## empty list says the board waits for its first score.
+## Shows rows from the first; when the player's own row would not fit, the list moves
+## down just enough to show it (or centres it, with centre_on_player). An empty list says
+## the board waits for its first score.
 func show_entries(entries: Array[LeaderboardEntry]) -> void:
 	show_state(State.READY)
 	if entries.is_empty():
 		_note.visible = true
 		_note.text = "BOARD_EMPTY"
 		return
-	var first: int = clampi(
-		_own_index(entries) - rows_shown / 2, 0, maxi(entries.size() - rows_shown, 0)
-	)
+	var own: int = _own_index(entries)
+	var wanted: int = own - rows_shown / 2 if centre_on_player else own - rows_shown + 1
+	var first: int = clampi(wanted, 0, maxi(entries.size() - rows_shown, 0))
 	for index: int in range(first, mini(first + rows_shown, entries.size())):
 		_rows.add_child(_row(entries[index]))
 
@@ -57,11 +59,17 @@ static func _own_index(entries: Array[LeaderboardEntry]) -> int:
 
 ## How many rows are shown (for tests).
 func row_count() -> int:
-	var count: int = 0
+	return shown_names().size()
+
+
+## The names on the rows shown, top first (for tests).
+func shown_names() -> Array[String]:
+	var names: Array[String] = []
 	for row: Node in _rows.get_children():
 		if not row.is_queued_for_deletion():
-			count += 1
-	return count
+			var name_label: Label = row.get_child(0).get_child(1)
+			names.append(name_label.text)
+	return names
 
 
 static func _row(entry: LeaderboardEntry) -> PanelContainer:
