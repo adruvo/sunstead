@@ -123,14 +123,14 @@ Achievements to create in Steamworks > Stats & Achievements (api name, English, 
 | ACH_SUMMER | Summer | Earn a sun on every summer island. | Leto | Získaj slnko na každom letnom ostrove. |
 | ACH_AUTUMN | Autumn | Earn a sun on every autumn island. | Jeseň | Získaj slnko na každom jesennom ostrove. |
 | ACH_WINTER | Winter | Earn a sun on every winter island. | Zima | Získaj slnko na každom zimnom ostrove. |
-| ACH_YEAR_TURNED | The year turns | Earn a sun on Longnight. | Rok sa otočil | Získaj slnko na ostrove Dlhá noc. |
+| ACH_YEAR_TURNED | The year turns | Earn a sun on Longnight. | Rok sa obrátil | Získaj slnko na ostrove Dlhá noc. |
 | ACH_EVERY_SUN | Every sun | Earn three suns on all twelve islands. | Všetky slnká | Získaj tri slnká na všetkých dvanástich ostrovoch. |
-| ACH_BRIGHT_IDEA | Bright idea | Place a building worth 20 points or more at once. | Jasný nápad | Polož budovu, ktorá naraz prinesie 20 bodov alebo viac. |
+| ACH_BRIGHT_IDEA | Bright idea | Place a building worth 20 points or more at once. | Jasný nápad | Postav stavbu, ktorá naraz prinesie 20 bodov alebo viac. |
 | ACH_DEEP_SHADE | Deep shade | Keep a mushroom shed at full points under the summer sun. | Hlboký tieň | Udrž hubáreň na plných bodoch pod letným slnkom. |
 | ACH_HARBOUR_LIGHT | Harbour light | Build a lighthouse that counts four fishing huts. | Prístavné svetlo | Postav maják, ktorý počíta štyri rybárske chatrče. |
 | ACH_HUNDRED_ROOFS | A hundred roofs | Place 100 buildings. | Sto striech | Postav 100 budov. |
-| ACH_DAILY | Today's island | Finish a try on the daily island. | Dnešný ostrov | Dokonči pokus na dennom ostrove. |
-| ACH_WHOLE_YEAR | A whole year | Reach week 13 of an endless or daily run. | Celý rok | Dosiahni 13. týždeň v nekonečnej alebo dennej hre. |
+| ACH_DAILY | Today's island | Finish a try on the daily island. | Dnešný ostrov | Dokonči pokus na ostrove dňa. |
+| ACH_WHOLE_YEAR | A whole year | Reach week 13 of an endless or daily run. | Celý rok | Dosiahni 13. týždeň v nekonečnej hre alebo na ostrove dňa. |
 
 On app 480 only Valve's `ACH_WIN_ONE_GAME` exists, so the game's own api names were not
 unlocked against Steam; the calls are the same ones proven above.

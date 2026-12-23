@@ -4,7 +4,7 @@ GAME_TAGLINE,Every building casts a shadow.,Každá stavba vrhá tieň.
 MENU_PLAY,Play,Hrať
 MENU_SETTINGS,Settings,Nastavenia
 MENU_QUIT,Quit,Ukončiť
-MENU_BEST_SCORE,"{island}: best {score}, {suns} of 3 suns","{island}: najlepšie {score}, slnká {suns} z 3"
+MENU_BEST_SCORE,"{island}: best {score}, {suns} of 3 suns","{island}: rekord {score}, slnká: {suns} z 3"
 MENU_DEMO_BADGE,Demo,Demo
 COMMON_BACK,Back,Späť
 COMMON_CANCEL,Cancel,Zrušiť
@@ -98,7 +98,7 @@ TOAST_CONTROLS_RESET,Controls reset.,Ovládanie obnovené.
 TOAST_HINTS_RESET,Tips will show again.,Tipy sa znova zobrazia.
 BUILDING_COTTAGE,Cottage,Chalupa
 BUILDING_VINEYARD,Vineyard,Vinica
-BUILDING_DRYING_RACKS,Drying racks,Sušiarne
+BUILDING_DRYING_RACKS,Drying racks,Sušiaky
 BUILDING_ORCHARD,Orchard,Sad
 BUILDING_CELLAR,Cellar,Pivnica
 BUILDING_MUSHROOM_SHED,Mushroom shed,Hubáreň
@@ -111,9 +111,9 @@ WISH_DRYING_RACKS,Wants the midday sun.,Chce poludňajšie slnko.
 WISH_ORCHARD,Wants afternoon sun on its crowns.,Chce popoludňajšie slnko na korunách.
 WISH_CELLAR,Wants to stay in the shade.,Chce zostať v tieni.
 WISH_MUSHROOM_SHED,Wants deep shade all day.,Chce hlboký tieň celý deň.
-WISH_WATCHTOWER,Counts every building within three cells. Throws the longest shadow.,Ráta každú stavbu do troch polí. Vrhá najdlhší tieň.
+WISH_WATCHTOWER,Counts every building within three cells. Throws the longest shadow.,Počíta každú stavbu do troch políčok. Vrhá najdlhší tieň.
 WISH_WINDMILL,"Wants high ground: the higher, the better.","Chce vyvýšené miesto: čím vyššie, tým lepšie."
-WISH_CHAPEL,Counts the cottages within four cells.,Ráta chalupy do štyroch polí.
+WISH_CHAPEL,Counts the cottages within four cells.,Počíta chalupy do štyroch políčok.
 ISLAND_EMBERHOLLOW,Emberhollow,Žeravá dolina
 PACK_HEARTH,Hearth,Ohnisko
 PACK_HARVEST,Harvest,Oberačka
@@ -139,9 +139,9 @@ RESULT_AGAIN,Play again,Hrať znova
 RESULT_NEW_BEST,A new best on this island!,Nový rekord na tomto ostrove!
 RESULT_BEST,Best on this island: {score},Rekord na tomto ostrove: {score}
 HINT_PACK,Pick a pack. Its buildings join your hand.,Vyber balík. Jeho stavby pribudnú do ruky.
-HINT_MOVE,Move to choose a spot. The fan on the ground is this building's shadow over the whole day.,Hýb sa a vyber miesto. Vejár na zemi je tieň tejto stavby počas celého dňa.
-HINT_CLOCK,Bright marks: hours in sun. Blue marks: hours in shade.,Svetlé značky: hodiny na slnku. Modré: hodiny v tieni.
-HINT_ROTATE,Its door faces away from the morning. Turn it with {rotate}.,Dvere má odvrátené od rána. Otoč ju tlačidlom {rotate}.
+HINT_MOVE,Move to choose a spot. The fan on the ground is this building's shadow over the whole day.,Posúvaj kurzor a vyber miesto. Vejár na zemi je tieň tejto stavby počas celého dňa.
+HINT_CLOCK,Bright marks: hours in sun. Blue marks: hours in shade.,Svetlé značky: hodiny na slnku. Modré značky: hodiny v tieni.
+HINT_ROTATE,Its door faces away from the morning. Turn it with {rotate}.,Dvere hľadia preč od rána. Otoč stavbu tlačidlom {rotate}.
 HINT_DAY,Watch a whole day with {day}.,Celý deň si pozri tlačidlom {day}.
 HINT_WEEK,A week passes. The sun climbs higher and the shadows grow shorter.,Prešiel týždeň. Slnko vystupuje vyššie a tiene sa skracujú.
 HINT_LOSS,A cloud means a building would lose sun here.,"Mráčik znamená, že stavba by tu prišla o slnko."
@@ -157,7 +157,7 @@ MONTH_9,September,septembra
 MONTH_10,October,októbra
 MONTH_11,November,novembra
 MONTH_12,December,decembra
-ISLAND_FIRSTLIGHT_SKERRY,Firstlight Skerry,Útes Prvého svetla
+ISLAND_FIRSTLIGHT_SKERRY,Firstlight Skerry,Útes prvého svetla
 ISLAND_WILLOW_HOLM,Willow Holm,Vŕbový ostrovček
 ISLAND_BELLROCK,Bellrock,Zvonová skala
 LESSON_FIRSTLIGHT_SKERRY,"A low, flat skerry where every house learns to face the morning.","Nízky plochý útes, kde sa každý dom učí hľadieť do rána."
@@ -206,7 +206,7 @@ LESSON_ROOKSTACK,Cliffs and sea stacks in the west. In the evening their shadows
 BUILDING_FISHING_HUT,Fishing hut,Rybárska chatrč
 WISH_FISHING_HUT,Stands on the shore. Wants afternoon sun on its nets.,Stojí na brehu. Chce popoludňajšie slnko na sieťach.
 BUILDING_LIGHTHOUSE,Lighthouse,Maják
-WISH_LIGHTHOUSE,Stands on the shore. Counts the fishing huts within five cells.,Stojí na brehu. Počíta rybárske chatrče do piatich polí.
+WISH_LIGHTHOUSE,Stands on the shore. Counts the fishing huts within five cells.,Stojí na brehu. Počíta rybárske chatrče do piatich políčok.
 BUILDING_SUNDIAL_GARDEN,Sundial garden,Záhrada so slnečnými hodinami
 WISH_SUNDIAL_GARDEN,Wants sun in every hour of the day.,Chce slnko v každej hodine dňa.
 PACK_NETS,Nets,Siete
@@ -228,13 +228,13 @@ LESSON_LANTERN_KEY,A thin ring of land round a frozen lagoon. The old arch in th
 LESSON_LONGNIGHT,The lowest sun of the year. Every shadow crosses half the island; only the hilltop sees the whole day.,Najnižšie slnko roka. Každý tieň prejde pol ostrova; celý deň vidí len vrchol kopca.
 HINT_CONTINUE,Continue,Pokračovať
 RESULT_FINALE,The longest night,Najdlhšia noc
-FINALE_LONGEST_NIGHT,"The longest night of the year comes to Longnight.","Na Dlhú noc prichádza najdlhšia noc roka."
+FINALE_LONGEST_NIGHT,"The longest night of the year comes to Longnight.","Na ostrov Dlhá noc prichádza najdlhšia noc roka."
 FINALE_WINDOWS,"One by one, the windows light.","Okná sa rozsvecujú jedno za druhým."
 FINALE_TOTALS,A year of light. Islands with a sun: {islands} · Suns: {suns} · Buildings: {buildings},Rok svetla. Ostrovy so slnkom: {islands} · Slnká: {suns} · Stavby: {buildings}
 FINALE_SUNRISE,"And then the sun comes back.","A potom sa slnko vráti."
 FINALE_YEAR_TURNED,The year has turned.,Rok sa obrátil.
 FINALE_THANKS,Thank you for playing.,Ďakujeme za hru.
-FINALE_CREDITS_ART,"Made in Godot. Every model, sound and shader made by hand for this game.","Vytvorené v Godote. Každý model, zvuk a shader vznikol ručne pre túto hru."
+FINALE_CREDITS_ART,"Made in Godot. Every model, sound and shader made by hand for this game.","Vytvorené v Godote. Každý model, zvuk a shader vznikol priamo pre túto hru."
 FINALE_CREDITS_TOOLS,"Fonts: Figtree and Young Serif (SIL Open Font License).","Písma: Figtree a Young Serif (SIL Open Font License)."
 MENU_ENDLESS,Endless and daily,Nekonečná hra a ostrov dňa
 ENDLESS_TITLE,Endless and daily,Nekonečná hra a ostrov dňa
@@ -326,7 +326,7 @@ STEAM_ACTION_ROTATE,Turn,Otočiť
 STEAM_ACTION_HOUR_BACK,Earlier hour,Skoršia hodina
 STEAM_ACTION_HOUR_FORWARD,Later hour,Neskoršia hodina
 STEAM_ACTION_TIMELAPSE,Watch the day,Sledovať deň
-STEAM_ACTION_UNDO,Undo,Späť ťah
+STEAM_ACTION_UNDO,Undo,Vrátiť ťah
 STEAM_ACTION_PAUSE,Pause,Pauza
 STEAM_ACTION_ZOOM_IN,Zoom in,Priblížiť
 STEAM_ACTION_ZOOM_OUT,Zoom out,Oddialiť

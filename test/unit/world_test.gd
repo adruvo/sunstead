@@ -192,6 +192,17 @@ func test_shadow_hull_points_away_from_the_sun() -> void:
 	assert_bool(last.is_equal_approx(ShadowFan.EVENING)).is_true()
 
 
+## Colour-safe mode paints the hours as a lightness ramp: every hour brighter than the last.
+func test_colour_safe_fan_is_a_lightness_ramp() -> void:
+	Palette.color_safe = true
+	var previous: float = -1.0
+	for index: int in SunPath.SAMPLES:
+		var light: float = ShadowFan.sample_colour(index).get_luminance()
+		assert_float(light).is_greater(previous)
+		previous = light
+	Palette.color_safe = false
+
+
 func test_sun_clock_share_counts_lit_probes() -> void:
 	var masks: PackedInt32Array = PackedInt32Array([0b11, 0b01])
 	assert_float(SunClock.lit_share(masks, 0)).is_equal(1.0)

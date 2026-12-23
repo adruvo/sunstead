@@ -235,10 +235,11 @@ func _changed(key: StringName) -> void:
 	Events.setting_changed.emit(key)
 
 
-## Fresh defaults, with the quality preset that suits this machine.
+## Fresh defaults, with the quality preset and window that suit this machine.
 func _reset_data() -> void:
 	data.reset()
 	data.apply_quality_preset(SettingsData.default_quality(is_steam_deck()))
+	data.window_mode = SettingsData.default_window_mode(is_steam_deck())
 
 
 ## Loads the file over fresh defaults. A missing file keeps the defaults; any other read

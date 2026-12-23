@@ -19,6 +19,9 @@ const LINE_PIXELS: int = 1024
 const MORNING: Color = Color("4f86ff")
 const MIDDAY: Color = Color("ffd84a")
 const EVENING: Color = Color("ff5a2a")
+## Colour-safe mode: the hours as a lightness ramp of one hue, dark morning to pale evening.
+const SAFE_MORNING: Color = Color("1f2c52")
+const SAFE_EVENING: Color = Color("f4e6b4")
 ## Every sample shades the fill; every OUTLINE_STEP-th sample (and the last) is outlined,
 ## so the fan reads as rays of the day instead of a web.
 const OUTLINE_STEP: int = 2
@@ -129,6 +132,8 @@ func hide_fan() -> void:
 
 static func sample_colour(index: int) -> Color:
 	var t: float = float(index) / float(SunPath.SAMPLES - 1)
+	if Palette.color_safe:
+		return SAFE_MORNING.lerp(SAFE_EVENING, t)
 	if t < 0.5:
 		return MORNING.lerp(MIDDAY, t * 2.0)
 	return MIDDAY.lerp(EVENING, (t - 0.5) * 2.0)

@@ -150,6 +150,17 @@ func test_settings_persist_and_are_applied_on_load() -> void:
 	assert_str(TranslationServer.get_locale()).is_equal("sk")
 
 
+## A stick push or trigger pull becomes a clean axis binding with its direction.
+func test_binding_list_keeps_an_axis_with_its_direction() -> void:
+	var push: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	push.axis = JOY_AXIS_TRIGGER_LEFT
+	push.axis_value = 0.83
+	var clean: InputEventJoypadMotion = BindingList.clean_event(push) as InputEventJoypadMotion
+	assert_object(clean).is_not_null()
+	assert_int(clean.axis).is_equal(JOY_AXIS_TRIGGER_LEFT)
+	assert_float(clean.axis_value).is_equal(1.0)
+
+
 func test_rebind_replaces_only_the_same_device_kind() -> void:
 	var key: InputEventKey = InputEventKey.new()
 	key.physical_keycode = KEY_K

@@ -1,10 +1,13 @@
 class_name BindingList
 extends VBoxContainer
-## Rows of rebindable actions, one keyboard and one gamepad button each. Pressing a button
-## waits for the next key or pad button of that kind; Escape cancels.
+## Rows of rebindable actions, one keyboard and one gamepad binding each. Pressing a button
+## waits for the next key, or the next pad button, stick push or trigger pull; Escape
+## cancels.
 
 const BUTTON_SIZE: Vector2 = Vector2(230.0, 52.0)
 const MODIFIER_KEYS: Array[Key] = [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]
+## How far a stick or trigger must move to count as the new binding.
+const AXIS_PUSH: float = 0.6
 
 var _buttons: Dictionary[StringName, Array] = {}
 var _listening_action: StringName = &""
@@ -23,7 +26,11 @@ func _input(event: InputEvent) -> void:
 	if _listening_action == &"" or not event.is_pressed() or event.is_echo():
 		return
 	var is_key: bool = event is InputEventKey
-	var is_pad: bool = event is InputEventJoypadButton
+	var is_axis: bool = (
+		event is InputEventJoypadMotion
+		and absf((event as InputEventJoypadMotion).axis_value) >= AXIS_PUSH
+	)
+	var is_pad: bool = event is InputEventJoypadButton or is_axis
 	if not (is_key or is_pad):
 		return
 	get_viewport().set_input_as_handled()
@@ -135,4 +142,10 @@ static func clean_event(event: InputEvent) -> InputEvent:
 		var pad: InputEventJoypadButton = InputEventJoypadButton.new()
 		pad.button_index = pad_source.button_index
 		return pad
+	if event is InputEventJoypadMotion:
+		var axis_source: InputEventJoypadMotion = event
+		var axis: InputEventJoypadMotion = InputEventJoypadMotion.new()
+		axis.axis = axis_source.axis
+		axis.axis_value = signf(axis_source.axis_value)
+		return axis
 	return event

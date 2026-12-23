@@ -78,6 +78,11 @@ static func default_quality(is_deck: bool) -> Quality:
 	return Quality.DECK if is_deck else Quality.HIGH
 
 
+## The window a fresh install starts in: full screen at the native 1280x800 on a Steam Deck.
+static func default_window_mode(is_deck: bool) -> WindowMode:
+	return WindowMode.BORDERLESS_FULLSCREEN if is_deck else WindowMode.WINDOWED
+
+
 ## Sets the quality and the graphics values that belong to it.
 func apply_quality_preset(preset: Quality) -> void:
 	quality = preset

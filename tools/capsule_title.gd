@@ -36,8 +36,7 @@ func _init(capsule_size: Vector2i, where: String, theme_used: Theme) -> void:
 		mark.size = Vector2(mark_side, mark_side)
 		mark.position = Vector2(area.get_center().x - mark_side * 0.5, area.position.y)
 		title_rect = Rect2(
-			area.position + Vector2(0.0, mark_side * 0.9),
-			area.size - Vector2(0.0, mark_side * 0.9)
+			area.position + Vector2(0.0, mark_side * 0.9), area.size - Vector2(0.0, mark_side * 0.9)
 		)
 	add_child(mark)
 	add_child(_label(title_rect))

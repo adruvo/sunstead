@@ -73,7 +73,8 @@ when the hand is empty below the next threshold. Length 20 to 40 minutes.
   a roof). A probe is lit for a sample when the ray from the probe to the sun leaves the island
   without passing below the terrain or through a box.
 - A building's own body shades its own probes (a door that faces west gets no morning sun),
-  except for field buildings (vineyard, orchard, racks) whose probes sit on top of themselves.
+  except for open buildings whose probes sit on top of themselves (vineyard, orchard, racks,
+  beehives, glasshouse, sundial garden).
 - **Exposure** `E` = lit probe-samples / all probe-samples in the building's window, 0 to 1.
 
 ## Scoring
@@ -117,7 +118,7 @@ are above the building's base.
 | Glasshouse | 2x1 | Full sun all day (lo 0.6) | ALL | Spring |
 | Sundial garden | 1x1 | Sun in all 16 samples (lo 0.85 / hi 1.0), value 12 | ALL | Summer |
 | Fishing hut | 1x1, on a shore cell | Evening sun on the nets | AFTERNOON | Summer |
-| Lighthouse | 1x1, on a shore cell | +2 per fishing hut within 5 cells | - | Summer |
+| Lighthouse | 1x1, on a shore cell | 5 + 2 per fishing hut within 5 cells | - | Summer |
 | Ice house | 1x1 | Shade in the afternoon | AFTERNOON | Winter |
 
 Every building has: a Blender-scripted model with a build-up animation, one placement sound
@@ -126,10 +127,11 @@ and one-line wish ("Wants morning sun on its door").
 
 ## Placement rules
 
-- The footprint must be on land (height above 0.15), not on a tree, rock or building, and the
+- The footprint must be on land (height above 0.12), not on a tree, rock or building, and the
   terrain under it may vary by at most 0.6 units. Shore buildings (fishing hut, lighthouse)
-  need a footprint cell with the sea as a side neighbour; elsewhere the preview is red and
-  the wish line says "Stands on the shore".
+  need a footprint cell with open water (sea, lake or lagoon) as a side neighbour; their wish
+  line always begins "Stands on the shore", and elsewhere the ghost is the grey hatched
+  invalid ghost.
 - The building stands at the highest corner of its footprint; a stone plinth fills the gap
   down to the terrain.
 - Rotation in 90 degree steps. Rotation matters for cottages (door), chapel and multi-cell
@@ -157,6 +159,10 @@ and one-line wish ("Wants morning sun on its door").
 - Thresholds: `t(1) = 20`, `t(k) = t(k-1) + 18 + 6 * (k - 1)` (20, 38, 62, 92, 128, 170,
   218). The island's season has 8 weeks; the eighth week has no threshold: it lasts until
   the hand is empty, so a strong season is never cut short.
+  Islands may set their own curve where the default stalls the first week (`first / step /
+  growth`): Firstlight Skerry 14 / 12 / 4, Rookstack 14 / 14 / 5, Saltmeadow and Frostmere
+  first 16, Longnight first 14. Island latitudes run from 45 (Bellrock) to 56 (Longnight);
+  generated islands use 48.
 - **Suns**: an island gives 1, 2 or 3 suns at three totals set per island (Emberhollow:
   150, 230, 300, tuned with the bot so one sun takes a decent run and three suns a very good
   one). One sun completes the island in the campaign.
@@ -202,7 +208,7 @@ Summer (from 20 May, 11 days per week): Saltmeadow 7 weeks, 140 / 205 / 260; Hig
 Rookstack 8 weeks, starting two weeks later in the year, 200 / 270 / 300.
 Winter (from 24 November, 9 days per week, running over the new year; Longnight from
 6 December with 6 days per week, so it holds the solstice): Frostmere 7 weeks, 235 / 290 /
-320; Lantern Key 8 weeks, 240 / 295 / 335; Longnight 8 weeks, 220 / 280 / 330. Winter has
+320; Lantern Key 8 weeks, starting one week later, 240 / 295 / 335; Longnight 8 weeks, 220 / 280 / 330. Winter has
 no vineyard, orchard, beehives, glasshouse or sundial: the low sun cannot feed them. The
 first Frostmere run tuning showed why goals alone are not enough: with an Ice harvest pack
 of 2 ice houses and 2 cottages, 5 of 8 greedy runs stalled in the first week (score 12 to
@@ -289,20 +295,25 @@ How it plays (M5):
 
 ## Onboarding
 
-No text walls. A hint is one short line with a glyph, shown next to the thing it is about,
-and it disappears when the player does it. Each hint shows once per profile.
+No text walls. A hint is one short line with a glyph, shown in one fixed place (a small
+panel at the bottom left, beside the hand, so the eye learns where to look), and it
+disappears when the player does it. Each hint shows once per profile.
 
 1. Pack choice: "Pick a pack. Its buildings join your hand."
-2. First move: "Move to choose a spot. The fan shows this building's shadow over the day."
-3. Sun clock: "Bright marks: hours in sun. This one wants morning sun on its door."
+2. First move: "Move to choose a spot. The fan on the ground is this building's shadow over
+   the whole day."
+3. Sun clock, after the player has moved the cursor a while: "Bright marks: hours in sun.
+   Blue marks: hours in shade."
 4. Rotate: shown when a cottage door faces away from morning: "Turn it with [R]."
 5. After the third placement: "Watch a whole day with [Space]."
 6. At the first threshold: "A week passes. The sun sits lower now."
-7. First negative preview: "Red marks: buildings this one would shade."
+7. First placement that cost a neighbour sun: "A cloud means a building would lose sun
+   here." It shows after the click, when the loss badge is on screen, and the next
+   placement closes it.
 
 They live on Firstlight Skerry, the tutorial island; on every other island no hint shows.
-The week hint follows the season: in spring "The sun climbs higher and the shadows grow
-shorter", in autumn the sun sits lower.
+Firstlight Skerry is a spring island, so the week hint speaks of spring: "The sun climbs
+higher and the shadows grow shorter."
 
 ## Island select
 
@@ -350,7 +361,8 @@ crowded and shaded at once).
   so morning and evening can be read.
 - The HUD: score and the next threshold as a sun gauge (top centre), the week and date (top
   left), the hand as cards (bottom), the viewing hour as a small sun arc (bottom right), hints
-  (above the hand). Nothing else.
+  (bottom left), the selected building's name and wish above the hand, and a small glyph
+  legend for rotate, day, undo and pause. Nothing else.
 - The preview: shadow fan on the ground and on buildings (morning blue to evening amber), the
   sun clock ring around the cursor (16 marks, bright for lit, dim for shaded, marks outside the
   building's window faded), a floating result ("+7"), and red or gold badges over buildings the
@@ -361,14 +373,15 @@ crowded and shaded at once).
 
 ## Accessibility
 
-- Colour-safe mode: the fan uses a lightness ramp; gains and losses also differ by icon (sun,
+- Colour-safe mode: the fan uses a lightness ramp (dark blue morning to pale evening); gains and losses also differ by icon (sun,
   cloud) and shape, never by red and green alone (on by default for shapes; colours switch to
   a blue/orange set).
-- UI scale 80 to 150 percent; smallest text 24 px at 1080p, 16 px at 800p (Deck requirement:
+- UI scale 80 to 150 percent; at the default 100 percent the smallest text is 26 px at
+  1080p and 19 px at 800p (at 80 percent 21 px and 15 px) (Deck requirement:
   9 px, recommended 12 px [10]).
 - Reduced effects: no camera easing, no build-up bounce, no sparkles, time-lapse runs only when
   asked, no automatic day replay at a new week.
-- Full key and pad rebinding; no time pressure; no hold inputs; one undo.
+- Full key and pad rebinding (pad: any button, stick direction or trigger); no time pressure; no hold inputs; one undo.
 - No speech in the game, so subtitles are not needed; every important sound also has a
   visual event.
 
@@ -381,15 +394,15 @@ crowded and shaded at once).
   crickets, more wind).
 - SFX for every action: cursor step (very soft), pick a card, rotate, place (by material: timber, stone, earth, cloth, leaves, hives, glass, ice - boots in
   snow, a stone thud and sawn ice blocks knocking),
-  invalid, score tick (pitch follows the result), loss tick, threshold bell, pack open, week
-  turn swell, undo, time-lapse start and end, UI hover, click, back.
+  invalid, score tick (pitch follows the result), loss tick, threshold bell (it is also
+  the week turn sound), pack open, undo, time-lapse start and end, UI hover, click, back.
 
 ## Settings
 
 Graphics (quality preset Low, Steam Deck, High, Ultra; window mode; vsync; render scale; shadow
 quality; SSAO; glow), audio (master, music, effects, ambience), controls (rebinding for keys and
 pad, cursor speed, invert orbit), interface (language, UI scale, hint reset, show numbers on
-preview, colour-safe, reduced effects). Defaults on Steam Deck: Steam Deck preset, 1280x800.
+preview, colour-safe, reduced effects). Defaults on Steam Deck: Steam Deck preset, full screen at the native 1280x800.
 
 ## Steam
 

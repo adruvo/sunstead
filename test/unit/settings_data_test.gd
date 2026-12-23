@@ -39,6 +39,10 @@ func test_defaults() -> void:
 func test_default_quality_suits_the_machine() -> void:
 	assert_int(SettingsData.default_quality(true)).is_equal(SettingsData.Quality.DECK)
 	assert_int(SettingsData.default_quality(false)).is_equal(SettingsData.Quality.HIGH)
+	assert_int(SettingsData.default_window_mode(true)).is_equal(
+		SettingsData.WindowMode.BORDERLESS_FULLSCREEN
+	)
+	assert_int(SettingsData.default_window_mode(false)).is_equal(SettingsData.WindowMode.WINDOWED)
 
 
 func test_quality_presets_set_their_values() -> void:
