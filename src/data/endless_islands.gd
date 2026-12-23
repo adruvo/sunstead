@@ -55,6 +55,25 @@ static func again_id(island: IslandDef, seed_value: int) -> StringName:
 	return island.id
 
 
+## The name key of a generated island seed.
+static func name_key_of(seed_value: int) -> String:
+	return "GEN_NAME_%02d" % (posmod(seed_value, NAME_COUNT) + 1)
+
+
+## A fresh endless seed whose island is not named like the given island (today's daily,
+## or the island just played), so two different islands never share a name on one screen.
+static func roll_seed(avoid: StringName) -> int:
+	var parsed: Dictionary = parse(avoid)
+	var taken: int = -1
+	if not parsed.is_empty():
+		var avoid_seed: int = parsed["seed"]
+		taken = posmod(avoid_seed, NAME_COUNT)
+	var seed_value: int = randi_range(1, 999_999)
+	while posmod(seed_value, NAME_COUNT) == taken:
+		seed_value = randi_range(1, 999_999)
+	return seed_value
+
+
 ## The daily island of a UTC date.
 static func daily_id(year: int, month: int, day: int) -> StringName:
 	return StringName("%s%04d%02d%02d" % [DAILY_PREFIX, year, month, day])
@@ -127,7 +146,7 @@ static func build(id: StringName, season: Seasons.Season, seed_value: int) -> Is
 	var island: IslandDef = IslandDef.new(id)
 	island.mode = IslandDef.Mode.ENDLESS
 	island.recipe = IslandGenerator.recipe(seed_value)
-	island.title_key = "GEN_NAME_%02d" % (posmod(seed_value, NAME_COUNT) + 1)
+	island.title_key = name_key_of(seed_value)
 	island.season = season
 	island.season_cycle = true
 	island.view_heading = IslandGenerator.heading_for(island.recipe)

@@ -182,3 +182,13 @@ func _corners(seed_value: int) -> PackedFloat64Array:
 		for x: int in field.width + 1:
 			corners.append(field.corner(x, z))
 	return corners
+
+
+## A rolled endless island never shares a name with the island it must differ from.
+func test_rolled_seed_avoids_the_name_of_the_given_island() -> void:
+	var daily: StringName = EndlessIslands.daily_id(2026, 12, 23)
+	var taken: String = EndlessIslands.make(daily).title_key
+	for attempt: int in 200:
+		var seed_value: int = EndlessIslands.roll_seed(daily)
+		assert_str(EndlessIslands.name_key_of(seed_value)).is_not_equal(taken)
+	assert_int(EndlessIslands.roll_seed(&"willow_holm")).is_greater(0)

@@ -12,6 +12,8 @@ const PICTURE: float = 340.0
 
 var season: Seasons.Season = Seasons.Season.SPRING
 var seed_value: int = 1
+## Today's daily island: the rolled islands never take its name.
+var daily_id: StringName = &""
 var play_button: Button
 var another_button: Button
 var season_buttons: Array[Button] = []
@@ -22,7 +24,7 @@ var _line: Label
 
 func _ready() -> void:
 	name = "Endless"
-	seed_value = randi_range(1, 999_999)
+	seed_value = EndlessIslands.roll_seed(daily_id)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
 	add_child(column)
@@ -109,7 +111,7 @@ func _choose_season(each: Seasons.Season) -> void:
 
 
 func _another() -> void:
-	seed_value = randi_range(1, 999_999)
+	seed_value = EndlessIslands.roll_seed(daily_id)
 	Audio.play_ui(&"ui_confirm")
 	_show_island()
 	Juice.pop(_picture, 0.25, 0.85)

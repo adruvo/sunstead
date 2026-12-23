@@ -38,6 +38,9 @@ func _ready() -> void:
 	_apply_quality(DevTools.argument(DevTools.user_arguments(), "--quality"))
 	Save.use_path(SAVE_PATH)
 	Platform.use_storage("user://autoplay_platform.json")
+	# The menu was built from the real save before the paths changed (a run in progress
+	# there adds Continue and moves every button); build it again from the fresh profile.
+	get_tree().reload_current_scene()
 	await _menu_and_settings()
 	if argument == "play" and not _do.failed:
 		await _play()

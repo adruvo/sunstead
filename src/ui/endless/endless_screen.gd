@@ -47,6 +47,7 @@ func _ready() -> void:
 	daily.size_flags_stretch_ratio = 1.0
 	row.add_child(daily)
 	endless = EndlessCard.new()
+	endless.daily_id = today
 	endless.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(endless)
 	var hints: HintBar = HintBar.new()

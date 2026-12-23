@@ -403,7 +403,8 @@ func _notification(what: int) -> void:
 
 
 func _on_again() -> void:
-	island_requested = EndlessIslands.again_id(session.run.island, randi_range(1, 999_999))
+	var played: IslandDef = session.run.island
+	island_requested = EndlessIslands.again_id(played, EndlessIslands.roll_seed(played.id))
 	SceneRouter.go_to_game()
 
 

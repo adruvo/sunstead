@@ -110,3 +110,21 @@ the Deck preset, glyphs, suspend and resume) and the Steamworks setup on the own
 Bug bash, balance pass with bot data and playtest notes, localisation review of SK by a
 native speaker, performance budgets met on Deck, release builds. Done: nothing open on the
 1.0 list in gdd.md.
+
+State (2026-12-23): release candidate 0.9.0 without the owner gates. Director's M6 notes:
+models baked at build time (`tools\bake_models.cmd`), island open 1.45 to 1.71 s on the
+Deck preset (was 6.3 s), a bare frosted winter willow twin, every store capsule recomposed
+around the sunlit island and the great tree with a 120 px search check, the daily card at
+1280x800 with a large picture, the 1920x1080 endless autoplay flake found (a focus change
+between press and release) and fixed with five consecutive passes. Bug bash: autoplay play,
+endless and tour runs, the exported builds driven by key messages; defects fixed: the
+autoplay's menu built from the real save, an endless island named like today's daily, the
+colour-safe fan without a lightness ramp, no axis rebinding for the pad, no full screen
+default on a Deck. Balance pass in balance.md (Willow Holm and Hightide Isle retuned,
+5.6 hours to one sun everywhere). The gdd.md 1.0 list audited line by line; every
+difference is fixed in code or the document says what the game does. SK strings reviewed
+by the developer. Windows and Linux exports built, Windows full and demo started.
+What is left is in release-checklist.md.
+
+**OWNER GATE**: real Steam Deck, native SK review, outside playtests, Steamworks app ids and
+store submission (release-checklist.md).

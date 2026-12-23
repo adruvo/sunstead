@@ -32,6 +32,9 @@ func until(condition: Callable, seconds: float = 20.0) -> void:
 
 ## Press and release on separate frames, then give the game a moment to react. Each wait
 ## is at least one frame, so slow renderers (CI) spend two frames per key, not three.
+## A tap: press and release queued in the same frame, like click() and for the same
+## reason (a focus change between them drops the press of a focused button). Every tapped
+## action in the game is read from events, so a one-frame tap reaches it.
 func key(keycode: Key, shift: bool = false, ctrl: bool = false) -> void:
 	for pressed: bool in [true, false]:
 		var event: InputEventKey = InputEventKey.new()
@@ -41,7 +44,7 @@ func key(keycode: Key, shift: bool = false, ctrl: bool = false) -> void:
 		event.ctrl_pressed = ctrl
 		event.pressed = pressed
 		Input.parse_input_event(event)
-		await wait(0.05 if pressed else 0.15)
+	await wait(0.2)
 
 
 ## Holds keys down together for a while (panning).
@@ -58,6 +61,8 @@ func hold(keys: Array[Key], seconds: float) -> void:
 	await wait(0.05)
 
 
+## A pad press held for a few frames: the pad cursor polls its d-pad actions, so a
+## one-frame tap would not move it.
 func pad(button: JoyButton) -> void:
 	for pressed: bool in [true, false]:
 		var event: InputEventJoypadButton = InputEventJoypadButton.new()

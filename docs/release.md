@@ -96,8 +96,15 @@ reads.
   and the Linux demo; the Windows demo starts with `NO_STEAM=1` and reports
   `Platform: null, demo: true` with no errors. The island order, the closed islands, the
   "Get the full game" button and the carried save are unit tested
-  (`achievements_test.gd`, `island_select_test.gd`); the demo's map was not looked at in
-  the exported build.
+  (`achievements_test.gd`, `island_select_test.gd`).
+- Tested (M7, 2026-12-23, version 0.9.0): both full and demo exports built; the Windows
+  builds started windowed at 1280x800 with `NO_STEAM=1` and were driven by key messages
+  sent to their window (no tools are in an export). The demo reports `demo: true`; its map
+  shows Firstlight Skerry open, the other eleven islands locked, and a full-game island
+  says "This island waits in the full game" with Set sail disabled. The full build was
+  walked from the menu through the map, a pack choice and the first preview, the endless
+  screen and the settings, in Slovak (the system language). The Linux builds were built,
+  not started (no Linux machine here; the Deck check is an owner gate).
 
 ### DLC
 
