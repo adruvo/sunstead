@@ -1,7 +1,8 @@
 extends Node
 ## Plays the trailer's shots in the real game for Godot's Movie Maker (docs/trailer.md):
 ## the shadows sweeping over a village in one day, placements read from the shadow fan,
-## a week turning, the four seasons, an evening, an endless island and the closing view.
+## a week turning, the four seasons, an evening, an endless island, a finished village
+## through a whole day and the closing view.
 ## Writes out/trailer/shots.json with the first and last movie frame of every shot;
 ## tools/trailer.py cuts the film from it. The music bus is muted (the cut lays the music
 ## under the whole film), the sound effects and the ambience stay in the recording.
@@ -28,6 +29,11 @@ const WEEK_TURNED: int = 5
 const EVENING_ISLAND: Array = [&"lantern_key", 5, 26]
 const ENDLESS_SEED: int = 5
 const FINAL_ISLAND: Array = [&"willow_holm", 7, 26]
+## The time-lapse: a finished village, one whole day from sunrise to sunset.
+const TIMELAPSE_ISLAND: Array = [&"hightide_isle", 3, 40]
+const TIMELAPSE_SECONDS: float = 7.6
+## The closing view is short: the end card lies over its last four seconds.
+const FINAL_SECONDS: float = 7.6
 
 ## Unused label from the command line (--trailer).
 var argument: String = ""
@@ -51,7 +57,7 @@ func _ready() -> void:
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"), true)
 	_driver = AutoplayDriver.new(get_tree(), "trailer")
 	var steps: Array[Callable] = [
-		_hook_day, _placements, _week_turn, _seasons, _evening, _endless, _final_view
+		_hook_day, _placements, _week_turn, _seasons, _evening, _endless, _timelapse, _final_view
 	]
 	for step: Callable in steps:
 		var done: bool = await step.call()
@@ -198,6 +204,33 @@ func _endless() -> bool:
 	return true
 
 
+## A finished village seen whole from above while one day runs from sunrise to sunset:
+## every shadow on the island swings round once.
+func _timelapse() -> bool:
+	var id: StringName = TIMELAPSE_ISLAND[0]
+	var seed_value: int = TIMELAPSE_ISLAND[1]
+	var count: int = TIMELAPSE_ISLAND[2]
+	if not await _open(id, seed_value, ToolIsland.greedy_actions(id, seed_value, count)):
+		return false
+	_island.hud.visible = false
+	# Facing away from the noon sun with a slow drift, so the sea never throws the sun's
+	# glitter into the lens while the sun crosses the sky.
+	_island.camera.heading = 0
+	_island.camera.frame_island(_island.world.frame_points(), true)
+	_island.camera.snap()
+	_island.camera.drift = 1.5
+	var sunrise: float = _island.clock.path.sunrise_hour() + 0.3
+	var sunset: float = _island.clock.path.sunset_hour() - 0.3
+	_island.clock.set_hour(sunrise)
+	await _driver.wait(0.5)
+	var start: int = _frame()
+	var tween: Tween = create_tween()
+	tween.tween_method(_island.clock.set_hour, sunrise, sunset, TIMELAPSE_SECONDS)
+	await _driver.wait(TIMELAPSE_SECONDS)
+	_mark("timelapse", start)
+	return true
+
+
 ## The closing view: the store village in autumn gold under the great willow, the camera
 ## easing back to the whole island in the late afternoon. The end card lies over it.
 func _final_view() -> bool:
@@ -225,8 +258,8 @@ func _final_view() -> bool:
 	_island.camera.frame_island(_island.world.frame_points())
 	_island.camera.drift = 2.0
 	var tween: Tween = create_tween()
-	tween.tween_method(_island.clock.set_hour, sunset - 2.4, sunset - 0.8, 14.5)
-	await _driver.wait(14.5)
+	tween.tween_method(_island.clock.set_hour, sunset - 2.4, sunset - 1.4, FINAL_SECONDS)
+	await _driver.wait(FINAL_SECONDS)
 	_mark("final", start)
 	return true
 

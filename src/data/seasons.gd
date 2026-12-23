@@ -17,8 +17,10 @@ const KEYS: Dictionary[Season, String] = {
 ## under round trees (two colours), how many wild flowers bloom and how much grass stands
 ## up (in winter most of it is under the snow).
 ## Trees: how far the crowns leave their baked autumn colours (0 keeps them), three crown
-## colours picked per tree, the great willow's crown (it follows every season, butter
-## yellow in autumn while the round trees keep their baked colours), and white-pink
+## colours picked per tree, the great willow's crown (it follows every season, gold in
+## autumn while the round trees keep their baked colours: its leaf clumps take the willow
+## colour or the accent, amber in autumn, and willow_green of them stay summer green),
+## and white-pink
 ## blossom on some crowns.
 ## Light: the sun and sky lean toward a tint by a share; shade takes a cool tint by a share
 ## (winter's long blue shadows); window_glow scales the lamps at dusk; lamps is how much
@@ -42,6 +44,8 @@ const LOOKS: Dictionary[Season, Dictionary] = {
 		"crown_b": Color("a9c25a"),
 		"crown_c": Color("7a9c40"),
 		"willow": Color("9bb054"),
+		"willow_accent": Color("7f9a3e"),
+		"willow_green": 0.0,
 		"blossom": 0.55,
 		"sun_tint": Color("f4f6ff"),
 		"sun_share": 0.35,
@@ -72,6 +76,8 @@ const LOOKS: Dictionary[Season, Dictionary] = {
 		"crown_b": Color("5d8a38"),
 		"crown_c": Color("43692b"),
 		"willow": Color("7c9a42"),
+		"willow_accent": Color("668636"),
+		"willow_green": 0.0,
 		"blossom": 0.0,
 		"sun_tint": Color("fffbef"),
 		"sun_share": 0.45,
@@ -101,7 +107,9 @@ const LOOKS: Dictionary[Season, Dictionary] = {
 		"crown_a": Color("d39a32"),
 		"crown_b": Color("a94a2a"),
 		"crown_c": Color("c8742e"),
-		"willow": Color("aea24a"),
+		"willow": Color("c9a23e"),
+		"willow_accent": Color("c4863a"),
+		"willow_green": 0.14,
 		"blossom": 0.0,
 		"sun_tint": Color("ffd99a"),
 		"sun_share": 0.0,
@@ -132,6 +140,8 @@ const LOOKS: Dictionary[Season, Dictionary] = {
 		"crown_b": Color("9b8670"),
 		"crown_c": Color("76665a"),
 		"willow": Color("9b8a5a"),
+		"willow_accent": Color("7e6a44"),
+		"willow_green": 0.0,
 		"blossom": 0.0,
 		"sun_tint": Color("fff1dc"),
 		"sun_share": 0.8,

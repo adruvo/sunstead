@@ -200,6 +200,8 @@ static func set_season(look: Dictionary) -> void:
 	for key: String in ["crown_mix", "crown_a", "crown_b", "crown_c", "blossom", "snow"]:
 		material.set_shader_parameter(key, look[key])
 	material.set_shader_parameter("willow_colour", look["willow"])
+	material.set_shader_parameter("willow_accent", look["willow_accent"])
+	material.set_shader_parameter("willow_green_share", look["willow_green"])
 	_glow_scale = look["window_glow"]
 	_lamps = look["lamps"]
 

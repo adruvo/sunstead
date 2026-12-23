@@ -48,7 +48,8 @@ CUT = [
     ("season_longnight", 0.3, 1),
     ("evening", 0.6, 1),
     ("endless", 0.3, 1),
-    ("final", 0.0, 4),
+    ("timelapse", 0.2, 2),
+    ("final", 0.0, 2),
 ]
 
 # Cards: start and end in seconds of the finished film, the English line, the Slovak line.
@@ -66,9 +67,11 @@ CARDS = [
         "V zime sa slnko sotva vyšplhá nad kopce.",
     ),
     (44.8, 47.9, "Endless islands. A new island every day.", "Nekonečné ostrovy. Každý deň nový ostrov."),
+    (48.6, 54.2, "From sunrise to sunset, every shadow counts.", "Od východu do západu slnka sa ráta každý tieň."),
 ]
-# The end card over the closing shot: the logo, the call and the platforms.
-END_FROM = 49.2
+# The end card over the last four seconds of the closing shot: the logo, the call and the
+# platforms.
+END_FROM = 57.7
 END_LINES = ("Wishlist now on Steam", "Windows, Linux and Steam Deck")
 END_LINES_SK = ("Pridaj si hru do zoznamu želaní na Steame", "Windows, Linux a Steam Deck")
 LOOP_SHOT = ("hook_day", 3.0, 8.0)

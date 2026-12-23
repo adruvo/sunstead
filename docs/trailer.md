@@ -35,7 +35,8 @@ minutes in a window; nothing in it is real time, so a busy machine only makes it
 | 0:27 | Bellrock, Saltmeadow, Cider Point, Longnight: one village per season, the camera turning, hours passing | "Four seasons. Twelve islands." / "Štyri ročné obdobia. Dvanásť ostrovov."; "In winter the sun barely clears the hills." / "V zime sa slnko sotva vyšplhá nad kopce." |
 | 0:41 | Lantern Key at dusk, the lamps coming on | none |
 | 0:44 | A generated summer island with the HUD | "Endless islands. A new island every day." / "Nekonečné ostrovy. Každý deň nový ostrov." |
-| 0:48 | Willow Holm in autumn gold under the great willow, the camera easing back | End card from 0:49: logo, "Wishlist now on Steam" / "Pridaj si hru do zoznamu želaní na Steame", "Windows, Linux and Steam Deck" / "Windows, Linux a Steam Deck" |
+| 0:48 | Hightide Isle finished, seen whole while one day runs from sunrise to sunset | "From sunrise to sunset, every shadow counts." / "Od východu do západu slnka sa ráta každý tieň." |
+| 0:55 | Willow Holm in autumn under the great willow (gold and amber leaf clumps), the camera easing back | End card for the last 4 s, from 0:57.7: logo, "Wishlist now on Steam" / "Pridaj si hru do zoznamu želaní na Steame", "Windows, Linux and Steam Deck" / "Windows, Linux a Steam Deck" |
 
 The Slovak variant shows every English card with its Slovak line under it in gold; the end
 card is in Slovak. `sunstead_trailer_sk.srt` holds the Slovak lines for an upload that takes
