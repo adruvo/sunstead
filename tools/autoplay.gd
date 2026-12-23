@@ -85,7 +85,9 @@ func _menu_and_settings() -> void:
 
 
 func _play() -> void:
-	await _do.key(KEY_UP)
+	for step: int in 3:
+		if _focus_name() != "Play":
+			await _do.key(KEY_UP)
 	await _do.key(KEY_ENTER)
 	await _do.wait(0.8)
 	var select: Node = get_tree().current_scene.find_child("IslandSelect", true, false)
