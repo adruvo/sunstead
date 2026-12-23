@@ -31,6 +31,9 @@ var _birds: Birds
 var _walkers: Walkers
 var _boat: SailingBoat
 var _path: SunPath
+var _season: int = -1
+var _ice: IceView
+var _snowfall: Snowfall
 
 
 func setup(island_run: RunState) -> void:
@@ -46,27 +49,16 @@ func setup(island_run: RunState) -> void:
 	terrain_view.name = "Terrain"
 	add_child(terrain_view)
 	terrain_view.build(terrain, run.island.recipe)
-	var look: Dictionary = Seasons.look(run.island.season)
-	terrain_view.set_season(look)
-	sky.set_season(look)
-	Materials.set_season(look)
 	water = WaterView.new()
 	add_child(water)
 	water.build(Vector2(field.width, field.depth) * 0.5)
-	var snow: float = look["snow"]
-	if snow > 0.0:
-		IceView.new().build_into(self, field)
 	var nature: IslandNature = IslandNature.new()
 	nature.name = "Nature"
 	add_child(nature)
 	nature.build(terrain, library, run.island.recipe.seed_value)
 	_dressing = GroundDressing.new()
 	_dressing.name = "Dressing"
-	_dressing.grass_share = look["grass"]
-	var flowers: float = look["flowers"]
-	_dressing.flower_share = minf(flowers, 1.0)
 	add_child(_dressing)
-	_dressing.build(terrain, library, run.island.recipe.seed_value)
 	village = VillageGround.new()
 	add_child(village.make_viewport(Vector2i(field.width, field.depth)))
 	terrain_view.show_village(village.viewport.get_texture(), village.area_size())
@@ -78,10 +70,52 @@ func setup(island_run: RunState) -> void:
 	_buildings.name = "Buildings"
 	add_child(_buildings)
 	_add_life(coast)
+	set_season(run.season())
 	sync_buildings(false)
 	set_sun_path(run.state.sun)
 	Events.setting_changed.connect(_on_setting_changed)
 	_on_setting_changed(&"")
+
+
+## Dresses the island for a season: meadow, crowns and snow, light, grass and flowers, the
+## frozen lake and the falling snow. Endless runs call it again when the season turns.
+func set_season(season: Seasons.Season) -> void:
+	if season == _season:
+		return
+	_season = season
+	var look: Dictionary = Seasons.look(season)
+	terrain_view.set_season(look)
+	sky.set_season(look)
+	Materials.set_season(look)
+	set_hour(hour)
+	var grass: float = look["grass"]
+	var flowers: float = look["flowers"]
+	_dressing.dress(
+		run.state.terrain, library, run.island.recipe.seed_value, grass, minf(flowers, 1.0)
+	)
+	var snow: float = look["snow"]
+	var field: Heightfield = run.state.terrain.heightfield
+	if snow > 0.0 and _ice == null:
+		_ice = IceView.new()
+		if _ice.build(field):
+			add_child(_ice)
+		else:
+			_ice.free()
+			_ice = null
+	elif snow <= 0.0 and _ice != null:
+		_ice.queue_free()
+		_ice = null
+	if snow > 0.0 and _snowfall == null:
+		_snowfall = Snowfall.new()
+		_snowfall.setup(coast_circle())
+		_life.add_child(_snowfall)
+	elif snow <= 0.0 and _snowfall != null:
+		_snowfall.queue_free()
+		_snowfall = null
+
+
+func season() -> Seasons.Season:
+	return _season as Seasons.Season
 
 
 func _exit_tree() -> void:
@@ -177,6 +211,8 @@ func sun_path() -> SunPath:
 
 func set_hour(value: float) -> void:
 	hour = value
+	if _path == null:
+		return
 	sky.set_sun(_path, hour)
 	var elevation: float = rad_to_deg(asin(clampf(_path.direction_at_hour(hour).y, -1.0, 1.0)))
 	Materials.set_window_glow(clampf(remap(elevation, 9.0, 1.0, 0.0, 1.0), 0.0, 1.0))
@@ -254,11 +290,6 @@ func _add_life(coast: Vector3) -> void:
 	_walkers = Walkers.new()
 	_walkers.setup(library, run.state.terrain.heightfield)
 	_life.add_child(_walkers)
-	var snow: float = Seasons.look(run.island.season)["snow"]
-	if snow > 0.0:
-		var snowfall: Snowfall = Snowfall.new()
-		snowfall.setup(coast)
-		_life.add_child(snowfall)
 	_boat = SailingBoat.new()
 	_boat.setup(library, coast)
 	add_child(_boat)

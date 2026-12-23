@@ -1,6 +1,8 @@
 class_name ResultsPanel
 extends PanelContainer
-## End of a run: why it ended, the score, the suns won and the best on this island.
+## End of a run: why it ended, the score, the suns won and the best on this island. An
+## endless run shows how far into the year it came and the best for its first season; a
+## daily try shows its place on the day's board and the rows around it.
 
 signal again_pressed
 signal next_pressed
@@ -21,6 +23,11 @@ var _title: Label
 var _score: Label
 var _best: Label
 var _suns: Array[TextureRect] = []
+var _sun_row: HBoxContainer
+var _reached: Label
+var _board_list: LeaderboardList
+## The day's board while the results of a daily try are shown.
+var _board: DailyBoard
 
 
 func _ready() -> void:
@@ -37,6 +44,7 @@ func _ready() -> void:
 	var suns: HBoxContainer = HBoxContainer.new()
 	suns.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(suns)
+	_sun_row = suns
 	for index: int in 3:
 		var sun: TextureRect = TextureRect.new()
 		sun.texture = IconPainter.texture(IconPainter.Icon.SUN)
@@ -45,7 +53,15 @@ func _ready() -> void:
 		sun.pivot_offset = Vector2(42.0, 42.0)
 		suns.add_child(sun)
 		_suns.append(sun)
+	_reached = _label(column, &"DimLabel")
+	_reached.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_best = _label(column, &"AccentLabel")
+	_best.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_board_list = LeaderboardList.new()
+	_board_list.rows_shown = 3
+	_board_list.custom_minimum_size.x = 620.0
+	_board_list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(_board_list)
 	_opened = _label(column, &"HeaderLabel")
 	_opened.add_theme_font_size_override("font_size", 40)
 	_opened.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -78,15 +94,88 @@ func _ready() -> void:
 ## leads to the end of the year instead.
 func show_result(run: RunState, best: int, new_best: bool, opened: StringName = &"") -> void:
 	_title.text = ENDING_KEYS[run.ending]
+	_score.text = "%d" % run.score
+	var island: IslandDef = run.island
+	_sun_row.visible = not island.is_generated()
+	_reached.visible = island.is_generated()
+	_board_list.visible = island.mode == IslandDef.Mode.DAILY
+	_opened.visible = opened != &""
+	match island.mode:
+		IslandDef.Mode.CAMPAIGN:
+			_show_campaign(run, best, new_best, opened)
+		IslandDef.Mode.ENDLESS:
+			_show_reached(run)
+			_best.text = (
+				(tr("RESULT_ENDLESS_NEW_BEST") if new_best else tr("RESULT_ENDLESS_BEST"))
+				. format({"season": tr(Seasons.name_key(island.season)), "score": best})
+			)
+			next_button.visible = false
+			again_button.text = "RESULT_NEW_ISLAND"
+			again_button.visible = true
+			again_button.theme_type_variation = &"PrimaryButton"
+		IslandDef.Mode.DAILY:
+			_show_reached(run)
+			_best.text = tr("RESULT_DAILY_SENDING")
+			_board_list.show_state(LeaderboardList.State.LOADING)
+			_follow_board(DailyBoard.new(Platform.backend, Save.data, Save.save_game, island.id))
+			next_button.visible = false
+			again_button.visible = false
+			menu_button.theme_type_variation = &"PrimaryButton"
+	visible = true
+	Juice.pop(self, 0.3, 0.9)
+	var first: Button = next_button if next_button.visible else again_button
+	UiOverlay.focus(first if first.visible else menu_button)
+
+
+## Sends the try to the day's board and shows the answers: the rank once the score is
+## sent, then the rows around the player (at once when it was sent before).
+func _follow_board(board: DailyBoard) -> void:
+	_board = board
+	board.submitted.connect(_on_submitted.bind(board))
+	board.received.connect(_on_board_rows)
+	if not board.send_pending():
+		board.fetch(DailyBoard.View.AROUND)
+
+
+func _exit_tree() -> void:
+	if _board != null:
+		_board.close()
+
+
+func _on_submitted(success: bool, rank: int, board: DailyBoard) -> void:
+	if success:
+		_best.text = (
+			tr("RESULT_DAILY_RANK").format({"rank": rank}) if rank > 0 else tr("RESULT_DAILY_SENT")
+		)
+	else:
+		_best.text = tr("RESULT_DAILY_LATER")
+	board.fetch(DailyBoard.View.AROUND)
+
+
+func _on_board_rows(
+	_view: DailyBoard.View, entries: Array[LeaderboardEntry], success: bool
+) -> void:
+	if success:
+		_board_list.show_entries(entries)
+	else:
+		_board_list.show_state(LeaderboardList.State.FAILED)
+
+
+func _show_reached(run: RunState) -> void:
+	_reached.text = tr("RESULT_REACHED").format(
+		{"season": tr(Seasons.name_key(run.season())), "week": run.week + 1}
+	)
+
+
+func _show_campaign(run: RunState, best: int, new_best: bool, opened: StringName) -> void:
 	var next: StringName = Islands.next_of(run.island.id)
 	var finale: bool = Islands.is_last(run.island.id) and run.suns() >= 1
 	next_button.text = "RESULT_FINALE" if finale else "RESULT_NEXT"
 	next_button.visible = finale or (next != &"" and Progress.is_unlocked(Save.data, String(next)))
+	again_button.text = "RESULT_AGAIN"
 	again_button.theme_type_variation = &"" if next_button.visible else &"PrimaryButton"
-	_opened.visible = opened != &""
 	if opened != &"":
 		_opened.text = tr("RESULT_OPENED").format({"island": tr(Islands.by_id(opened).name_key())})
-	_score.text = "%d" % run.score
 	_best.text = (tr("RESULT_NEW_BEST") if new_best else tr("RESULT_BEST").format({"score": best}))
 	for index: int in _suns.size():
 		var lit: bool = index < run.suns()
@@ -94,9 +183,6 @@ func show_result(run: RunState, best: int, new_best: bool, opened: StringName = 
 		if lit:
 			var pop: Tween = Juice.pop(_suns[index], 0.35, 0.3)
 			pop.set_parallel(false)
-	visible = true
-	Juice.pop(self, 0.3, 0.9)
-	UiOverlay.focus(next_button if next_button.visible else again_button)
 
 
 func _label(parent: Control, variation: StringName) -> Label:

@@ -52,7 +52,12 @@ func next_threshold() -> int:
 
 
 func is_last_week() -> bool:
-	return week >= island.weeks - 1
+	return island.is_last_week(week)
+
+
+## The season of the current week (it turns during endless and daily runs).
+func season() -> Seasons.Season:
+	return island.season_of_week(week)
 
 
 func previous_threshold() -> int:
@@ -160,7 +165,7 @@ func _advance_week() -> void:
 	_undo = null
 	week += 1
 	state.relight(island.sun_for_week(week))
-	offers = _deck.draw()
+	offers = _deck.draw(island.offer_pool(week))
 	phase = Phase.PICK_PACK
 
 

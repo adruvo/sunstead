@@ -39,14 +39,15 @@ static func run_seed(data: Dictionary) -> int:
 	return _int(saved_run(data).get("seed"))
 
 
-## Island ids open to play, in the order they opened. The first island is always open.
+## Campaign island ids open to play, in the order they opened. The first island is always
+## open.
 static func unlocked(data: Dictionary) -> Array[String]:
 	var result: Array[String] = [String(Islands.CAMPAIGN[0])]
 	var raw: Variant = _dict(data.get("progress")).get("unlocked")
 	if raw is Array:
 		var list: Array = raw
 		for item: Variant in list:
-			if item is String and Islands.by_id(StringName(str(item))) != null:
+			if item is String and Islands.CAMPAIGN.has(StringName(str(item))):
 				if not result.has(str(item)):
 					result.append(str(item))
 	return result
@@ -59,7 +60,7 @@ static func is_unlocked(data: Dictionary, id: String) -> bool:
 ## Opens an island. True when it was closed before.
 static func unlock(data: Dictionary, id: String) -> bool:
 	var open: Array[String] = unlocked(data)
-	if open.has(id) or Islands.by_id(StringName(id)) == null:
+	if open.has(id) or not Islands.CAMPAIGN.has(StringName(id)):
 		return false
 	open.append(id)
 	var progress: Dictionary = _dict(data.get("progress"))
@@ -105,6 +106,52 @@ static func record_run(data: Dictionary, id: String, score: int, reached: int) -
 	return is_best
 
 
+## Best endless score of runs that started in a season, 0 when none.
+static func endless_best(data: Dictionary, season: Seasons.Season) -> int:
+	return _int(_endless(data).get(EndlessIslands.SEASON_WORDS[season]))
+
+
+## Records a finished endless run by the season it started in. True for a new best.
+static func record_endless(data: Dictionary, season: Seasons.Season, score: int) -> bool:
+	var endless: Dictionary = _endless(data)
+	var word: String = EndlessIslands.SEASON_WORDS[season]
+	var is_best: bool = score > _int(endless.get(word))
+	if is_best:
+		endless[word] = score
+	var progress: Dictionary = _dict(data.get("progress"))
+	progress["endless"] = endless
+	data["progress"] = progress
+	return is_best
+
+
+## The counted daily try: {day: daily island id or "", score, sent to the board}.
+static func daily(data: Dictionary) -> Dictionary:
+	var stored: Dictionary = _dict(data.get("daily"))
+	var day: Variant = stored.get("day")
+	return {
+		"day": str(day) if day is String else "",
+		"score": _int(stored.get("score")),
+		"sent": stored.get("sent") == true,
+	}
+
+
+## True when the daily island of this id was played to its end (its try is counted).
+static func daily_done(data: Dictionary, day: StringName) -> bool:
+	return str(daily(data)["day"]) == String(day)
+
+
+## Counts the try of a daily island with its score; it still has to reach the board.
+static func record_daily(data: Dictionary, day: StringName, score: int) -> void:
+	data["daily"] = {"day": String(day), "score": score, "sent": false}
+
+
+static func mark_daily_sent(data: Dictionary, day: StringName) -> void:
+	var stored: Dictionary = daily(data)
+	if str(stored["day"]) == String(day):
+		stored["sent"] = true
+		data["daily"] = stored
+
+
 ## The run in progress: {island: String, seed: int, actions: Array} or {} when none.
 static func saved_run(data: Dictionary) -> Dictionary:
 	var run: Dictionary = _dict(data.get("run"))
@@ -122,13 +169,28 @@ static func saved_run(data: Dictionary) -> Dictionary:
 	return {"island": str(island_id), "seed": _int(run.get("seed")), "actions": clean}
 
 
+## score is the run's score after these actions, kept so a daily try that is left can be
+## counted without replaying it; loading always replays the actions.
 static func set_run(
-	data: Dictionary, island_id: String, run_seed_value: int, actions: Array[Dictionary]
+	data: Dictionary,
+	island_id: String,
+	run_seed_value: int,
+	actions: Array[Dictionary],
+	score: int = 0
 ) -> void:
 	var stored: Array = []
 	for action: Dictionary in actions:
 		stored.append(action.duplicate(true))
-	data["run"] = {"island": island_id, "seed": run_seed_value, "actions": stored}
+	data["run"] = {"island": island_id, "seed": run_seed_value, "actions": stored, "score": score}
+
+
+## Ends the open run before another replaces it. A daily try counts once it has started:
+## leaving it records the score it had, to be sent from the menu.
+static func leave_run(data: Dictionary) -> void:
+	var id: StringName = StringName(str(saved_run(data).get("island", "")))
+	if EndlessIslands.is_daily(id) and not daily_done(data, id):
+		record_daily(data, id, _int(_dict(data.get("run")).get("score")))
+	clear_run(data)
 
 
 static func clear_run(data: Dictionary) -> void:
@@ -166,6 +228,10 @@ static func add_stat(data: Dictionary, name: String, amount: int) -> void:
 
 static func _islands(data: Dictionary) -> Dictionary:
 	return _dict(_dict(data.get("progress")).get("islands"))
+
+
+static func _endless(data: Dictionary) -> Dictionary:
+	return _dict(_dict(data.get("progress")).get("endless"))
 
 
 static func _hints(data: Dictionary) -> Array:

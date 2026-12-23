@@ -241,6 +241,42 @@ open: every island can be replayed for more suns.
 - **Daily**: Endless with the seed of the UTC date, one counted attempt per day, Steam
   leaderboard per day (`findOrCreateLeaderboard`), friends and global views.
 
+How it plays (M5):
+
+- **The island.** `IslandGenerator` shapes a 30x30 island from a seed with the campaign's
+  recipe parts. Each seed picks one of eight families the campaign taught: a wooded rise, a
+  spine, twin isles, a bay, a peninsula, a bowl under a ridge, a lake island, a tall fell,
+  sometimes with a headland. Groves go on the gentle middle ground, pines on the heights,
+  rocks on steep ground and the shore, and one landmark that suits the family stands where
+  its ground is (`IslandSurvey.GROUNDS`: the cairn and the bell rock high, the stone ring
+  and the cider mill flat, the willow on the meadow, the tide stone and the arch on the
+  shore). `IslandSurvey` rejects a shape that would play badly: too little or too much land
+  (300 to 560 cells), land at the map edge, scattered land (the main island under 92
+  percent), fewer than 230 cottage spots, fewer than 14 fishing hut spots, no landmark spot,
+  a landmark that blocks the land. The next attempt reshapes; the 24th is a plain rise.
+  The camera starts facing the landmark, never into the sun unless clearly better. Names
+  come from a list of 32 (`GEN_NAME_01` to `_32`).
+- **The year.** A run starts in the chosen season at its equinox or solstice (latitude 48);
+  every week is 30 days, every three weeks the season turns. The island changes with it:
+  meadow, crowns, snow, ice on lakes, falling snow, light and window lamps, the cards'
+  pictures. A banner names the new season and what it means for the light.
+- **Packs.** The 13 packs of the full table, offered by season: vines and orchards spring
+  to autumn, hives and glass spring and summer, the sundial garden summer, the ice house
+  winter only. The first offer comes from four starters of the first season.
+- **The end.** No last week: the run goes on until no building of the hand fits or the hand
+  runs out below the next threshold. The results show the season and week reached and the
+  best of runs that started in the same season. "New island" sails to a new island in the
+  same first season.
+- **Daily.** The island of the UTC day (`daily_yyyymmdd`, seed from the date, first season
+  from the month in the north). One counted try: it counts when it ends, and also when the
+  player starts another run while it is open (with the score it had). The score goes to
+  the day's board once; when Steam cannot be reached it stays pending in the save and the
+  menu sends it later. The endless screen shows the board in three views (top, around you,
+  friends) and the time to the next island.
+- **Where.** Main menu, "Endless and daily" (not in the demo): today's island on the left
+  with its board, endless on the right with the four first seasons, each with its best,
+  the island that will be built, "Another island" and "Set sail".
+
 ## Onboarding
 
 No text walls. A hint is one short line with a glyph, shown next to the thing it is about,
@@ -278,7 +314,7 @@ beach of Saltmeadow (3x1), the tide stone on Hightide Isle's sand bar (1x1), a s
 on the top of Lark Fell (3x3). Autumn: the cider mill at the root of Cider Point (2x2) and
 two sea stacks off Rookstack's western cliffs (a tall one, 1x1, and a rookery, 2x2), which
 stand in the sea and throw long evening shade over the island. Emberhollow has none; its
-ridge and pines are its face. Winter: the frozen falls on Frostmere's west ridge (2x2), the
+ridge and pines are its face. Winter: the frozen falls on Frostmere's west ridge (3x2), the
 lantern arch on Lantern Key's south shore (3x1, a shadow with a hole in it) and the yule
 fir on top of Longnight's hill (1x1, the tallest thing on the island, so the hilltop is
 crowded and shaded at once).

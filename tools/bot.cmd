@@ -4,6 +4,7 @@ rem length.
 rem   tools\bot.cmd                    6 seeds, every island
 rem   tools\bot.cmd 20                 20 seeds
 rem   tools\bot.cmd 20 willow_holm     one island
+rem   tools\bot.cmd 100 generated      100 endless islands and 30 daily islands
 setlocal
 cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1

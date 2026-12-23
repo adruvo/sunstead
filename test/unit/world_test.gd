@@ -228,6 +228,24 @@ func test_ice_covers_the_frozen_lake_and_never_the_sea() -> void:
 	assert_int(IceView.lake_cells(open_sea).size()).is_equal(0)
 
 
+## The ice knows how far each point is from the bank: 0 on land, growing toward the middle
+## of the lake, so the shader can drift snow at the edges and keep the middle clear.
+func test_ice_measures_the_distance_to_the_bank() -> void:
+	var field: Heightfield = IslandShape.build(Islands.by_id(Islands.FROSTMERE).recipe).heightfield
+	var distances: PackedFloat32Array = IceView.bank_distances(field)
+	var columns: int = field.width * IceView.STEPS + 1
+	assert_int(distances.size()).is_equal(columns * (field.depth * IceView.STEPS + 1))
+	var middle: Vector2i = Vector2i(15, 16) * IceView.STEPS
+	assert_float(distances[middle.y * columns + middle.x]).is_greater(0.4)
+	var highest: Vector2i = Vector2i.ZERO
+	for z: int in field.depth:
+		for x: int in field.width:
+			if field.cell_mean(Vector2i(x, z)) > field.cell_mean(highest):
+				highest = Vector2i(x, z)
+	var top: Vector2i = highest * IceView.STEPS + Vector2i.ONE
+	assert_float(distances[top.y * columns + top.x]).is_equal(0.0)
+
+
 func test_the_view_rests_earlier_when_the_winter_sun_sets_early() -> void:
 	var clock: DayClock = auto_free(DayClock.new())
 	clock.set_path(Islands.by_id(Islands.SALTMEADOW).sun_for_week(0))

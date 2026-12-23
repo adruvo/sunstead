@@ -80,6 +80,33 @@ func test_a_finished_run_records_progress_and_clears_the_saved_run() -> void:
 	assert_bool(backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_FIRST_WEEK)).is_true()
 
 
+## An endless run keeps its best by first season and opens nothing in the campaign; a
+## daily try counts once and waits to be sent to its board.
+func test_endless_and_daily_runs_record_their_own_bests() -> void:
+	var save: Dictionary = _fresh_save()
+	var backend: NullBackend = NullBackend.new("")
+	var endless_id: StringName = EndlessIslands.endless_id(Seasons.Season.SUMMER, 8)
+	var endless: IslandSession = IslandSession.start(endless_id, 2, save, backend, _persist)
+	assert_str(str(backend.rich_presence()["status"])).starts_with("endless island, summer")
+	_play(endless, 400)
+	assert_int(endless.run.phase).is_equal(RunState.Phase.ENDED)
+	assert_bool(endless.new_best).is_true()
+	assert_int(endless.best()).is_equal(endless.run.score)
+	assert_int(Progress.endless_best(save, Seasons.Season.SUMMER)).is_equal(endless.run.score)
+	assert_array(Progress.unlocked(save)).is_equal(["firstlight_skerry"])
+	assert_str(Progress.last_island(save)).is_not_equal(String(endless_id))
+	var day: StringName = EndlessIslands.daily_id(2027, 3, 1)
+	var daily: IslandSession = IslandSession.start(day, 2, save, backend, _persist)
+	_play(daily, 3)
+	var stored_seed: int = Progress.saved_run(save)["seed"]
+	assert_int(stored_seed).is_equal(2)
+	_play(daily, 400)
+	assert_dict(Progress.daily(save)).is_equal(
+		{"day": String(day), "score": daily.run.score, "sent": false}
+	)
+	assert_bool(Progress.has_run(save)).is_false()
+
+
 func test_onboarding_shows_each_hint_once_and_one_at_a_time() -> void:
 	var save: Dictionary = _fresh_save()
 	var onboarding: Onboarding = Onboarding.new(save)

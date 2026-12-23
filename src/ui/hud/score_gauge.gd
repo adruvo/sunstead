@@ -1,7 +1,8 @@
 class_name ScoreGauge
 extends PanelContainer
 ## Score at the top of the screen: the number, a bar of light that fills toward the score
-## that ends the week, and the three suns of the season.
+## that ends the week, and the three suns of the season (campaign islands only: endless
+## and daily islands have no suns, only weeks).
 
 const BAR_SIZE: Vector2 = Vector2(360.0, 14.0)
 
@@ -9,6 +10,7 @@ var _score: Label
 var _goal: Label
 var _bar: Control
 var _suns: Array[TextureRect] = []
+var _sun_row: HBoxContainer
 var _fill: float = 0.0
 var _shown_score: float = 0.0
 var _target_score: int = 0
@@ -34,6 +36,7 @@ func _ready() -> void:
 	var suns: HBoxContainer = HBoxContainer.new()
 	suns.add_theme_constant_override("separation", 2)
 	top.add_child(suns)
+	_sun_row = suns
 	for index: int in 3:
 		var sun: TextureRect = TextureRect.new()
 		sun.texture = IconPainter.texture(IconPainter.Icon.SUN)
@@ -79,6 +82,10 @@ func show_run(run: RunState) -> void:
 		var start: int = run.previous_threshold()
 		_goal.text = tr("HUD_NEXT_WEEK").format({"score": goal})
 		_fill = clampf(float(run.score - start) / float(maxi(goal - start, 1)), 0.0, 1.0)
+	_sun_row.visible = run.island.suns.size() == _suns.size()
+	if not _sun_row.visible:
+		_bar.queue_redraw()
+		return
 	for index: int in _suns.size():
 		var lit: bool = index < run.suns()
 		_suns[index].modulate = Palette.ACCENT if lit else Color(Palette.OUTLINE_BRIGHT, 0.45)

@@ -38,7 +38,7 @@ static func frostmere() -> IslandDef:
 	recipe.add_ridge(Vector2(6.0, 8.5), Vector2(7.0, 20.0), 2.6, 1.5)
 	recipe.add_ridge(Vector2(9.0, 7.0), Vector2(19.0, 6.5), 2.0, 0.7)
 	recipe.add_hill(Vector2(22.5, 21.0), 3.0, 0.6)
-	recipe.add_landmark(Landmarks.FROZEN_FALLS, Vector2i(6, 15), 0)
+	recipe.add_landmark(Landmarks.FROZEN_FALLS, Vector2i(5, 15), 0)
 	recipe.add_pines(Vector2(7.5, 9.0), 2.4, 7)
 	recipe.add_pines(Vector2(21.5, 9.0), 2.0, 5)
 	recipe.add_grove(Vector2(9.5, 22.0), 2.0, 4)

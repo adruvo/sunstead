@@ -2,8 +2,14 @@ class_name PlatformBackend
 extends RefCounted
 ## Interface to the store platform the game runs on (Steam, or nothing).
 ##
-## Game code talks to Platform.backend and never to a platform SDK. Subclasses override
-## everything they support.
+## Game code talks to Platform.backend and never to a platform SDK. Requests that need the
+## network answer through signals; connect before calling. Subclasses override everything
+## they support.
+
+## Result of submit_score. global_rank is 0 when unknown.
+signal score_submitted(board: String, success: bool, global_rank: int)
+## Result of fetch_top, fetch_around_player and fetch_friends.
+signal leaderboard_received(board: String, entries: Array[LeaderboardEntry], success: bool)
 
 
 func backend_name() -> String:
@@ -69,6 +75,33 @@ func add_stat_int(id: String, amount: int) -> int:
 ## Sends changed stats and achievements to the platform. Call at checkpoints, not per frame.
 func store_stats() -> bool:
 	return false
+
+
+# Leaderboards. A board is made the first time it is used (daily boards have new names
+# every day). Scores are higher-is-better whole numbers.
+
+
+## keep_best true keeps the player's best score, false always overwrites.
+func submit_score(
+	board: String,
+	_score: int,
+	_details: PackedInt32Array = PackedInt32Array(),
+	_keep_best: bool = true
+) -> void:
+	score_submitted.emit(board, false, 0)
+
+
+func fetch_top(board: String, _count: int = 10) -> void:
+	leaderboard_received.emit(board, [] as Array[LeaderboardEntry], false)
+
+
+func fetch_around_player(board: String, _before: int = 4, _after: int = 4) -> void:
+	leaderboard_received.emit(board, [] as Array[LeaderboardEntry], false)
+
+
+## The player's friends on the board (and the player).
+func fetch_friends(board: String) -> void:
+	leaderboard_received.emit(board, [] as Array[LeaderboardEntry], false)
 
 
 # Ownership

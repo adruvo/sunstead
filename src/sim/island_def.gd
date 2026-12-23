@@ -1,9 +1,17 @@
 class_name IslandDef
 extends RefCounted
-## One island of the game: its shape, its season, its packs and its goals. Rows live in
-## src/data/islands.gd.
+## One island of the game: its shape, its season, its packs and its goals. Campaign rows
+## live in src/data/islands.gd; endless and daily islands are generated (EndlessIslands).
+
+enum Mode { CAMPAIGN, ENDLESS, DAILY }
+
+## Weeks of one season when the seasons cycle (endless and daily).
+const WEEKS_PER_SEASON: int = 3
 
 var id: StringName
+var mode: Mode = Mode.CAMPAIGN
+## Translation key of the name; empty means ISLAND_<ID>.
+var title_key: String = ""
 var recipe: IslandRecipe
 var season: Seasons.Season = Seasons.Season.AUTUMN
 ## The tutorial island teaches with hints (src/game/onboarding.gd); others stay quiet.
@@ -17,7 +25,12 @@ var latitude: float = 46.0
 ## Day of the year of the first week and the days between weeks.
 var first_day: int = 265
 var days_per_week: int = 9
+## Weeks of the run. 0: no last week (endless and daily run until the player is stuck).
 var weeks: int = 8
+## True when the seasons turn during the run: WEEKS_PER_SEASON weeks each, from season on.
+var season_cycle: bool = false
+## Packs offered after the first offer, per season; a season without a row offers them all.
+var season_packs: Dictionary[Seasons.Season, PackedInt32Array] = {}
 var kinds: Array[BuildingKind] = []
 var packs: Array[PackDef] = []
 ## Packs that may be offered first: each of them can reach the first threshold alone.
@@ -48,10 +61,31 @@ func sun_for_week(week: int) -> SunPath:
 	return SunPath.new(latitude, SunPath.declination_for_day(day_of_week(week)))
 
 
+func is_generated() -> bool:
+	return mode != Mode.CAMPAIGN
+
+
+func is_last_week(week: int) -> bool:
+	return weeks > 0 and week >= weeks - 1
+
+
+## The season a week falls in: the island's own, or the turning year when seasons cycle.
+func season_of_week(week: int) -> Seasons.Season:
+	if not season_cycle:
+		return season
+	var turns: int = maxi(week, 0) / WEEKS_PER_SEASON
+	return posmod(int(season) + turns, Seasons.Season.size()) as Seasons.Season
+
+
+## Indices into packs that a week's offer may draw from; empty means every pack.
+func offer_pool(week: int) -> PackedInt32Array:
+	return season_packs.get(season_of_week(week), PackedInt32Array())
+
+
 ## Score needed to finish a week (0-based). The last week has no threshold: it lasts until
 ## the hand is empty.
 func threshold(week: int) -> int:
-	if week >= weeks - 1:
+	if is_last_week(week):
 		return -1
 	var value: int = first_threshold
 	for step: int in week:
@@ -68,7 +102,7 @@ func suns_for(score: int) -> int:
 
 
 func name_key() -> String:
-	return "ISLAND_" + String(id).to_upper()
+	return title_key if not title_key.is_empty() else "ISLAND_" + String(id).to_upper()
 
 
 ## One line about the island's shape and what it teaches.

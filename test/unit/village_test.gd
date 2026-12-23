@@ -100,7 +100,7 @@ func test_dressing_hides_under_buildings_and_paths_and_comes_back() -> void:
 	var before: IslandSnapshot = state.snapshot()
 	var library: ModelLibrary = ModelLibrary.new()
 	var dressing: GroundDressing = GroundDressing.new()
-	dressing.build(state.terrain, library, 7)
+	dressing.dress(state.terrain, library, 7, 1.0, 1.0)
 	assert_int(dressing.instance_count()).is_greater(500)
 	var empty: Array[PackedVector2Array] = []
 	dressing.refresh(state, empty)

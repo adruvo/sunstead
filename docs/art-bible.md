@@ -319,3 +319,14 @@ banner covers the island's lower middle while it is shown.
 | The frozen falls on the north crag were hidden behind the card and read as a white blob | Moved to the west ridge facing the camera; still small at whole-island zoom (open) |
 | Yule fir lights did not read at night | Bigger lit lenses on the bough tips and a bigger star |
 | Lantern Key's lagoon freezes, the lesson said "open to the sea" | The lesson names a frozen lagoon; the east cove stays open sea |
+
+### 2026-12-23, director's notes on M4 and M5 generated islands (1280x800)
+
+| Finding | Fix or status |
+|---|---|
+| Frostmere's lake read as a blue camouflage blotch | The ice sheet knows each point's distance to the bank (`IceView.bank_distances`): pale milky ice and snow drifted at the bank, dark clear ice in the middle with main and hair cracks, bubbles near the bank, wind-combed snow streaks, a polished sheen and glints of the low sun. Reads as ice at play zoom; at whole-island zoom the middle is still darker than real ice (open) |
+| Longnight at rest looked lavender | Daylight is relative to the day's own noon height (`SkyRig.FULL_DAY_SHARE`), so a December noon is full day; winter sun and sky tints are stronger and windows keep a lamp glow by day. Snow reads white with blue shadows |
+| The ice house card showed green turf | Thumbnails are rendered per season (one pass for all buildings) and turf (`mound`, `roof_moss`) holds snow on steep sides, so the dome is white in the world and on its card |
+| Frozen falls small at whole-island zoom | Rebuilt three cells wide and 2.8 high with a 17-icicle curtain, a second fringe and pillars; footprint 3x2 |
+| Great willow green in the snow (generated winter islands) | The willow follows the season in one colour (`Materials.PLAIN_CROWNS`): bare in winter, never in blossom |
+| Generated islands: round blobs, round ponds with a sand ring, a knife-edge ridge | More relief on every family, lakes from two hollows (a waist), wider and lower ridges. Still mostly rounded outlines with wide beaches; they stand next to the campaign islands but are plainer (open) |

@@ -55,11 +55,19 @@ Steam. A lint step (`tools/check_layers.gd`) fails when a `sim` file names a Nod
 | `RunState` | One run: island, seed, hand, week, thresholds, banked score, phase, action log. `apply(action)` is the only mutation; `RunState.replay(island, seed, actions)` rebuilds a run. |
 | `RunAction` | The three actions: `pick_pack`, `place`, `undo`, as small typed objects with `to_dict` / `from_dict`. |
 | `Thresholds` | The threshold series and the suns of an island. |
+| `IslandGenerator` | Seed -> `IslandRecipe` of an endless or daily island: a family of shapes, a headland, groves, pines, rocks and one landmark; attempts until `IslandSurvey` passes. Deterministic. |
+| `IslandFamilies` | The eight families of shapes (rise, spine, twin, bay, peninsula, bowl, lake, fell) as recipe parts along a main axis. |
+| `IslandSurvey` | The playability check of a generated island (`fault(terrain)`): land size, edge, scattered land, cottage and fishing hut spots, landmark ground (`landmark_spot`). |
 
 Island content lives in `src/data`: `Buildings`, `Islands` (the campaign order, `next_of`,
 `by_id`; the islands themselves in `SpringIslands`, `SummerIslands`, `AutumnIslands`),
-`Landmarks` (footprints and boxes of the landmark features) and `Seasons` (the look table
-per season: meadow, crown and sky colours, read by the terrain, model and sky views).
+`Landmarks` (footprints and boxes of the landmark features), `Seasons` (the look table
+per season: meadow, crown and sky colours, read by the terrain, model and sky views) and
+`EndlessIslands` (generated ids `endless_<season>_<seed>` and `daily_<yyyymmdd>`, their
+`IslandDef` with turning seasons and the pack table by season; `Islands.by_id` builds them,
+`Islands.exists` checks an id without building). `IslandDef.mode` is campaign, endless or
+daily; `season_of_week` and `offer_pool` turn the year for endless and daily, `weeks = 0`
+means no last week. `RunState.season()` is the season of the current week.
 
 The view never decides anything: it asks `RunState` for previews and sends actions.
 
@@ -105,17 +113,19 @@ week-turn time-lapse), then the next pack offer appears.
 ## Save format
 
 `user://save.json`, handled by `SaveStore` (atomic write, backup, corrupt and newer-file
-recovery from the template). Version 2:
+recovery from the template). Version 3:
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "progress": {
     "islands": {"firstlight_skerry": {"best": 0, "suns": 0, "runs": 0}},
     "unlocked": ["firstlight_skerry"],
-    "last_island": "firstlight_skerry"
+    "last_island": "firstlight_skerry",
+    "endless": {"spring": 0, "summer": 0, "autumn": 0, "winter": 0}
   },
-  "run": {"island": "emberhollow", "seed": 0, "actions": []},
+  "run": {"island": "emberhollow", "seed": 0, "actions": [], "score": 0},
+  "daily": {"day": "", "score": 0, "sent": false},
   "hints_seen": [],
   "stats": {"placements": 0, "days_watched": 0}
 }
@@ -129,6 +139,11 @@ recovery from the template). Version 2:
 - v1 -> v2 adds the campaign: `unlocked` starts with the first island and keeps every
   island that was already played or has an open run (a slice player keeps Emberhollow),
   `last_island` is the last of those. Unknown ids and junk in the list are dropped on read.
+- v2 -> v3 adds endless and daily: `progress.endless` (best score of endless runs by the
+  season they started in) and `daily` (the counted daily try: its island id, score and
+  whether the score reached the board). `run.score` is the score after the stored actions,
+  kept so an open daily try that is left counts without a replay. Generated islands never
+  enter `islands`, `unlocked` or `last_island`.
 - Autosave after every action and on quit. Steam Cloud through Auto-Cloud on `user://`.
 
 ## Settings
@@ -142,7 +157,14 @@ choose the Steam Deck preset on the first start only.
 
 `PlatformBackend` with `NullBackend` (local JSON for achievements, stats and leaderboards)
 and `SteamBackend` (GodotSteam 4.24 through `Object.call`). Used features: achievements,
-stats, rich presence, leaderboards (daily, 1.0), cloud through Auto-Cloud. Removed from the
+stats, rich presence, leaderboards (daily, 1.0), cloud through Auto-Cloud. Leaderboards:
+`submit_score`, `fetch_top`, `fetch_around_player`, `fetch_friends`, answered through the
+`score_submitted` and `leaderboard_received` signals as `LeaderboardEntry` rows; the base
+class answers with failure, `NullBackend` keeps boards in its JSON (100 rows each),
+`SteamBackend` runs one request at a time through a queue (Steam does not say which
+request an answer belongs to) and finds or creates each board once. `DailyBoard` (in
+`src/platform`) is the day's board for the game: it sends the counted try once, keeps it
+pending in the save when it fails, and answers the three views. Removed from the
 template because this game does not need them: mobile autoload and safe areas, haptics,
 Play Billing, Steam Inventory store, item store, co-op lobbies and `SteamMultiplayerPeer`,
 Android export and tools.
@@ -194,10 +216,13 @@ Target hardware: Steam Deck (1280x800, Steam Deck preset) and a mid-range deskto
 | Draw calls, busiest island at High | 600 | bench |
 
 The bench prints these numbers; `docs/testing.md` keeps the last measured values.
+`ModelLibrary` bakes the model files once per process (the menu does it at start) and keeps
+them as packed scenes; every island's library instantiates copies from them.
 
 ## Dev tools
 
-`DevTools` reads arguments after `--`: `--autoplay=play|menu` (real input events,
-screenshots and the time-lapse frame sequence, `tools/autoplay.gd`) and `--bench=N` (frame
+`DevTools` reads arguments after `--`: `--autoplay=play|menu|tour|endless|islands` (real
+input events, screenshots and the time-lapse frame sequence, `tools/autoplay.gd`; the
+endless and island sheet scenarios in `tools/autoplay_endless.gd`) and `--bench=N` (frame
 time bench on the busiest island, `tools/bench.gd`). `tools/make_showcase.gd` writes the
 menu's showcase run, `tools/contact_sheet.py` turns a frame sequence into one picture.

@@ -57,6 +57,8 @@ func test_keyboard_moves_focus_down_and_up() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
 	await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Endless")
+	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Settings")
 	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Quit")
@@ -70,7 +72,7 @@ func test_gamepad_moves_focus_and_switches_hints() -> void:
 	var hints: HintBar = runner.find_child("Hints")
 	assert_array(Array(hints.shown_glyphs())).is_equal(["Enter", "Escape"])
 	await _pad(runner, JOY_BUTTON_DPAD_DOWN)
-	assert_str(_focused()).is_equal("Settings")
+	assert_str(_focused()).is_equal("Endless")
 	assert_array(Array(hints.shown_glyphs())).is_equal(["A", "B"])
 	await _key(runner, KEY_UP)
 	assert_array(Array(hints.shown_glyphs())).is_equal(["Enter", "Escape"])
@@ -79,6 +81,7 @@ func test_gamepad_moves_focus_and_switches_hints() -> void:
 func test_enter_opens_settings_and_escape_returns_focus() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
@@ -93,6 +96,7 @@ func test_enter_opens_settings_and_escape_returns_focus() -> void:
 func test_gamepad_a_opens_settings_and_b_closes_it() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
+	await _pad(runner, JOY_BUTTON_DPAD_DOWN)
 	await _pad(runner, JOY_BUTTON_DPAD_DOWN)
 	await _pad(runner, JOY_BUTTON_A)
 	assert_object(runner.find_child("SettingsScreen")).is_not_null()
@@ -263,3 +267,46 @@ func test_play_opens_the_island_map() -> void:
 	await runner.simulate_frames(3)
 	assert_object(runner.find_child("IslandSelect", true, false)).is_null()
 	assert_str(_focused()).is_equal("Play")
+
+
+## Endless and daily: the screen opens over the menu with today's island focused, the
+## board shows the local rows, the season choice changes the island, Escape goes back.
+func test_endless_screen_opens_and_closes() -> void:
+	Save.data = SaveMigrations.defaults()
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(3)
+	var screen: EndlessScreen = runner.find_child("EndlessScreen", true, false)
+	assert_object(screen).is_not_null()
+	assert_str(_focused()).is_equal("PlayDaily")
+	assert_object(screen.daily).is_instanceof(DailyCard)
+	assert_object(screen.endless).is_instanceof(EndlessCard)
+	assert_str(screen.daily.play_button.text).is_equal("DAILY_PLAY")
+	assert_bool(screen.daily.tabs[DailyBoard.View.TOP].button_pressed).is_true()
+	var spring: StringName = screen.endless.island_id()
+	screen.endless.season_buttons[Seasons.Season.WINTER].pressed.emit()
+	assert_str(String(screen.endless.island_id())).starts_with("endless_winter_")
+	assert_str(String(spring)).starts_with("endless_spring_")
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_object(runner.find_child("EndlessScreen", true, false)).is_null()
+	assert_str(_focused()).is_equal("Endless")
+
+
+## A counted daily try cannot be played again the same day.
+func test_a_counted_daily_try_is_done_for_the_day() -> void:
+	Save.data = SaveMigrations.defaults()
+	Progress.record_daily(Save.data, DailyBoard.today(), 222)
+	Progress.mark_daily_sent(Save.data, DailyBoard.today())
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	var button: Button = runner.find_child("Endless")
+	button.pressed.emit()
+	await runner.simulate_frames(3)
+	var screen: EndlessScreen = runner.find_child("EndlessScreen", true, false)
+	assert_bool(screen.daily.play_button.disabled).is_true()
+	assert_str(screen.daily.play_button.text).is_equal("DAILY_DONE")
+	assert_str(_focused()).is_equal("PlayEndless")
+	Save.data = SaveMigrations.defaults()

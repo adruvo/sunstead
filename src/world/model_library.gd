@@ -2,6 +2,9 @@ class_name ModelLibrary
 extends RefCounted
 ## The building and nature models from assets/models, baked for the shared model shader
 ## (ModelBaker). Models are named <id>_<variant> in the files (see art/blender/buildings.py).
+## Baking every model takes seconds, so it happens once per process: the baked models are
+## kept as packed scenes, and each library (the menu island, every island) instantiates its
+## own copies from them.
 
 const BUILDINGS_PATH: String = "res://assets/models/buildings.glb"
 const NATURE_PATH: String = "res://assets/models/nature.glb"
@@ -30,10 +33,20 @@ const FEATURE_MODELS: Dictionary[IslandFeature.Kind, String] = {
 	IslandFeature.Kind.LANDMARK: "landmark",
 }
 
+static var _baked: Dictionary[String, PackedScene] = {}
+
 var _sources: Dictionary[String, Node3D] = {}
 
 
 func _init() -> void:
+	if _baked.is_empty():
+		_bake_all()
+	for model_name: String in _baked:
+		var model: Node3D = _baked[model_name].instantiate()
+		_sources[model_name] = model
+
+
+static func _bake_all() -> void:
 	for path: String in PATHS:
 		var scene: PackedScene = load(path)
 		if scene == null:
@@ -46,8 +59,22 @@ func _init() -> void:
 				root.remove_child(model)
 				model.transform = Transform3D.IDENTITY
 				ModelBaker.bake_tree(model)
-				_sources[String(model.name)] = model
+				_own(model, model)
+				var packed: PackedScene = PackedScene.new()
+				var error: Error = packed.pack(model)
+				if error != OK:
+					push_error("Cannot keep the baked model %s (error %d)" % [model.name, error])
+				else:
+					_baked[String(model.name)] = packed
+				model.free()
 		root.free()
+
+
+## Makes every node under a model part of it, so packing keeps them.
+static func _own(node: Node, owner_node: Node) -> void:
+	for child: Node in node.get_children():
+		child.owner = owner_node
+		_own(child, owner_node)
 
 
 ## Frees the source models. Call when the library is no longer needed.

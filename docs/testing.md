@@ -31,6 +31,14 @@
   every turn; the sea bed falls away without a step at the grid edge; dressing hides under
   buildings and paths and comes back; a sample shadow of a tall building is one outline;
   walkers follow their polyline; the chimney sits on the cottage.
+- Endless and daily (`endless_test.gd`, `leaderboard_test.gd`): the generator is
+  deterministic, 24 seeds pass the survey and use six or more families, every family makes
+  land, ids parse and bad ids are refused, seasons turn every three weeks and the offers
+  follow them, a greedy endless run reaches the next season and replays; leaderboards on
+  the base, Null and Steam (FakeSteam, reachable and not) backends, `DailyBoard` sends once,
+  keeps a failed send pending and answers the views; Progress keeps endless bests and
+  counts a left daily try; save v2 to v3 and the v3 fixture; the endless screen from the
+  menu (`menu_navigation_test.gd`).
 
 ## Golden replay
 
@@ -66,6 +74,15 @@ in its own job, and the bench on the High preset in a parallel job, both on the 
 Vulkan driver. Keys and pad buttons cost two frames each (press, release), which matters
 there: one software frame takes about half a second.
 
+`--autoplay=endless` (`tools\autoplay.cmd 1280x800 endless`) opens "Endless and daily"
+from the menu on a board kept in memory with five rivals, shoots the screen and the
+"around you" view, rolls another island, starts an endless run in autumn, shoots the
+first season turn and the results, then plays today's daily try to its end (its rank on
+the board in the results) and checks that the daily cannot be played twice.
+`--autoplay=islands` opens 16 generated islands (the seasons in turn) and shoots each
+whole without the HUD; `python tools/contact_sheet.py <folder> <out.png> 4` makes one
+picture of them to compare with the campaign islands.
+
 ## Bot
 
 `tools/bot.gd` plays every campaign island headless with a greedy policy (best preview
@@ -73,6 +90,12 @@ result among sampled spots) for several seeds (`tools\bot.cmd [seeds] [island]`)
 per island the suns reached, the score spread against the goals and the placements. It
 fails when an island is never won. It proves winnability and gives a length estimate; it
 does not prove fun.
+
+`tools\bot.cmd 100 generated` plays 100 endless islands (the four first seasons in turn)
+and the 30 daily islands of January 2027: each must pass `IslandSurvey` and the greedy
+player must reach week 3. 2026-12-23: 130 islands, 0 failed, weeks reached min 5, median
+7, max 9 (into the third season), scores min 120, median 209, max 316; all eight families
+appear (10 to 23 islands each); 13 minutes.
 
 ### Campaign length
 
@@ -117,6 +140,21 @@ nine Godot processes of other projects, so an upper bound), `tools\bench.cmd 300
 Video memory 362 MB, static 127 MB. Longnight's frame is over the 8 ms High budget on this
 shared GPU and its island open is over the 2 s budget; neither was measured on an idle
 machine.
+
+After M5 (2026-12-23, same setup, the GPU at 90 percent from other projects' benches, so
+an upper bound): the island open was over budget because every `ModelLibrary` baked all
+models again (5 to 8 s of GDScript mesh work per island; the menu had already done it).
+The baked models are now kept once per process as packed scenes. The bench now also reads
+the GPU render time of the window.
+
+| Scene | Island open | Frame, sweep mean / p95 | GPU render mean / p95 | Time-lapse mean / p95 | Preview CPU mean / p95 | Draw calls |
+|---|---|---|---|---|---|---|
+| Longnight, 37 buildings | 1.9 s (was 3.7) | 7.44 / 10.61 ms | 5.24 / 7.37 ms | 8.92 / 13.64 ms | 1.36 / 3.46 ms | 297 |
+| Emberhollow showcase | 1.2 s (was 2.7) | 9.65 / 11.90 ms | 6.76 / 8.21 ms | 10.59 / 12.96 ms | 3.03 / 5.00 ms | 341 |
+
+Video memory 402 MB, static 132 MB. Hiding the snowfall did not lower the frame time on the
+shared GPU (the noise from other processes is larger than its cost), so the snow, ice and
+snowfall cost could not be separated. Not measured on an idle machine, not at 1920x1080.
 
 Island open from the menu (replay included) 1.5 s, 366 draw calls (budget 600; 797 before the
 model shader and instancing), video memory 323 MB, static memory 112 MB. Before the review

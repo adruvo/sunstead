@@ -75,6 +75,15 @@ Island generator from the recipe system, season cycling, daily seed, Steam leade
 (NullBackend local, SteamBackend checked with `tools/steam_check.cmd`). Done: 100 generated
 islands pass the playability check, leaderboard flow tested.
 
+Done 2026-12-23. `IslandGenerator` (eight families of shapes, `IslandSurvey` as the
+playability check), turning seasons for endless and daily (`EndlessIslands`), the daily
+island of the UTC date with one counted try, leaderboards in `PlatformBackend`
+(`NullBackend` local, `SteamBackend` proven on app 480 with `tools/steam_check.cmd`:
+create, upload, top, around and friends), `DailyBoard` with a pending send when offline,
+save v3, the "Endless and daily" screen. Bot: 100 endless and 30 daily islands, none
+failed the survey, every run reached week 5 or later (testing.md). The director's M4
+notes are fixed (ice, winter grade, ice house card, island open time, frozen falls).
+
 ## M6 - Steam and Deck
 
 16 achievements, rich presence, Steam Input action manifest, Deck preset verified on a Deck,

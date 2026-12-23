@@ -89,6 +89,17 @@ code serves the full game and the demo.
 - A stat marked "increment only" in Steamworks refuses a lower value: `set_stat_*` then
   returns false. An int stat cannot be written as float and the other way round.
 
+### Leaderboards
+
+- One board per UTC day, `daily_<yyyymmdd>`, made by the game with
+  `findOrCreateLeaderboard` (descending, numeric) the first time anyone sends a score; no
+  Steamworks setup is needed for them. They are not trusted writes: a cheated score can be
+  sent. If that matters after release, set the boards to "trusted" in Steamworks, which
+  then needs a Web API publisher key and a server, so it stays as it is for 1.0.
+- Code: `DailyBoard` sends the counted try and asks for the views; `NullBackend` keeps
+  local boards in `user://platform_local.json` for builds without Steam.
+- Checked on app 480 with `tools\steam_check.cmd` (docs/steam-integration.md).
+
 ### Cloud saves
 
 Steam Auto-Cloud, no code: Steamworks > Cloud > enable, set quota, add a root for

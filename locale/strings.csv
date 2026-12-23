@@ -233,3 +233,71 @@ FINALE_YEAR_TURNED,The year has turned.,Rok sa obrátil.
 FINALE_THANKS,Thank you for playing.,Ďakujeme za hru.
 FINALE_CREDITS_ART,"Made in Godot. Every model, sound and shader made by hand for this game.","Vytvorené v Godote. Každý model, zvuk a shader vznikol ručne pre túto hru."
 FINALE_CREDITS_TOOLS,"Fonts: Figtree and Young Serif (SIL Open Font License).","Písma: Figtree a Young Serif (SIL Open Font License)."
+MENU_ENDLESS,Endless and daily,Nekonečná hra a ostrov dňa
+ENDLESS_TITLE,Endless and daily,Nekonečná hra a ostrov dňa
+DAILY_SECTION,Today's island · {day} {month},Ostrov dňa · {day}. {month}
+DAILY_LINE,First season: {season}. Everyone in the world builds this same island today.,Prvá sezóna: {season}. Dnes celý svet stavia na tom istom ostrove.
+DAILY_ONE_TRY,One counted try. Your score goes on today's board.,Jeden započítaný pokus. Tvoje skóre pôjde do dnešného rebríčka.
+DAILY_COUNTED,Today's try is counted: {score}. A new island in {hours} h {minutes} min.,Dnešný pokus je započítaný: {score}. Nový ostrov o {hours} h {minutes} min.
+DAILY_PLAY,Set sail,Vyplávať
+DAILY_CONTINUE,Continue today's try,Pokračovať v dnešnom pokuse
+DAILY_DONE,Played today,Dnes odohrané
+DAILY_REPLACE_TEXT,Your daily try on {island} is still open. Leaving it counts it with the score it has now.,"Tvoj denný pokus na ostrove {island} ešte beží. Ak ho opustíš, započíta sa s terajším skóre."
+BOARD_TOP,Top,Najlepší
+BOARD_AROUND,Around you,Okolo teba
+BOARD_FRIENDS,Friends,Priatelia
+BOARD_LOADING,Reading the board...,Načítavam rebríček...
+BOARD_OFFLINE,The board cannot be reached right now.,Rebríček je teraz nedostupný.
+BOARD_EMPTY,No scores on this board yet.,V tomto rebríčku ešte nie je žiadne skóre.
+BOARD_SOMEONE,Unknown player,Neznámy hráč
+ENDLESS_SECTION,Endless,Nekonečná hra
+ENDLESS_LINE,A new island every time. The seasons turn until no building fits.,"Zakaždým nový ostrov. Ročné obdobia sa striedajú, kým sa už nezmestí žiadna stavba."
+ENDLESS_FIRST_SEASON,First season,Prvá sezóna
+ENDLESS_BEST,Best {score},Rekord {score}
+ENDLESS_ANOTHER,Another island,Iný ostrov
+ENDLESS_PLAY,Set sail,Vyplávať
+HUD_WEEK_SEASON_DATE,Week {week} · {season} · {day} {month},Týždeň {week} · {season} · {day}. {month}
+SEASON_TURN_SPRING,The days grow long and the meadow wakes.,Dni sa predlžujú a lúka sa prebúdza.
+SEASON_TURN_SUMMER,"High sun, short shadows. Shade is rare now.","Vysoké slnko, krátke tiene. Tieň je teraz vzácny."
+SEASON_TURN_AUTUMN,The sun sinks and the shadows grow long.,Slnko klesá a tiene sa predlžujú.
+SEASON_TURN_WINTER,"Snow, and the lowest sun of the year. Every hour of light counts.",Sneh a najnižšie slnko roka. Každá hodina svetla sa ráta.
+RESULT_NEW_ISLAND,New island,Nový ostrov
+RESULT_REACHED,"Reached: {season}, week {week}","Dosiahnuté: {season}, týždeň {week}"
+RESULT_ENDLESS_NEW_BEST,A new best from {season}!,Nový rekord (prvá sezóna: {season})!
+RESULT_ENDLESS_BEST,Best from {season}: {score},Rekord (prvá sezóna: {season}): {score}
+RESULT_DAILY_SENDING,Sending your score to today's board...,Posielam skóre do dnešného rebríčka...
+RESULT_DAILY_RANK,Today you are number {rank},Dnes si na {rank}. mieste
+RESULT_DAILY_SENT,Your score is on today's board,Tvoje skóre je v dnešnom rebríčku
+RESULT_DAILY_LATER,The board cannot be reached. Your score is kept and sent later.,Rebríček je nedostupný. Skóre si pamätáme a pošleme ho neskôr.
+GEN_NAME_01,Gullwick,Čajčia zátoka
+GEN_NAME_02,Fernholm,Papraďový ostrov
+GEN_NAME_03,Saltwhistle,Slaná píšťala
+GEN_NAME_04,Heather Fell,Vresový vrch
+GEN_NAME_05,Thistle Key,Bodliakový ostrov
+GEN_NAME_06,Kestrel Rock,Sokolia skala
+GEN_NAME_07,Driftmere,Naplavené pleso
+GEN_NAME_08,Amberhythe,Jantárový prístav
+GEN_NAME_09,Oyster Skerry,Ustricový útes
+GEN_NAME_10,Wren Island,Oriešnikov ostrov
+GEN_NAME_11,Tansy Point,Vratičový mys
+GEN_NAME_12,Sorrel Isle,Štiavový ostrov
+GEN_NAME_13,Bramblecove,Ostružinová zátoka
+GEN_NAME_14,Puffin Ness,Mníšikov mys
+GEN_NAME_15,Starling Holm,Škorcov ostrovček
+GEN_NAME_16,Cloudberry Isle,Moruškový ostrov
+GEN_NAME_17,Rushmere,Sitinové pleso
+GEN_NAME_18,Sandpiper Key,Pobrežníkov ostrov
+GEN_NAME_19,Mossbank,Machový breh
+GEN_NAME_20,Whitecap,Biela pena
+GEN_NAME_21,Elderholm,Bazový ostrovček
+GEN_NAME_22,Tern Rock,Skala rybárov
+GEN_NAME_23,Juniper Ness,Borievkový mys
+GEN_NAME_24,Gorse Hollow,Kručinková dolina
+GEN_NAME_25,Marigold Bay,Nechtíková zátoka
+GEN_NAME_26,Curlew Isle,Kulíkov ostrov
+GEN_NAME_27,Honeystone,Medový kameň
+GEN_NAME_28,Rowan Isle,Jarabinový ostrov
+GEN_NAME_29,Larchgate,Smrekovcová brána
+GEN_NAME_30,Cobble Key,Okruhliakový ostrov
+GEN_NAME_31,Mistle Holm,Imelový ostrovček
+GEN_NAME_32,Bluebell Point,Zvončekový mys

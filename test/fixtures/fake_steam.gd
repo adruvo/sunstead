@@ -4,8 +4,25 @@ extends RefCounted
 ## Stand-in for the GodotSteam 4.24 singleton: the same method names, argument order, return
 ## shapes and signal signatures as the real extension (checked against its ClassDB and
 ## source, and through tools\steam_check.cmd). Lets SteamBackend be tested without Steam.
+## Like the real thing, answers to requests arrive in run_callbacks().
+
+signal leaderboard_find_result(leaderboard_handle: int, found: int)
+signal leaderboard_score_uploaded(success: bool, this_handle: int, this_score: Dictionary)
+signal leaderboard_scores_downloaded(
+	message: String, leaderboard_handle: int, leaderboard_entries: Array
+)
 
 const STEAM_ID: int = 76561190000000001
+const FRIEND_ID: int = 76561190000000002
+
+## Property of the real singleton: how many detail ints a downloaded entry carries.
+var leaderboard_details_max: int = 0
+## Boards that exist and their handles; findOrCreateLeaderboard adds new ones.
+var boards: Dictionary[String, int] = {}
+var board_sorts: Dictionary[String, int] = {}
+var rows: Array[Dictionary] = []
+## When false, findOrCreateLeaderboard answers "not found" (Steam offline).
+var boards_reachable: bool = true
 
 var init_status: int = 0
 var init_app_ids: Array[int] = []
@@ -17,6 +34,8 @@ var dlc: Array[int] = []
 var overlay_enabled: bool = false
 var rich_presence: Dictionary[String, String] = {}
 var shut_down: bool = false
+var _next_handle: int = 11
+var _queue: Array[Callable] = []
 
 
 func steamInitEx(app_id: int = 0, _embed_callbacks: bool = false) -> Dictionary:
@@ -38,8 +57,58 @@ func getPersonaName() -> String:
 	return "Fake Player"
 
 
+func getFriendPersonaName(steam_id: int) -> String:
+	return "Fake Player" if steam_id == STEAM_ID else "Rival %d" % steam_id
+
+
+## Delivers what was queued before this call; answers queued meanwhile wait for the next.
 func run_callbacks() -> void:
 	callbacks_run += 1
+	var batch: Array[Callable] = _queue.duplicate()
+	_queue.clear()
+	for callback: Callable in batch:
+		callback.call()
+
+
+func findOrCreateLeaderboard(leaderboard_name: String, sort_method: int, display_type: int) -> void:
+	calls.append("findOrCreate:%s:%d:%d" % [leaderboard_name, sort_method, display_type])
+	if not boards_reachable:
+		_queue.append(leaderboard_find_result.emit.bind(0, 0))
+		return
+	if not boards.has(leaderboard_name):
+		boards[leaderboard_name] = _next_handle
+		board_sorts[leaderboard_name] = sort_method
+		_next_handle += 1
+	_queue.append(leaderboard_find_result.emit.bind(boards[leaderboard_name], 1))
+
+
+func uploadLeaderboardScore(
+	score: int,
+	keep_best: bool = true,
+	details: PackedInt32Array = PackedInt32Array(),
+	this_leaderboard: int = 0
+) -> void:
+	calls.append("upload:%d:%s" % [score, keep_best])
+	rows.append({"score": score, "steam_id": STEAM_ID, "global_rank": 1, "details": details})
+	var result: Dictionary = {
+		"score": score, "score_changed": 1, "global_rank_new": 1, "global_rank_prev": 0
+	}
+	_queue.append(leaderboard_score_uploaded.emit.bind(true, this_leaderboard, result))
+
+
+func downloadLeaderboardEntries(
+	start: int, end: int, type: int = 0, this_leaderboard: int = 0
+) -> void:
+	calls.append("download:%d:%d:%d" % [start, end, type])
+	var entries: Array = []
+	for row: Dictionary in rows:
+		var entry: Dictionary = row.duplicate()
+		entry["ugc_handle"] = 0
+		# The real extension leaves "details" out unless leaderboard_details_max is set.
+		if leaderboard_details_max <= 0:
+			entry.erase("details")
+		entries.append(entry)
+	_queue.append(leaderboard_scores_downloaded.emit.bind("", this_leaderboard, entries))
 
 
 func setAchievement(achievement_name: String) -> bool:

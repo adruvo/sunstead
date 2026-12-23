@@ -34,7 +34,10 @@ const CAMPAIGN: Array[StringName] = [
 ]
 
 
+## The island of an id: a campaign island, or a generated endless or daily island.
 static func by_id(id: StringName) -> IslandDef:
+	if EndlessIslands.is_generated(id):
+		return EndlessIslands.make(id)
 	match id:
 		FIRSTLIGHT_SKERRY:
 			return SpringIslands.firstlight_skerry()
@@ -61,6 +64,11 @@ static func by_id(id: StringName) -> IslandDef:
 		LONGNIGHT:
 			return WinterIslands.longnight()
 	return null
+
+
+## True when an id names an island, without building a generated one.
+static func exists(id: StringName) -> bool:
+	return CAMPAIGN.has(id) or not EndlessIslands.parse(id).is_empty()
 
 
 static func ids() -> Array[StringName]:

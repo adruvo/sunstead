@@ -43,7 +43,8 @@ static func start(
 	var session: IslandSession = IslandSession.new(
 		RunState.new(island, run_seed), save_data, backend, persist
 	)
-	Progress.set_last_island(save_data, String(id))
+	if not island.is_generated():
+		Progress.set_last_island(save_data, String(id))
 	session._store_run()
 	return session
 
@@ -101,7 +102,11 @@ func apply(action: RunAction) -> bool:
 	return true
 
 
+## Best score to compare the run with: of this campaign island, or of endless runs that
+## started in the same season.
 func best() -> int:
+	if run.island.mode == IslandDef.Mode.ENDLESS:
+		return Progress.endless_best(_save, run.island.season)
 	return Progress.best(_save, island_id)
 
 
@@ -112,11 +117,17 @@ func watched_day() -> void:
 
 
 func _finish() -> void:
-	var before: Array[String] = Progress.unlocked(_save)
-	new_best = Progress.record_run(_save, island_id, run.score, run.suns())
-	for id: String in Progress.unlocked(_save):
-		if not before.has(id):
-			opened = StringName(id)
+	match run.island.mode:
+		IslandDef.Mode.CAMPAIGN:
+			var before: Array[String] = Progress.unlocked(_save)
+			new_best = Progress.record_run(_save, island_id, run.score, run.suns())
+			for id: String in Progress.unlocked(_save):
+				if not before.has(id):
+					opened = StringName(id)
+		IslandDef.Mode.ENDLESS:
+			new_best = Progress.record_endless(_save, run.island.season, run.score)
+		IslandDef.Mode.DAILY:
+			Progress.record_daily(_save, island_id, run.score)
 	Progress.clear_run(_save)
 	_backend.clear_rich_presence()
 	_persist.call()
@@ -126,15 +137,19 @@ func _store_run() -> void:
 	var list: Array[Dictionary] = []
 	for action: RunAction in run.actions:
 		list.append(action.to_dict())
-	Progress.set_run(_save, island_id, run.seed_value, list)
+	Progress.set_run(_save, island_id, run.seed_value, list, run.score)
 	_persist.call()
 
 
 func _presence() -> void:
-	_backend.set_rich_presence(
-		"status", "%s, %s week %d" % [String(island_id), _season_word(), run.week + 1]
-	)
+	var where: String = String(island_id)
+	match run.island.mode:
+		IslandDef.Mode.ENDLESS:
+			where = "endless island"
+		IslandDef.Mode.DAILY:
+			where = "daily island"
+	_backend.set_rich_presence("status", "%s, %s week %d" % [where, _season_word(), run.week + 1])
 
 
 func _season_word() -> String:
-	return Seasons.name_key(run.island.season).trim_prefix("SEASON_").to_lower()
+	return EndlessIslands.SEASON_WORDS[run.season()]

@@ -3,6 +3,9 @@ extends SceneTree
 ## seeds and prints per island the suns reached, scores, placements and sim time. It
 ## proves an island can be won and estimates its length; it does not prove fun.
 ## Run: tools\bot.cmd [seeds] [island]   Exit code 1 when an island is never won.
+## tools\bot.cmd 100 generated plays that many generated endless islands instead (the
+## seasons take turns) and the next 30 daily islands: each must pass IslandSurvey and the
+## bot must play into its MIN_WEEKS-th week. Exit code 1 when one does not.
 ##
 ## Length model (docs/testing.md, "Campaign length"): a player spends PLACE_SECONDS on a
 ## placement (reading the fan and the sun clock, turning, trying spots), PICK_SECONDS on a
@@ -13,6 +16,8 @@ const PLACE_SECONDS: float = 40.0
 const PICK_SECONDS: float = 12.0
 const WEEK_SECONDS: float = 10.0
 const RUN_SECONDS: float = 45.0
+const MIN_WEEKS: int = 3
+const DAILY_DAYS: int = 30
 
 
 func _init() -> void:
@@ -22,6 +27,9 @@ func _init() -> void:
 	if value.is_valid_int():
 		seeds = maxi(value.to_int(), 1)
 	var only: String = DevTools.argument(arguments, "--island")
+	if only == "generated":
+		quit(0 if _play_generated(seeds) else 1)
+		return
 	var failed: bool = false
 	var minutes: float = 0.0
 	for id: StringName in Islands.CAMPAIGN:
@@ -99,3 +107,61 @@ func _play_island(island: IslandDef, seeds: int) -> float:
 		)
 	)
 	return island_minutes if won > 0 else -1.0
+
+
+## Plays generated islands; true when every one passed.
+func _play_generated(count: int) -> bool:
+	var ids: Array[StringName] = []
+	for index: int in count:
+		var season: Seasons.Season = EndlessIslands.ALL[index % EndlessIslands.ALL.size()]
+		ids.append(EndlessIslands.endless_id(season, index + 1))
+	var first_day: int = int(Time.get_unix_time_from_datetime_string("2027-01-01T00:00:00"))
+	for day: int in DAILY_DAYS:
+		var date: Dictionary = Time.get_date_dict_from_unix_time(first_day + day * 86400)
+		var year: int = date["year"]
+		var month: int = date["month"]
+		var day_of_month: int = date["day"]
+		ids.append(EndlessIslands.daily_id(year, month, day_of_month))
+	var failures: int = 0
+	var weeks: PackedInt32Array = PackedInt32Array()
+	var scores: PackedInt32Array = PackedInt32Array()
+	var families: Dictionary[int, int] = {}
+	var started: int = Time.get_ticks_msec()
+	for id: StringName in ids:
+		var island: IslandDef = Islands.by_id(id)
+		var run: RunState = RunState.new(island, 7)
+		var fault: IslandSurvey.Fault = IslandSurvey.fault(run.state.terrain)
+		var seed_value: int = EndlessIslands.parse(id)["seed"]
+		var family: int = IslandGenerator.family_of(seed_value)
+		families[family] = families.get(family, 0) + 1
+		GreedyPlayer.new(seed_value).play_out(run, 600)
+		weeks.append(run.week + 1)
+		scores.append(run.score)
+		print("BOT %s: family %d, week %d, score %d" % [id, family, run.week + 1, run.score])
+		if fault != IslandSurvey.Fault.NONE or run.week + 1 < MIN_WEEKS:
+			failures += 1
+			print("BOT FAIL %s: fault %d, week %d, score %d" % [id, fault, run.week + 1, run.score])
+	weeks.sort()
+	scores.sort()
+	var last: int = ids.size() - 1
+	print(
+		(
+			(
+				"BOT generated: %d islands, %d failed, weeks min %d median %d max %d,"
+				+ " scores min %d median %d max %d, families %s, %d ms"
+			)
+			% [
+				ids.size(),
+				failures,
+				weeks[0],
+				weeks[last / 2],
+				weeks[last],
+				scores[0],
+				scores[last / 2],
+				scores[last],
+				str(families),
+				Time.get_ticks_msec() - started,
+			]
+		)
+	)
+	return failures == 0

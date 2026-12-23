@@ -69,7 +69,8 @@ A normal editor or exported run with Steam open does use Steam: with app id 480 
 `tools\steam_check.cmd` runs the game's own `Platform` autoload headless against the running
 client with app 480 (Spacewar). Result on 2026-12-12, GodotSteam 4.24, Godot 4.7.2,
 Windows, for the calls this game keeps (the shared template also has lobbies, leaderboards and
-an item store; they were removed here):
+an item store; the item store and lobbies were removed here, leaderboards came back in M5
+for the daily island):
 
 | Step | Calls proven |
 | --- | --- |
@@ -79,11 +80,16 @@ an item store; they were removed here):
 | achievement | `setAchievement`, `getAchievement`, `clearAchievement` on `ACH_WIN_ONE_GAME` (cleared again, not stored) |
 | DLC | `isDLCInstalled` answers false for an id the account does not own |
 | rich presence | `setRichPresence` true, `clearRichPresence` |
+| leaderboards (2026-12-23) | `findOrCreateLeaderboard("sunstead_check", 2, 1)` made the board, `uploadLeaderboardScore(1, true, [], handle)` answered success with global rank 1, `downloadLeaderboardEntries` answered the top (1 to 10, global), around the user (-2 to 2) and friends (1 to 100), each with the player's own row; names through `getFriendPersonaName` |
 | shutdown | `storeStats`, `steamShutdown` |
 
 Also run by hand: the Windows export and the demo export start with Steam
 (`Platform: steam`), with `--no-steam` and with `NO_STEAM=1` (`Platform: null`), and with
 `SteamAppId` preset as Steam does.
+
+The leaderboard steps leave a score of 1 on the test board `sunstead_check` of app 480
+(keep best: a later run does not change it). The real daily boards (`daily_<yyyymmdd>`)
+were not created on app 480 by the check; the game creates them the same way.
 
 Side effect of the first check run, to be honest about it: the Spacewar stats are increment
 only, so `NumGames` went from 0 to 1 and `FeetTraveled` from 0 to 1.5 on the account that
@@ -109,7 +115,13 @@ For checking against a new GodotSteam release:
 `getSteamID`, `getPersonaName`, `setAchievement(name)`,
 `getAchievement(name) -> {ret, achieved}`, `clearAchievement(name)`, `setStatInt`, `getStatInt`,
 `setStatFloat`, `getStatFloat`, `storeStats`, `isDLCInstalled(dlc_id)`, `isOverlayEnabled`,
-`activateGameOverlayToStore(app_id, flag)`, `setRichPresence(key, value)`, `clearRichPresence`.
+`activateGameOverlayToStore(app_id, flag)`, `setRichPresence(key, value)`, `clearRichPresence`,
+`findOrCreateLeaderboard(name, sort, display)` -> signal `leaderboard_find_result(handle,
+found)`, `uploadLeaderboardScore(score, keep_best, details, handle)` -> signal
+`leaderboard_score_uploaded(success, handle, {global_rank_new, ...})`,
+`downloadLeaderboardEntries(start, end, type, handle)` -> signal
+`leaderboard_scores_downloaded(message, handle, entries)`, property
+`leaderboard_details_max`, `getFriendPersonaName(steam_id)`.
 
 There is no `requestCurrentStats` since SDK 1.61; stats are ready after init. `steamShutdown`
 is called on exit.

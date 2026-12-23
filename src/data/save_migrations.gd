@@ -11,8 +11,11 @@ extends RefCounted
 ##     they opened] and last_island: the island the player chose last. A v1 save (the
 ##     slice had Emberhollow only) keeps Emberhollow open and starts the campaign at the
 ##     first island.
+## v3: endless and daily. progress gains endless: {spring, summer, autumn, winter: the
+##     best score of endless runs started in that season}; daily: {day: the daily island
+##     id of the counted try, score, sent: true once the score reached the board}.
 
-const CURRENT_VERSION: int = 2
+const CURRENT_VERSION: int = 3
 ## The first campaign island, written out: an old step never follows later renames.
 const V2_FIRST_ISLAND: String = "firstlight_skerry"
 
@@ -20,8 +23,15 @@ const V2_FIRST_ISLAND: String = "firstlight_skerry"
 static func defaults() -> Dictionary:
 	return {
 		"version": CURRENT_VERSION,
-		"progress": {"islands": {}, "unlocked": [V2_FIRST_ISLAND], "last_island": V2_FIRST_ISLAND},
+		"progress":
+		{
+			"islands": {},
+			"unlocked": [V2_FIRST_ISLAND],
+			"last_island": V2_FIRST_ISLAND,
+			"endless": {"spring": 0, "summer": 0, "autumn": 0, "winter": 0},
+		},
 		"run": {},
+		"daily": {"day": "", "score": 0, "sent": false},
 		"hints_seen": [],
 		"stats": {"placements": 0, "days_watched": 0},
 	}
@@ -53,6 +63,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 	var result: Dictionary = data.duplicate(true)
 	if version_of(result) == 1:
 		result = _v1_to_v2(result)
+	if version_of(result) == 2:
+		result = _v2_to_v3(result)
 	result["version"] = CURRENT_VERSION
 	return _fill_missing(result, defaults())
 
@@ -80,6 +92,18 @@ static func _v1_to_v2(data: Dictionary) -> Dictionary:
 	progress["last_island"] = unlocked[unlocked.size() - 1]
 	data["progress"] = progress
 	data["version"] = 2
+	return data
+
+
+## Endless and daily arrive with nothing played: no bests, no counted daily try.
+static func _v2_to_v3(data: Dictionary) -> Dictionary:
+	var progress: Dictionary = {}
+	if data.get("progress") is Dictionary:
+		progress = data["progress"]
+	progress["endless"] = {"spring": 0, "summer": 0, "autumn": 0, "winter": 0}
+	data["progress"] = progress
+	data["daily"] = {"day": "", "score": 0, "sent": false}
+	data["version"] = 3
 	return data
 
 

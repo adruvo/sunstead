@@ -19,7 +19,8 @@ const KEYS: Dictionary[Season, String] = {
 ## Trees: how far the crowns leave their baked autumn colours (0 keeps them), three crown
 ## colours picked per tree, and white-pink blossom on some crowns.
 ## Light: the sun and sky lean toward a tint by a share; shade takes a cool tint by a share
-## (winter's long blue shadows); window_glow scales the lamps at dusk.
+## (winter's long blue shadows); window_glow scales the lamps at dusk; lamps is how much
+## the windows glow even by day (dark winter afternoons).
 ## Snow: how much of the ground and the up-facing surfaces of the models are under snow.
 ## Sound: how loud the birds, the crickets and the wind are against the other seasons.
 const LOOKS: Dictionary[Season, Dictionary] = {
@@ -46,6 +47,7 @@ const LOOKS: Dictionary[Season, Dictionary] = {
 		"shade_tint": Color("6f86c8"),
 		"shade_share": 0.0,
 		"window_glow": 1.0,
+		"lamps": 0.0,
 		"snow": 0.0,
 		"birds": 1.1,
 		"crickets": 0.6,
@@ -74,6 +76,7 @@ const LOOKS: Dictionary[Season, Dictionary] = {
 		"shade_tint": Color("6f86c8"),
 		"shade_share": 0.0,
 		"window_glow": 1.0,
+		"lamps": 0.0,
 		"snow": 0.0,
 		"birds": 1.0,
 		"crickets": 1.2,
@@ -102,6 +105,7 @@ const LOOKS: Dictionary[Season, Dictionary] = {
 		"shade_tint": Color("6f86c8"),
 		"shade_share": 0.0,
 		"window_glow": 1.0,
+		"lamps": 0.0,
 		"snow": 0.0,
 		"birds": 0.8,
 		"crickets": 1.0,
@@ -123,13 +127,14 @@ const LOOKS: Dictionary[Season, Dictionary] = {
 		"crown_b": Color("9b8670"),
 		"crown_c": Color("76665a"),
 		"blossom": 0.0,
-		"sun_tint": Color("ffe9c2"),
-		"sun_share": 0.55,
-		"sky_tint": Color("9fc0ea"),
-		"sky_share": 0.55,
+		"sun_tint": Color("fff1dc"),
+		"sun_share": 0.8,
+		"sky_tint": Color("a6c6ee"),
+		"sky_share": 0.8,
 		"shade_tint": Color("4f72d0"),
 		"shade_share": 0.7,
 		"window_glow": 1.6,
+		"lamps": 0.3,
 		"snow": 1.0,
 		"birds": 0.25,
 		"crickets": 0.0,

@@ -67,7 +67,7 @@ func test_v1_save_opens_the_campaign_and_keeps_emberhollow() -> void:
 	assert_bool(parsed is Dictionary).is_true()
 	var source: Dictionary = parsed
 	var data: Dictionary = SaveMigrations.migrate(source)
-	assert_int(SaveMigrations.version_of(data)).is_equal(2)
+	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 	assert_array(Progress.unlocked(data)).contains_exactly(["firstlight_skerry", "emberhollow"])
 	assert_str(Progress.last_island(data)).is_equal("emberhollow")
 	assert_int(Progress.best(data, "emberhollow")).is_equal(182)
@@ -92,3 +92,27 @@ func test_v2_save_reads_as_it_is() -> void:
 	)
 	assert_str(Progress.last_island(data)).is_equal("willow_holm")
 	assert_int(Progress.suns(data, "firstlight_skerry")).is_equal(2)
+
+
+## v2 to v3 (endless and daily): no bests and no counted daily try, the campaign kept.
+func test_v2_save_gains_endless_and_daily() -> void:
+	var text: String = FileAccess.get_file_as_string("res://test/fixtures/saves/v2.json")
+	var source: Dictionary = JSON.parse_string(text)
+	var data: Dictionary = SaveMigrations.migrate(source)
+	assert_int(SaveMigrations.version_of(data)).is_equal(3)
+	for season: Seasons.Season in EndlessIslands.ALL:
+		assert_int(Progress.endless_best(data, season)).is_equal(0)
+	assert_dict(Progress.daily(data)).is_equal({"day": "", "score": 0, "sent": false})
+	assert_int(Progress.best(data, "willow_holm")).is_equal(131)
+
+
+## The v3 fixture is read as it is: endless bests, a pending daily score, an open daily try.
+func test_v3_save_reads_as_it_is() -> void:
+	var text: String = FileAccess.get_file_as_string("res://test/fixtures/saves/v3.json")
+	var source: Dictionary = JSON.parse_string(text)
+	var data: Dictionary = SaveMigrations.migrate(source)
+	assert_int(Progress.endless_best(data, Seasons.Season.AUTUMN)).is_equal(342)
+	assert_dict(Progress.daily(data)).is_equal(
+		{"day": "daily_20270103", "score": 287, "sent": false}
+	)
+	assert_str(str(Progress.saved_run(data)["island"])).is_equal("daily_20270104")

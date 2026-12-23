@@ -5,7 +5,9 @@ extends SceneTree
 ## Uses the same path as the game (the Platform autoload and its SteamBackend) and Valve's
 ## test app 480 (Spacewar) names. It changes nothing for good: stats get their current
 ## value written back (unless "-- --write-stats" is given), a test achievement is cleared
-## again without being stored.
+## again without being stored. The leaderboard steps create (or find) the test board
+## BOARD on app 480 and keep a score of 1 there (keep best: a better score stays), then
+## read its top, the rows around the player and the friends.
 ## It never prints the Steam id or the player's name.
 
 ## Names that exist on app 480.
@@ -13,12 +15,17 @@ const STAT_INT: String = "NumGames"
 const STAT_FLOAT: String = "FeetTraveled"
 const ACHIEVEMENT: String = "ACH_WIN_ONE_GAME"
 const UNOWNED_DLC: int = 999999
+const BOARD: String = "sunstead_check"
+const BOARD_SCORE: int = 1
+## Seconds to wait for Steam to answer a leaderboard call.
+const ANSWER_SECONDS: float = 15.0
 
 var _started: bool = false
 var _passed: int = 0
 var _failed: int = 0
 var _skipped: int = 0
 var _backend: PlatformBackend
+var _answer: Array = []
 
 
 func _process(_delta: float) -> bool:
@@ -49,6 +56,7 @@ func _run() -> void:
 		"dlc", not steam.owns_dlc(UNOWNED_DLC), "isDLCInstalled(%d) answered false" % UNOWNED_DLC
 	)
 	_check_presence(steam)
+	await _check_leaderboards(steam)
 	_skip("overlay", "the store page needs the overlay of a Steam launch")
 	_finish()
 
@@ -96,6 +104,54 @@ func _check_presence(steam: SteamBackend) -> void:
 	var ok: bool = steam.set_rich_presence("status", "Integration check")
 	steam.clear_rich_presence()
 	_check("rich presence", ok, "setRichPresence accepted, then cleared")
+
+
+func _check_leaderboards(steam: SteamBackend) -> void:
+	steam.score_submitted.connect(
+		func(board: String, ok: bool, rank: int) -> void: _answer = [board, ok, rank]
+	)
+	steam.leaderboard_received.connect(
+		func(board: String, entries: Array[LeaderboardEntry], ok: bool) -> void:
+			_answer = [board, ok, entries]
+	)
+	steam.submit_score(BOARD, BOARD_SCORE)
+	var sent: Array = await _await_answer()
+	var uploaded: bool = sent.size() == 3 and sent[1] == true
+	_check(
+		"leaderboard upload",
+		uploaded,
+		(
+			"findOrCreateLeaderboard + uploadLeaderboardScore on %s, rank %s"
+			% [BOARD, str(sent[2]) if sent.size() == 3 else "none"]
+		)
+	)
+	steam.fetch_top(BOARD, 10)
+	_check_rows("leaderboard top", await _await_answer())
+	steam.fetch_around_player(BOARD, 2, 2)
+	_check_rows("leaderboard around", await _await_answer())
+	steam.fetch_friends(BOARD)
+	_check_rows("leaderboard friends", await _await_answer())
+
+
+## Rows came and the player's own row is among them.
+func _check_rows(step: String, answer: Array) -> void:
+	if answer.size() != 3 or answer[1] != true:
+		_fail(step, "downloadLeaderboardEntries did not answer in %d s" % ANSWER_SECONDS)
+		return
+	var entries: Array = answer[2]
+	var own: bool = false
+	for entry: LeaderboardEntry in entries:
+		own = own or entry.is_local_player
+	_check(step, own, "downloadLeaderboardEntries: %d rows, own row present" % entries.size())
+
+
+func _await_answer() -> Array:
+	_answer = []
+	var waited: float = 0.0
+	while _answer.is_empty() and waited < ANSWER_SECONDS:
+		await process_frame
+		waited += root.get_process_delta_time()
+	return _answer
 
 
 func _check(step: String, ok: bool, detail: String) -> void:

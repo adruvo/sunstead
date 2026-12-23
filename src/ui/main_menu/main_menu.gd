@@ -1,12 +1,17 @@
 extends Control
 ## Main menu over the living island: continue, play (the island select screen over the
-## menu), settings, quit. Works with keyboard, gamepad and mouse.
+## menu), endless and daily (their screen over the menu), settings, quit. Works with
+## keyboard, gamepad and mouse.
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
+
+## Sends a daily score that did not reach its board before (Steam was offline).
+var _pending_board: DailyBoard
 
 @onready var _content: MarginContainer = %Content
 @onready var _continue: Button = %Continue
 @onready var _play: Button = %Play
+@onready var _endless: Button = %Endless
 @onready var _settings: Button = %Settings
 @onready var _quit: Button = %Quit
 @onready var _best_score: Label = %BestScore
@@ -19,11 +24,14 @@ const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_scre
 func _ready() -> void:
 	_continue.pressed.connect(_on_continue)
 	_play.pressed.connect(_on_play)
+	_endless.pressed.connect(_on_endless)
 	_settings.pressed.connect(_on_settings)
 	_quit.pressed.connect(_on_quit)
 	_continue.visible = Progress.has_run(Save.data)
 	_play.theme_type_variation = &"" if _continue.visible else &"PrimaryButton"
 	_demo_badge.visible = Platform.entitlements.is_demo()
+	_endless.visible = not Platform.entitlements.is_demo()
+	_send_pending_daily()
 	_version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_version.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", ""))
 	_hints.text_variation = &"HudSmallLabel"
@@ -85,6 +93,21 @@ static func _shade_texture() -> GradientTexture2D:
 	return texture
 
 
+func _exit_tree() -> void:
+	if _pending_board != null:
+		_pending_board.close()
+
+
+func _send_pending_daily() -> void:
+	var record: Dictionary = Progress.daily(Save.data)
+	if str(record["day"]).is_empty() or record["sent"]:
+		return
+	_pending_board = DailyBoard.new(
+		Platform.backend, Save.data, Save.save_game, StringName(str(record["day"]))
+	)
+	_pending_board.send_pending()
+
+
 func _on_continue() -> void:
 	Audio.play_ui(&"ui_confirm")
 	IslandScene.resume_requested = true
@@ -100,23 +123,40 @@ func _on_play() -> void:
 	UiOverlay.open(_content, screen, self)
 
 
-## A new run replaces an open one, so that asks first.
+func _on_endless() -> void:
+	Audio.play_ui(&"ui_confirm")
+	var screen: EndlessScreen = EndlessScreen.new()
+	screen.island_chosen.connect(_on_island_chosen)
+	screen.tree_exited.connect(_hints.set.bind(&"modulate", Color.WHITE))
+	_hints.modulate = Color.TRANSPARENT
+	UiOverlay.open(_content, screen, self)
+
+
+## A new run replaces an open one, so that asks first. Choosing the open run continues it.
 func _on_island_chosen(id: StringName) -> void:
 	if not Progress.has_run(Save.data):
 		_start(id)
 		return
 	var open_id: String = str(Progress.saved_run(Save.data)["island"])
+	if open_id == String(id):
+		_on_continue()
+		return
 	var open_island: IslandDef = Islands.by_id(StringName(open_id))
 	if open_island == null:
 		_start(id)
 		return
+	var daily_open: bool = EndlessIslands.is_daily(StringName(open_id))
 	var dialog: ConfirmDialog = ConfirmDialog.create(
 		"SELECT_REPLACE_TITLE",
-		tr("SELECT_REPLACE_TEXT").format({"island": tr(open_island.name_key())}),
+		tr("DAILY_REPLACE_TEXT" if daily_open else "SELECT_REPLACE_TEXT").format(
+			{"island": tr(open_island.name_key())}
+		),
 		"SELECT_REPLACE_CONFIRM"
 	)
-	var select: Control = find_child("IslandSelect", false, false)
-	UiOverlay.open(select if select else _content, dialog, self)
+	var screen: Control = find_child("IslandSelect", false, false)
+	if screen == null:
+		screen = find_child("EndlessScreen", false, false)
+	UiOverlay.open(screen if screen else _content, dialog, self)
 	dialog.finished.connect(_on_replace_answer.bind(id))
 
 
@@ -125,10 +165,12 @@ func _on_replace_answer(confirmed: bool, id: StringName) -> void:
 		_start(id)
 
 
+## Leaving an open daily try counts it; the menu sends its score the next time it opens.
 func _start(id: StringName) -> void:
 	IslandScene.resume_requested = false
 	IslandScene.island_requested = id
-	Progress.clear_run(Save.data)
+	Progress.leave_run(Save.data)
+	Save.save_game()
 	SceneRouter.go_to_game()
 
 

@@ -125,12 +125,16 @@ const TABLE: Dictionary[StringName, Array] = {
 	],
 	FROZEN_FALLS:
 	[
-		Vector2i(2, 2),
+		Vector2i(3, 2),
 		[
-			Vector3(-0.95, -0.1, -0.9),
-			Vector3(0.95, 1.45, 0.9),
-			Vector3(-0.55, 1.45, -0.6),
-			Vector3(0.55, 1.95, 0.3),
+			Vector3(-1.45, -0.1, -0.95),
+			Vector3(1.45, 1.7, 0.95),
+			Vector3(-0.9, 1.7, -0.7),
+			Vector3(0.9, 2.1, 0.8),
+			Vector3(-0.55, 2.1, -0.62),
+			Vector3(0.65, 2.5, 0.2),
+			Vector3(-0.15, 2.5, -0.45),
+			Vector3(0.45, 2.76, -0.05),
 		],
 	],
 	LANTERN_ARCH:

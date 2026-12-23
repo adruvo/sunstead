@@ -2,11 +2,22 @@ class_name IceView
 extends MeshInstance3D
 ## A frozen lake: a sheet of ice over the water inside the island, where the sea cannot
 ## reach. It covers every lake cell and the cells around it just above the water line;
-## the land mesh rises through it at the shore. View only: the rules see water as water.
+## the land mesh rises through it at the shore. Each vertex carries how far it lies from
+## the bank (vertex colour red: 0 at the bank, 1 from BANK_REACH cells out), so the shader
+## can bank snow against the shore and darken the clear ice over deep water. View only:
+## the rules see water as water.
 
 const SHADER: Shader = preload("res://src/world/shaders/ice.gdshader")
 const LEVEL: float = 0.035
 const NOISE_PIXELS: int = 256
+## Vertices per cell along each side.
+const STEPS: int = 2
+## Distance from the bank, in cells, at which the ice counts as open lake.
+const BANK_REACH: float = 3.0
+const DIAGONAL: float = 1.41421356
+## Chamfer neighbours already visited by the forward and the backward pass (x, z pairs).
+const FORWARD: Array[int] = [-1, 0, 0, -1, -1, -1, 1, -1]
+const BACKWARD: Array[int] = [1, 0, 0, 1, 1, 1, -1, 1]
 
 
 ## Water cells that cannot be reached from the edge of the grid through water.
@@ -37,12 +48,42 @@ static func lake_cells(field: Heightfield) -> Array[Vector2i]:
 	return result
 
 
-## Adds an ice sheet under parent when the field has a lake.
-func build_into(parent: Node, field: Heightfield) -> void:
-	if build(field):
-		parent.add_child(self)
-	else:
-		queue_free()
+## Distance in cells from every vertex point of the field (STEPS per cell) to the nearest
+## point that stands above the ice, by a two-pass chamfer transform. Row-major,
+## width * STEPS + 1 points per row.
+static func bank_distances(field: Heightfield) -> PackedFloat32Array:
+	var columns: int = field.width * STEPS + 1
+	var rows: int = field.depth * STEPS + 1
+	var step: float = 1.0 / STEPS
+	var far: float = float(columns + rows)
+	var distance: PackedFloat32Array = PackedFloat32Array()
+	distance.resize(columns * rows)
+	for row: int in rows:
+		for column: int in columns:
+			var above: bool = field.height_at(column * step, row * step) > LEVEL
+			distance[row * columns + column] = 0.0 if above else far
+	for row: int in rows:
+		for column: int in columns:
+			_relax(distance, Vector2i(columns, rows), Vector2i(column, row), FORWARD, step)
+	for row: int in range(rows - 1, -1, -1):
+		for column: int in range(columns - 1, -1, -1):
+			_relax(distance, Vector2i(columns, rows), Vector2i(column, row), BACKWARD, step)
+	return distance
+
+
+static func _relax(
+	distance: PackedFloat32Array, grid: Vector2i, point: Vector2i, offsets: Array[int], step: float
+) -> void:
+	var here: int = point.y * grid.x + point.x
+	var best: float = distance[here]
+	for index: int in range(0, offsets.size(), 2):
+		var x: int = point.x + offsets[index]
+		var y: int = point.y + offsets[index + 1]
+		if x < 0 or y < 0 or x >= grid.x or y >= grid.y:
+			continue
+		var diagonal: bool = offsets[index] != 0 and offsets[index + 1] != 0
+		best = minf(best, distance[y * grid.x + x] + step * (DIAGONAL if diagonal else 1.0))
+	distance[here] = best
 
 
 ## Lays the ice over the lake of a field. False (and nothing shown) when it has none.
@@ -56,23 +97,33 @@ func build(field: Heightfield) -> bool:
 	for cell: Vector2i in lake:
 		for dz: int in range(-1, 2):
 			for dx: int in range(-1, 2):
-				covered[cell + Vector2i(dx, dz)] = true
+				var near: Vector2i = cell + Vector2i(dx, dz)
+				if field.contains_cell(near):
+					covered[near] = true
+	var bank: PackedFloat32Array = bank_distances(field)
+	var columns: int = field.width * STEPS + 1
+	var quad: Array[Vector2i] = [
+		Vector2i(0, 0),
+		Vector2i(1, 0),
+		Vector2i(1, 1),
+		Vector2i(0, 0),
+		Vector2i(1, 1),
+		Vector2i(0, 1)
+	]
 	var surface: SurfaceTool = SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_normal(Vector3.UP)
 	for cell: Vector2i in covered:
-		var a: Vector3 = Vector3(cell.x, LEVEL, cell.y)
-		var corners: Array[Vector3] = [
-			a,
-			a + Vector3(1, 0, 0),
-			a + Vector3(1, 0, 1),
-			a,
-			a + Vector3(1, 0, 1),
-			a + Vector3(0, 0, 1)
-		]
-		for corner: Vector3 in corners:
-			surface.set_uv(Vector2(corner.x, corner.z))
-			surface.add_vertex(corner)
+		for sub_z: int in STEPS:
+			for sub_x: int in STEPS:
+				var origin: Vector2i = cell * STEPS + Vector2i(sub_x, sub_z)
+				for corner: Vector2i in quad:
+					var point: Vector2i = origin + corner
+					var reach: float = bank[point.y * columns + point.x] / BANK_REACH
+					surface.set_color(Color(clampf(reach, 0.0, 1.0), 0.0, 0.0))
+					var at: Vector2 = Vector2(point) / STEPS
+					surface.set_uv(at)
+					surface.add_vertex(Vector3(at.x, LEVEL, at.y))
 	mesh = surface.commit()
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material: ShaderMaterial = ShaderMaterial.new()

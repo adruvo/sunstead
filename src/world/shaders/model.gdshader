@@ -2,7 +2,9 @@ shader_type spatial;
 // Every building, tree and stone of the island in one material: albedo and roughness come
 // per vertex (from the named materials in materials.gd), UV2.x picks the grey detail layer
 // (plaster, grain, courses, tiles, leaves, cloth) and UV2.y carries flags (1 window glass,
-// 2 foliage, 3 a deciduous crown that follows the season). One draw call per mesh instead
+// 2 foliage, 3 a deciduous crown that follows the season, 4 a crown that follows it in one
+// colour and never flowers, the great willow, 5 turf that holds snow on steep sides). One
+// draw call per mesh instead
 // of one per named material. In winter snow lies on what faces up.
 
 uniform sampler2DArray details : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -47,11 +49,13 @@ void fragment() {
 	vec3 uvw = vec3(UV * detail_scale, layer);
 	vec3 detail = texture(details, uvw).rgb;
 	vec3 albedo = COLOR.rgb * detail;
-	float crown = 1.0 - step(0.5, abs(flags - 3.0));
+	float plain = 1.0 - step(0.5, abs(flags - 4.0));
+	float crown = max(1.0 - step(0.5, abs(flags - 3.0)), plain);
 	if (crown > 0.5 && crown_mix > 0.0) {
 		vec3 pick = tree_pick < 0.34 ? crown_a : (tree_pick < 0.67 ? crown_b : crown_c);
+		pick = mix(pick, crown_a, plain);
 		vec3 seasonal = pick * detail;
-		float flowering = step(1.0 - blossom, fract(tree_pick * 7.31));
+		float flowering = step(1.0 - blossom, fract(tree_pick * 7.31)) * (1.0 - plain);
 		float speck = step(0.62, hash2(floor(UV * 26.0)));
 		seasonal = mix(seasonal, blossom_colour * (0.85 + 0.15 * detail), flowering * speck);
 		albedo = mix(albedo, seasonal, crown_mix);
@@ -66,7 +70,10 @@ void fragment() {
 	if (snow > 0.0) {
 		vec3 world_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 		float clump = luma_of(detail) - 0.5;
-		cover = smoothstep(0.42, 0.72, world_normal.y + clump * 0.45) * snow * (1.0 - glass);
+		float turf = 1.0 - step(0.5, abs(flags - 5.0));
+		float lowest = mix(0.42, -0.05, turf);
+		cover = smoothstep(lowest, lowest + 0.3, world_normal.y + clump * 0.45);
+		cover *= snow * (1.0 - glass);
 		ALBEDO = mix(albedo, snow_colour * (0.92 + 0.08 * luma_of(detail)), cover);
 		ROUGHNESS = mix(COLOR.a, 0.6, cover);
 	}

@@ -1,3 +1,4 @@
+class_name Autoplay
 extends Node
 ## Scripted playtest through real input: menu, settings, a whole run on Emberhollow
 ## (packs, placing with the mouse and the pad, turning, the day time-lapse, pause, saving,
@@ -13,8 +14,10 @@ const SETTINGS_PATH: String = "user://autoplay_settings.cfg"
 const SAVE_PATH: String = "user://autoplay_save.json"
 
 ## Scenario from --autoplay=NAME: "play" (everything on the first island), "menu" (menu
-## and settings only) or "tour" (every campaign island opened from the season map and
-## played to its end, shots named after the island).
+## and settings only), "tour" (every campaign island opened from the season map and
+## played to its end, shots named after the island), "endless" (an endless run and a
+## daily try from the endless screen) or "islands" (16 generated islands, whole, for a
+## contact sheet; AutoplayEndless).
 var argument: String = "play"
 
 var _do: AutoplayDriver
@@ -39,6 +42,10 @@ func _ready() -> void:
 		await _play()
 	if argument == "tour" and not _do.failed:
 		await _tour()
+	if argument == "endless" and not _do.failed:
+		await AutoplayEndless.new(self, _do).play()
+	if argument == "islands" and not _do.failed:
+		await AutoplayEndless.new(self, _do).islands()
 	print("AUTOPLAY %s: %d screenshots" % ["FAILED" if _do.failed else "OK", _do.shots])
 	get_tree().quit(1 if _do.failed else 0)
 
@@ -63,7 +70,8 @@ func _menu_and_settings() -> void:
 	await _do.wait(2.5)
 	_do.scene_named("MainMenu")
 	await _do.shot("menu")
-	await _do.key(KEY_DOWN)
+	for step: int in 2:
+		await _do.key(KEY_DOWN)
 	await _do.key(KEY_ENTER)
 	await _do.wait(0.6)
 	var screen: Node = get_tree().current_scene.find_child("SettingsScreen", true, false)

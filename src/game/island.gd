@@ -35,7 +35,7 @@ func _ready() -> void:
 	if session == null:
 		var run_seed: int = randi_range(1, 1_000_000)
 		var island_id: StringName = island_requested
-		if Islands.by_id(island_id) == null:
+		if not Islands.exists(island_id):
 			island_id = StringName(Progress.last_island(Save.data))
 		session = IslandSession.start(
 			island_id, run_seed, Save.data, Platform.backend, Save.save_game
@@ -44,12 +44,7 @@ func _ready() -> void:
 	onboarding = Onboarding.new(Save.data, session.run.island.tutorial)
 	_build()
 	Audio.play_music(&"music_island")
-	var thumbs: Thumbnails = Thumbnails.new()
-	add_child(thumbs)
-	thumbs.render_all(world.library)
-	await thumbs.finished
-	thumbs.queue_free()
-	hud.hand.refresh_pictures()
+	await _render_cards(session.run.season())
 	_enter_phase()
 
 
@@ -94,7 +89,7 @@ func _build() -> void:
 	add_child(clock)
 	clock.hour_changed.connect(_on_hour_changed)
 	clock.day_finished.connect(_on_day_finished)
-	clock.set_season(Seasons.look(session.run.island.season))
+	clock.set_season(Seasons.look(session.run.season()))
 	clock.set_path(session.run.state.sun)
 	clock.zoom = camera.zoom
 	_pause = IslandPause.new()
@@ -227,13 +222,36 @@ func _turn_week() -> void:
 		state.island.sun_for_week(state.week).noon_elevation()
 		> (state.island.sun_for_week(state.week - 1).noon_elevation())
 	)
-	hud.show_banner(title, tr("HUD_SUN_HIGHER" if higher else "HUD_SUN_LOWER"))
+	var line: String = tr("HUD_SUN_HIGHER" if higher else "HUD_SUN_LOWER")
+	if state.season() != world.season():
+		_turn_season(state.season())
+		title = tr(Seasons.name_key(state.season()))
+		line = tr("SEASON_TURN_" + EndlessIslands.SEASON_WORDS[state.season()].to_upper())
+	hud.show_banner(title, line)
 	hud.show_run(state, &"")
 	_hint(Onboarding.WEEK)
 	if Juice.reduced_motion:
 		_enter_phase()
 	else:
 		_start_day(5.0)
+
+
+## The year turns on an endless island: new look, new sounds, the cards in the new snow or
+## blossom. The rules already moved on (RunState.season).
+func _turn_season(season: Seasons.Season) -> void:
+	world.set_season(season)
+	clock.set_season(Seasons.look(season))
+	await _render_cards(season)
+
+
+## Paints the card pictures of every building in a season's look.
+func _render_cards(season: Seasons.Season) -> void:
+	var thumbs: Thumbnails = Thumbnails.new()
+	add_child(thumbs)
+	thumbs.render_all(world.library, season)
+	await thumbs.finished
+	thumbs.queue_free()
+	hud.hand.refresh_pictures()
 
 
 func _show_results() -> void:
@@ -372,7 +390,7 @@ func _on_pause() -> void:
 
 
 func _on_again() -> void:
-	island_requested = session.island_id
+	island_requested = EndlessIslands.again_id(session.run.island, randi_range(1, 999_999))
 	SceneRouter.go_to_game()
 
 

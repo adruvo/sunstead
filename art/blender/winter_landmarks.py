@@ -18,16 +18,18 @@ from kit import Part, ring  # noqa: E402
 
 
 def crag(part):
-    """A dark rock crag in layers, with a capstone set back from its south face."""
-    layers = [(0.2, 0.84, 0.72, 0.0), (0.5, 0.8, 0.68, 0.04), (0.82, 0.72, 0.64, -0.03), (1.12, 0.64, 0.58, 0.05)]
+    """A broad crag of dark rock in layers, three cells wide, with a capstone set back from
+    its south face. Big enough to read at whole-island zoom."""
+    layers = [(0.25, 1.36, 0.8, 0.0), (0.66, 1.28, 0.76, 0.05), (1.06, 1.17, 0.71, -0.04), (1.46, 1.02, 0.65, 0.06),
+              (1.86, 0.84, 0.56, -0.03)]
     for i, (y, rx, rz, shift) in enumerate(layers):
         name = "stone_dark" if i % 2 else "rock"
-        part.blob((shift, y, -0.02), (rx, 0.3, rz), name, rings=6, sides=11, seed=i * 5 + 1, rough=0.16)
-    for k, x, z, _ in ring(6, 0.62, phase=0.3):
-        if z < 0.4:
-            part.blob((x, 0.6, z * 0.95), (0.2, 0.55, 0.18), "rock", rings=5, sides=8, seed=k + 9, rough=0.2)
-    part.blob((0.0, 1.55, -0.18), (0.48, 0.34, 0.38), "rock", rings=6, sides=10, seed=17, rough=0.15)
-    part.blob((0.1, 1.78, -0.2), (0.26, 0.16, 0.22), "stone_dark", rings=5, sides=9, seed=18, rough=0.12)
+        part.blob((shift, y, -0.04), (rx, 0.34, rz), name, rings=6, sides=13, seed=i * 5 + 1, rough=0.15)
+    for k, x, z, _ in ring(9, 1.0, phase=0.2):
+        if z < 0.3:
+            part.blob((x * 1.2, 0.75, z * 0.75), (0.26, 0.7, 0.2), "rock", rings=5, sides=8, seed=k + 9, rough=0.2)
+    part.blob((0.05, 2.28, -0.2), (0.68, 0.4, 0.44), "rock", rings=6, sides=11, seed=17, rough=0.15)
+    part.blob((0.15, 2.58, -0.24), (0.36, 0.18, 0.28), "stone_dark", rings=5, sides=9, seed=18, rough=0.12)
 
 
 def icicle(part, x, z, top, length, radius):
@@ -36,28 +38,32 @@ def icicle(part, x, z, top, length, radius):
 
 
 def ice_fall(part):
-    """The frozen waterfall: a curtain of icicles poured over the south face of the crag,
+    """The frozen waterfall: a wide curtain of icicles poured over the south face of the
+    crag from its lip, a second fringe hanging from the ledge below, and pillars of ice
     swelling into a frozen pool at its foot."""
+    for i in range(17):
+        x = -0.8 + i * 0.1
+        length = 0.8 + 0.55 * abs(math.sin(i * 1.7))
+        top = 2.08 - 0.1 * abs(i - 8) / 8
+        icicle(part, x, 0.74 + 0.03 * math.sin(i * 2.3), top, length, 0.06 + 0.025 * (i % 3) / 2)
     for i in range(11):
-        x = -0.4 + i * 0.08
-        length = 0.55 + 0.4 * abs(math.sin(i * 1.7))
-        top = 1.42 - 0.06 * abs(i - 5) / 5
-        icicle(part, x, 0.7 + 0.03 * math.sin(i * 2.3), top, length, 0.055 + 0.02 * (i % 3) / 2)
-    for i in range(7):
-        x = -0.3 + i * 0.1
-        part.blob((x, 0.55 + 0.25 * math.sin(i * 1.1) ** 2, 0.74), (0.07, 0.42, 0.06), "ice_block", rings=6,
+        x = -0.6 + i * 0.12
+        icicle(part, x, 0.86, 1.12 + 0.05 * math.sin(i), 0.5 + 0.3 * abs(math.cos(i * 1.3)), 0.05)
+    for i in range(9):
+        x = -0.48 + i * 0.12
+        part.blob((x, 0.62 + 0.3 * math.sin(i * 1.1) ** 2, 0.84), (0.08, 0.6, 0.07), "ice_block", rings=6,
                   sides=8, seed=i, rough=0.12)
-    part.blob((0.0, 0.0, 0.66), (0.52, 0.06, 0.22), "ice_block", rings=4, sides=14, seed=4, rough=0.08)
-    for i, x in enumerate((-0.34, 0.0, 0.3)):
-        part.blob((x, 0.08, 0.72), (0.1, 0.14, 0.08), "ice_block", rings=5, sides=8, seed=i + 30, rough=0.15)
+    part.blob((0.0, 0.0, 0.78), (0.9, 0.07, 0.2), "ice_block", rings=4, sides=16, seed=4, rough=0.08)
+    for i, x in enumerate((-0.55, -0.15, 0.25, 0.6)):
+        part.blob((x, 0.1, 0.86), (0.13, 0.17, 0.1), "ice_block", rings=5, sides=8, seed=i + 30, rough=0.15)
 
 
 def frozen_falls():
     part = Part("landmark_frozen_falls")
     crag(part)
     ice_fall(part)
-    for i, (x, z) in enumerate(((-0.75, 0.6), (0.78, 0.55), (0.7, -0.7))):
-        part.blob((x, 0.06, z), (0.12, 0.1, 0.1), "rock", rings=4, sides=7, seed=i + 40, rough=0.2)
+    for i, (x, z) in enumerate(((-1.3, 0.62), (1.33, 0.55), (1.18, -0.8), (-1.2, -0.75))):
+        part.blob((x, 0.07, z), (0.13, 0.11, 0.11), "rock", rings=4, sides=7, seed=i + 40, rough=0.2)
     return part.done()
 
 

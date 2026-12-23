@@ -79,14 +79,15 @@ func _ready() -> void:
 func show_run(run: RunState, selected: StringName) -> void:
 	score.show_run(run)
 	hand.show_hand(run.hand, selected)
-	_date_title.text = "ISLAND_" + String(run.island.id).to_upper()
+	_date_title.text = run.island.name_key()
 	var day: Vector2i = date_of(run.island.day_of_week(run.week))
 	_date_line.text = (
-		tr("HUD_WEEK_DATE")
+		tr("HUD_WEEK_DATE" if run.island.weeks > 0 else "HUD_WEEK_SEASON_DATE")
 		. format(
 			{
 				"week": run.week + 1,
 				"weeks": run.island.weeks,
+				"season": tr(Seasons.name_key(run.season())),
 				"day": day.y,
 				"month": tr("MONTH_%d" % day.x),
 			}

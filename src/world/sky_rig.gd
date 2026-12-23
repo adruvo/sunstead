@@ -18,6 +18,8 @@ const EVENING: Array[Array] = [
 	[44.0, Color("fff3de"), Color("6ea2da"), Color("d8e3ea"), 0.55],
 ]
 const SHADOW_SIZES: Array[int] = [2048, 4096, 8192]
+## Share of the day's noon elevation from which a low winter sun counts as full daylight.
+const FULL_DAY_SHARE: float = 0.6
 
 var light: DirectionalLight3D
 var environment: Environment
@@ -83,9 +85,12 @@ func set_sun(path: SunPath, hour: float) -> void:
 	var elevation: float = rad_to_deg(asin(clampf(toward_sun.y, -1.0, 1.0)))
 	var stops: Array[Array] = MORNING if hour < 12.0 else EVENING
 	var row: Array = _blend(stops, elevation)
-	var day: float = clampf(remap(elevation, 2.0, 20.0, 0.0, 1.0), 0.0, 1.0)
+	# Full daylight is reached at 20 degrees, or on a winter day whose sun never climbs that
+	# high at FULL_DAY_SHARE of its noon height: a December afternoon is daylight, not dusk.
+	var full: float = clampf(noon_elevation(path) * FULL_DAY_SHARE, 6.0, 20.0)
+	var day: float = clampf(remap(elevation, 2.0, full, 0.0, 1.0), 0.0, 1.0)
 	light.light_color = _colour(row, 0).lerp(_sun_tint, _sun_share * day)
-	light.light_energy = clampf(remap(elevation, -1.0, 12.0, 0.0, 1.15), 0.0, 1.15)
+	light.light_energy = clampf(remap(elevation, -1.0, minf(full, 12.0), 0.0, 1.15), 0.0, 1.15)
 	var lit_direction: Vector3 = toward_sun
 	lit_direction.y = maxf(lit_direction.y, 0.02)
 	light.look_at_from_position(Vector3.ZERO, -lit_direction.normalized(), Vector3.UP)
@@ -101,6 +106,11 @@ func set_sun(path: SunPath, hour: float) -> void:
 	var dusk: float = clampf(remap(elevation, 8.0, -2.0, 0.0, 1.0), 0.0, 1.0)
 	environment.glow_enabled = _glow_wanted
 	environment.glow_intensity = 0.55 + 0.4 * dusk
+
+
+## Highest elevation of the sun on the path's day, degrees.
+static func noon_elevation(path: SunPath) -> float:
+	return rad_to_deg(asin(clampf(path.direction_at_hour(12.0).y, -1.0, 1.0)))
 
 
 func set_season(look: Dictionary) -> void:

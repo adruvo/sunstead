@@ -1,0 +1,15 @@
+{
+	"version": 3,
+	"progress": {
+		"islands": {
+			"firstlight_skerry": {"best": 118, "suns": 3, "runs": 4}
+		},
+		"unlocked": ["firstlight_skerry", "willow_holm"],
+		"last_island": "firstlight_skerry",
+		"endless": {"spring": 0, "summer": 0, "autumn": 342, "winter": 0}
+	},
+	"run": {"island": "daily_20270104", "seed": 9, "actions": [], "score": 0},
+	"daily": {"day": "daily_20270103", "score": 287, "sent": false},
+	"hints_seen": ["HINT_PACK"],
+	"stats": {"placements": 88, "days_watched": 5}
+}

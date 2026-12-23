@@ -35,6 +35,8 @@ const PATH_CLEARANCE: float = 0.26
 ## Shares of grass tufts and wild flowers that stand up (Seasons look "grass", "flowers").
 var grass_share: float = 1.0
 var flower_share: float = 1.0
+var _state: IslandState
+var _paths: Array[PackedVector2Array] = []
 var _multis: Array[MultiMesh] = []
 var _transforms: Array[Array] = []
 var _layer: PackedInt32Array = PackedInt32Array()
@@ -46,7 +48,29 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _patches: FastNoiseLite = FastNoiseLite.new()
 
 
-func build(terrain: IslandTerrain, library: ModelLibrary, dressing_seed: int) -> void:
+## Lays the dressing for a season's shares of grass and flowers, replacing what was laid
+## before. The same seed puts every stone and bush on the same spot in every season; only
+## how much grass and how many flowers stand up changes.
+func dress(
+	terrain: IslandTerrain, library: ModelLibrary, dressing_seed: int, grass: float, flowers: float
+) -> void:
+	grass_share = grass
+	flower_share = flowers
+	for child: Node in get_children():
+		child.free()
+	_multis.clear()
+	_transforms.clear()
+	_layer.clear()
+	_slot.clear()
+	_spot.clear()
+	_by_cell.clear()
+	_hidden.clear()
+	_build(terrain, library, dressing_seed)
+	if _state != null:
+		refresh(_state, _paths)
+
+
+func _build(terrain: IslandTerrain, library: ModelLibrary, dressing_seed: int) -> void:
 	for model_name: String in MODELS:
 		_transforms.append([])
 	_rng.seed = dressing_seed
@@ -79,6 +103,8 @@ func build(terrain: IslandTerrain, library: ModelLibrary, dressing_seed: int) ->
 
 ## Hides the dressing under buildings and on paths, shows the rest.
 func refresh(state: IslandState, paths: Array[PackedVector2Array]) -> void:
+	_state = state
+	_paths = paths
 	var hide: Dictionary[int, bool] = {}
 	for placed: Placement in state.placements:
 		for cell: Vector2i in placed.cells:
@@ -115,13 +141,13 @@ func _dress_cell(field: Heightfield, cell: Vector2i, by_tree: bool, by_rock: boo
 			_put(field, cell, DRIFTWOOD, 0.8, 1.2)
 		return
 	var tufts: int = 3 if step <= FLAT_STEP else 2
+	# Every chance is drawn and every spot is rolled in every season, so the dice stay in
+	# step and only the season's shares decide what stands.
 	for count: int in tufts:
-		if grass_share >= 1.0 or _rng.randf() < grass_share:
-			_put(field, cell, TUFT, 0.8, 1.5)
+		_put(field, cell, TUFT, 0.8, 1.5, _rng.randf() < grass_share)
 	var flower_chance: float = (0.04 + 0.6 * smoothstep(0.15, 0.55, patch)) * flower_share
 	for count: int in 2:
-		if _rng.randf() < flower_chance:
-			_put(field, cell, FLOWERS, 0.9, 1.5)
+		_put(field, cell, FLOWERS, 0.9, 1.5, _rng.randf() < flower_chance)
 	var bush_chance: float = 0.03 + (0.3 if by_tree else 0.0) + (0.12 if step > FLAT_STEP else 0.0)
 	if _rng.randf() < bush_chance:
 		_put(field, cell, BUSH, 0.8, 1.35)
@@ -130,7 +156,14 @@ func _dress_cell(field: Heightfield, cell: Vector2i, by_tree: bool, by_rock: boo
 		_put(field, cell, PEBBLES, 0.9, 1.6)
 
 
-func _put(field: Heightfield, cell: Vector2i, first: int, smallest: float, largest: float) -> void:
+func _put(
+	field: Heightfield,
+	cell: Vector2i,
+	first: int,
+	smallest: float,
+	largest: float,
+	stands: bool = true
+) -> void:
 	var layer: int = first + _rng.randi_range(0, 2)
 	var spot: Vector2 = Vector2(
 		cell.x + _rng.randf_range(0.1, 0.9), cell.y + _rng.randf_range(0.1, 0.9)
@@ -139,6 +172,8 @@ func _put(field: Heightfield, cell: Vector2i, first: int, smallest: float, large
 	var turn: Basis = Basis(Vector3.UP, _rng.randf() * TAU).scaled(
 		Vector3.ONE * _rng.randf_range(smallest, largest)
 	)
+	if not stands:
+		return
 	var list: Array = _transforms[layer]
 	var id: int = _layer.size()
 	_layer.append(layer)

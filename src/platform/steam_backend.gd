@@ -6,11 +6,21 @@ extends PlatformBackend
 ## this file compiles and is unit tested without the extension (test/fixtures/fake_steam.gd
 ## mirrors the real method and signal signatures). tools\steam_check.cmd runs it against the
 ## real Steam client; docs/steam-integration.md lists what that run verified.
-## Uses achievements, stats, DLC ownership, the store page and rich presence. Cloud saves
-## are Steam Auto-Cloud (configured in Steamworks, no code).
+## Uses achievements, stats, DLC ownership, leaderboards, the store page and rich presence.
+## Cloud saves are Steam Auto-Cloud (configured in Steamworks, no code).
 
 ## Steam.SteamAPIInitResult.STEAM_API_INIT_RESULT_OK
 const INIT_OK: int = 0
+## Steam.LeaderboardDataRequest
+const REQUEST_GLOBAL: int = 0
+const REQUEST_AROUND_USER: int = 1
+const REQUEST_FRIENDS: int = 2
+## Steam.LeaderboardSortMethod.LEADERBOARD_SORT_METHOD_DESCENDING: higher is better.
+const SORT_DESCENDING: int = 2
+## Steam.LeaderboardDisplayType.LEADERBOARD_DISPLAY_TYPE_NUMERIC
+const DISPLAY_NUMERIC: int = 1
+## The Steamworks limit for details per leaderboard entry.
+const DETAILS_MAX: int = 64
 const STORE_URL: String = "https://store.steampowered.com/app/%d"
 ## Steam sets this for a game it starts. Then the app id comes from Steam (full game, demo).
 const APP_ID_ENVIRONMENT: String = "SteamAppId"
@@ -22,6 +32,9 @@ var _steam: Object
 var _app_id: int
 var _ready: bool = false
 var _steam_id: int = 0
+var _board_handles: Dictionary[String, int] = {}
+var _board_ops: Array[Dictionary] = []
+var _board_busy: bool = false
 
 
 func _init(steam_singleton: Object, app_id: int) -> void:
@@ -48,6 +61,10 @@ func initialize() -> bool:
 		print("Steam not used: %s" % str(result.get("verbal", "unknown")))
 		return false
 	_steam_id = _steam.call("getSteamID")
+	_connect("leaderboard_find_result", _on_board_found)
+	_connect("leaderboard_score_uploaded", _on_score_uploaded)
+	_connect("leaderboard_scores_downloaded", _on_scores_downloaded)
+	_steam.set("leaderboard_details_max", DETAILS_MAX)
 	_ready = true
 	return true
 
@@ -148,6 +165,29 @@ func store_stats() -> bool:
 	return ok
 
 
+func submit_score(
+	board: String,
+	score: int,
+	details: PackedInt32Array = PackedInt32Array(),
+	keep_best: bool = true
+) -> void:
+	_queue_board_op(
+		{"kind": "submit", "board": board, "score": score, "details": details, "keep": keep_best}
+	)
+
+
+func fetch_top(board: String, count: int = 10) -> void:
+	_queue_board_op({"kind": "top", "board": board, "count": count})
+
+
+func fetch_around_player(board: String, before: int = 4, after: int = 4) -> void:
+	_queue_board_op({"kind": "around", "board": board, "before": before, "after": after})
+
+
+func fetch_friends(board: String) -> void:
+	_queue_board_op({"kind": "friends", "board": board})
+
+
 func owns_dlc(dlc_app_id: int) -> bool:
 	if not _ready or dlc_app_id <= 0:
 		return false
@@ -179,3 +219,120 @@ func set_rich_presence(key: String, value: String) -> bool:
 func clear_rich_presence() -> void:
 	if _ready:
 		_steam.call("clearRichPresence")
+
+
+func _connect(signal_name: String, target: Callable) -> void:
+	if _steam.has_signal(signal_name) and not _steam.is_connected(signal_name, target):
+		_steam.connect(signal_name, target)
+
+
+# Leaderboards: Steam answers without telling which request it was, so requests run one at
+# a time through a queue. A board is found, or made when it does not exist yet (every day
+# has its own board), once per session.
+
+
+func _queue_board_op(op: Dictionary) -> void:
+	if not _ready:
+		_fail_board_op(op)
+		return
+	_board_ops.append(op)
+	_pump_board_ops()
+
+
+func _pump_board_ops() -> void:
+	if _board_busy or _board_ops.is_empty():
+		return
+	_board_busy = true
+	var op: Dictionary = _board_ops[0]
+	var board: String = op["board"]
+	if _board_handles.has(board):
+		_run_board_op(op)
+	else:
+		_steam.call("findOrCreateLeaderboard", board, SORT_DESCENDING, DISPLAY_NUMERIC)
+
+
+func _run_board_op(op: Dictionary) -> void:
+	var board: String = op["board"]
+	var handle: int = _board_handles[board]
+	var kind: String = op["kind"]
+	match kind:
+		"submit":
+			_steam.call("uploadLeaderboardScore", op["score"], op["keep"], op["details"], handle)
+		"top":
+			var count: int = op["count"]
+			_steam.call("downloadLeaderboardEntries", 1, maxi(count, 1), REQUEST_GLOBAL, handle)
+		"around":
+			var before: int = op["before"]
+			var after: int = op["after"]
+			_steam.call("downloadLeaderboardEntries", -before, after, REQUEST_AROUND_USER, handle)
+		"friends":
+			_steam.call("downloadLeaderboardEntries", 1, 100, REQUEST_FRIENDS, handle)
+
+
+func _finish_board_op() -> void:
+	if not _board_ops.is_empty():
+		_board_ops.pop_front()
+	_board_busy = false
+	_pump_board_ops()
+
+
+func _fail_board_op(op: Dictionary) -> void:
+	var board: String = op["board"]
+	var kind: String = op["kind"]
+	push_warning("Steam leaderboard %s on %s failed" % [kind, board])
+	if kind == "submit":
+		score_submitted.emit(board, false, 0)
+	else:
+		leaderboard_received.emit(board, [] as Array[LeaderboardEntry], false)
+
+
+func _on_board_found(handle: int, found: int) -> void:
+	if _board_ops.is_empty():
+		_board_busy = false
+		return
+	var op: Dictionary = _board_ops[0]
+	if found == 0 or handle == 0:
+		_fail_board_op(op)
+		_finish_board_op()
+		return
+	var board: String = op["board"]
+	_board_handles[board] = handle
+	_run_board_op(op)
+
+
+func _on_score_uploaded(success: bool, _handle: int, score: Dictionary) -> void:
+	if _board_ops.is_empty():
+		return
+	var op: Dictionary = _board_ops[0]
+	var board: String = op["board"]
+	var rank: int = score.get("global_rank_new", 0)
+	if not success:
+		push_warning("Steam refused the score for %s" % board)
+	score_submitted.emit(board, success, rank)
+	_finish_board_op()
+
+
+func _on_scores_downloaded(_message: String, _handle: int, rows: Array) -> void:
+	if _board_ops.is_empty():
+		return
+	var op: Dictionary = _board_ops[0]
+	var board: String = op["board"]
+	var entries: Array[LeaderboardEntry] = []
+	for item: Variant in rows:
+		if not item is Dictionary:
+			continue
+		var row: Dictionary = item
+		var steam_id: int = row.get("steam_id", 0)
+		var rank: int = row.get("global_rank", 0)
+		var score: int = row.get("score", 0)
+		# Empty or "[unknown]" until Steam has loaded that player's name.
+		var display_name: String = str(_steam.call("getFriendPersonaName", steam_id))
+		var entry: LeaderboardEntry = LeaderboardEntry.create(
+			rank, str(steam_id), display_name, score, steam_id == _steam_id
+		)
+		var details: Variant = row.get("details", PackedInt32Array())
+		if details is PackedInt32Array:
+			entry.details = details
+		entries.append(entry)
+	leaderboard_received.emit(board, entries, true)
+	_finish_board_op()

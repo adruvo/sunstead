@@ -103,6 +103,12 @@ const CLEAR: Array[StringName] = [&"glass_clear", &"lantern_glass"]
 const FOLIAGE: Array[Detail] = [Detail.LEAVES]
 ## Crowns of the round trees and bushes: the season repaints them (model shader).
 const CROWNS: Array[StringName] = [&"leaf_autumn_gold", &"leaf_autumn_red", &"leaf_autumn_orange"]
+## Crowns that follow the season in one colour and never flower (the great willow: bare
+## twigs in winter, not green fronds in the snow).
+const PLAIN_CROWNS: Array[StringName] = [&"willow_leaf"]
+## Turf on domes and roofs: snow holds on its steep sides too, so a turf ice house reads
+## white in winter from every side, in the world and on its card.
+const TURFS: Array[StringName] = [&"mound", &"roof_moss"]
 const MODEL_SHADER: Shader = preload("res://src/world/shaders/model.gdshader")
 const GLASS_SHADER: Shader = preload("res://src/world/shaders/glass.gdshader")
 const LAYER_PIXELS: int = 512
@@ -110,10 +116,13 @@ const LAYER_PIXELS: int = 512
 const FLAG_GLASS: float = 1.0
 const FLAG_FOLIAGE: float = 2.0
 const FLAG_CROWN: float = 3.0
+const FLAG_PLAIN_CROWN: float = 4.0
+const FLAG_TURF: float = 5.0
 
 static var _model_material: ShaderMaterial
 static var _glass_material: ShaderMaterial
 static var _glow_scale: float = 1.0
+static var _lamps: float = 0.0
 
 
 ## The one material every baked model uses. Built once: two texture arrays of the detail
@@ -169,6 +178,10 @@ static func vertex_look(surface_name: StringName) -> Array:
 		flags = FLAG_GLASS
 	elif surface_name in CROWNS:
 		flags = FLAG_CROWN
+	elif surface_name in PLAIN_CROWNS:
+		flags = FLAG_PLAIN_CROWN
+	elif surface_name in TURFS:
+		flags = FLAG_TURF
 	elif detail in FOLIAGE:
 		flags = FLAG_FOLIAGE
 	var linear: Color = albedo.srgb_to_linear()
@@ -185,13 +198,15 @@ static func set_season(look: Dictionary) -> void:
 	for key: String in ["crown_mix", "crown_a", "crown_b", "crown_c", "blossom", "snow"]:
 		material.set_shader_parameter(key, look[key])
 	_glow_scale = look["window_glow"]
+	_lamps = look["lamps"]
 
 
 ## Lamps behind the windows: 0 by day, 1 at dusk (brighter in winter, by the season's
-## window_glow).
+## window_glow; on a winter afternoon they never go quite out, by its lamps).
 static func set_window_glow(amount: float) -> void:
+	var lit: float = maxf(clampf(amount, 0.0, 1.0), _lamps)
 	for material: ShaderMaterial in [model_material(), glass_material()]:
-		material.set_shader_parameter("glow", clampf(amount, 0.0, 1.0) * _glow_scale)
+		material.set_shader_parameter("glow", lit * _glow_scale)
 
 
 static func _layer(path: String, fallback: Color) -> Image:

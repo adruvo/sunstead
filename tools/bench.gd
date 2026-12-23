@@ -6,6 +6,10 @@ extends Node
 ## With an island id (tools\bench.cmd 300 longnight) the bench opens that island with a
 ## village the greedy player built over BUSY_MOVES moves instead (winter: snow, ice,
 ## snowfall). Vsync is turned off for the run. Needs a real window.
+## It also reads the GPU and CPU render time of the window's viewport every frame, which
+## another program on the GPU disturbs less than the frame time. "--without=Ice,Snowfall"
+## hides those nodes of the island world (by name: Ice, Snowfall, Dressing, Nature, Life,
+## Water) before measuring, to find what a frame costs.
 
 const SAVE_PATH: String = "user://bench_save.json"
 const SETTINGS_PATH: String = "user://bench_settings.cfg"
@@ -16,6 +20,8 @@ var argument: String = "600"
 
 var _times: PackedFloat32Array = PackedFloat32Array()
 var _previews: PackedFloat32Array = PackedFloat32Array()
+var _gpu: PackedFloat32Array = PackedFloat32Array()
+var _cpu: PackedFloat32Array = PackedFloat32Array()
 
 
 func _ready() -> void:
@@ -44,6 +50,8 @@ func _ready() -> void:
 		return
 	var load_ms: int = Time.get_ticks_msec() - started
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var hidden: PackedStringArray = _hide(island)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	if island.mode == IslandScene.Mode.PICK:
 		island.hud.packs.card(0).pressed.emit()
 	await _sweep(island, frames)
@@ -62,6 +70,9 @@ func _ready() -> void:
 		"sweep_frame_ms": sweep,
 		"timelapse_frame_ms": day,
 		"preview_ms": preview,
+		"sweep_gpu_ms": _stats(_gpu),
+		"sweep_render_cpu_ms": _stats(_cpu),
+		"hidden": hidden,
 		"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		"video_memory_mb": Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		"static_memory_mb": Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
@@ -107,6 +118,27 @@ func _sweep(island: IslandScene, frames: int) -> void:
 		_previews.append((Time.get_ticks_usec() - before) / 1000.0)
 		await get_tree().process_frame
 		_times.append(get_process_delta_time() * 1000.0)
+		var viewport: RID = get_viewport().get_viewport_rid()
+		_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport))
+		_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport))
+
+
+## Hides the island world's nodes named in --without; returns the names it found.
+func _hide(island: IslandScene) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	var wanted: String = DevTools.argument(DevTools.user_arguments(), "--without")
+	if wanted.is_empty():
+		return found
+	for node_name: String in wanted.split(","):
+		var node: Node3D = island.world.find_child(node_name, true, false) as Node3D
+		if node == null:
+			printerr("BENCH: no %s in the island world" % node_name)
+			continue
+		node.visible = false
+		if node is GPUParticles3D:
+			(node as GPUParticles3D).emitting = false
+		found.append(node_name)
+	return found
 
 
 static func _stats(values: PackedFloat32Array) -> Dictionary:
