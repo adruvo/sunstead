@@ -118,7 +118,7 @@ static func hightide_isle() -> IslandDef:
 		),
 		PackDef.new(&"harbour").with(Buildings.LIGHTHOUSE, 1).with(Buildings.FISHING_HUT, 2),
 		PackDef.new(&"larder").with(Buildings.CELLAR, 2).with(Buildings.MUSHROOM_SHED, 2).with(
-			Buildings.COTTAGE, 1
+			Buildings.CHAPEL, 1
 		),
 		PackDef.new(&"glass").with(Buildings.GLASSHOUSE, 2).with(Buildings.BEEHIVES, 1),
 		PackDef.new(&"harvest").with(Buildings.VINEYARD, 2).with(Buildings.DRYING_RACKS, 2).with(
@@ -127,6 +127,9 @@ static func hightide_isle() -> IslandDef:
 	]
 	island.starter_packs = PackedInt32Array([0, 1, 2])
 	island.suns = PackedInt32Array([160, 240, 300])
+	island.first_threshold = 16
+	island.threshold_step = 16
+	island.threshold_growth = 5
 	return island
 
 

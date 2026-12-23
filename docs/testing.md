@@ -93,6 +93,18 @@ from the menu on a board kept in memory with five rivals, shoots the screen and 
 "around you" view, rolls another island, starts an endless run in autumn, shoots the
 first season turn and the results, then plays today's daily try to its end (its rank on
 the board in the results) and checks that the daily cannot be played twice.
+
+The endless run at 1920x1080 failed now and then on a busy desktop (shot
+`06_island_not_open`: "Set sail" pressed, no island). The cause: the driver sent the mouse
+press and the release a frame apart, and when another program's window took the focus in
+between, Godot dropped the button's pressed state, so the release did nothing (a probe with
+a focus out and in between press and release reproduced it: one press of two). A player's
+own click cannot be split by a window that opens on its own, but the autoplay's could. The
+driver now queues press and release in the same frame. M7, 2026-12-23: five consecutive
+passes of `tools\autoplay.cmd 1920x1080 endless` while five other Godot projects ran
+benches and autoplays on the same machine. The same focus theft can fail the windowed test
+run (`tools\run_tests.cmd` without `--headless`) in the menu and finale tests; use
+`--headless`, as CI does, on a shared desktop.
 `--autoplay=islands` opens 16 generated islands (the seasons in turn) and shoots each
 whole without the HUD; `python tools/contact_sheet.py <folder> <out.png> 4` makes one
 picture of them to compare with the campaign islands.

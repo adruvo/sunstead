@@ -101,7 +101,7 @@ static func willow_holm() -> IslandDef:
 	island.packs = [
 		PackDef.new(&"hearth").with(Buildings.COTTAGE, 4).with(Buildings.CHAPEL, 1),
 		PackDef.new(&"apiary").with(Buildings.BEEHIVES, 2).with(Buildings.ORCHARD, 1).with(
-			Buildings.COTTAGE, 1
+			Buildings.COTTAGE, 2
 		),
 		PackDef.new(&"glass").with(Buildings.GLASSHOUSE, 1).with(Buildings.COTTAGE, 2).with(
 			Buildings.DRYING_RACKS, 1
@@ -117,7 +117,8 @@ static func willow_holm() -> IslandDef:
 		),
 	]
 	island.starter_packs = PackedInt32Array([0, 1, 2])
-	island.suns = PackedInt32Array([110, 165, 215])
+	island.suns = PackedInt32Array([110, 195, 250])
+	island.first_threshold = 16
 	return island
 
 

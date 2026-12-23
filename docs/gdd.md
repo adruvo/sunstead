@@ -160,8 +160,8 @@ and one-line wish ("Wants morning sun on its door").
   218). The island's season has 8 weeks; the eighth week has no threshold: it lasts until
   the hand is empty, so a strong season is never cut short.
   Islands may set their own curve where the default stalls the first week (`first / step /
-  growth`): Firstlight Skerry 14 / 12 / 4, Rookstack 14 / 14 / 5, Saltmeadow and Frostmere
-  first 16, Longnight first 14. Island latitudes run from 45 (Bellrock) to 56 (Longnight);
+  growth`): Firstlight Skerry 14 / 12 / 4, Hightide Isle 16 / 16 / 5, Rookstack 14 / 14 / 5,
+  Willow Holm, Saltmeadow and Frostmere first 16, Longnight first 14 (balance.md). Island latitudes run from 45 (Bellrock) to 56 (Longnight);
   generated islands use 48.
 - **Suns**: an island gives 1, 2 or 3 suns at three totals set per island (Emberhollow:
   150, 230, 300, tuned with the bot so one sun takes a decent run and three suns a very good
@@ -200,7 +200,7 @@ ridges, coast), trees and rocks, latitude, calendar, pack table, sun totals.
 | 12 | Winter | Longnight | The lowest sun of the year, a crowded hilltop under the yule fir |
 
 Spring tuning (bot, 8 seeds, greedy): Firstlight Skerry 5 weeks, goals 90 / 135 / 165 (first sun kept low: the autoplay player, which turns and moves like a person, scored 93 and 112);
-Willow Holm 7 weeks, 110 / 165 / 215; Bellrock 8 weeks, 160 / 250 / 310. The spring
+Willow Holm 7 weeks, 110 / 195 / 250; Bellrock 8 weeks, 160 / 250 / 310. The spring
 calendar starts on 10 March with 7 days per week, so the sun climbs every week.
 Summer (from 20 May, 11 days per week): Saltmeadow 7 weeks, 140 / 205 / 260; Hightide Isle
 8 weeks, 160 / 240 / 300; Lark Fell 8 weeks, 170 / 260 / 330. Autumn (from 22 September,

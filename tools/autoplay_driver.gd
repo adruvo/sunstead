@@ -78,6 +78,10 @@ func mouse_to(screen: Vector2) -> void:
 	await wait(0.05)
 
 
+## Press and release in the same frame. A window that loses focus between the two (another
+## program opening a window on a busy machine) drops the button's mouse focus, and Godot
+## then never emits pressed: that lost the "Set sail" click of the 1920x1080 endless run.
+## Both events queued together reach the button in order, whatever the window does.
 func click(screen: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	await mouse_to(screen)
 	var window: Vector2 = _tree.root.get_final_transform() * screen
@@ -88,7 +92,7 @@ func click(screen: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 		event.button_index = button
 		event.pressed = pressed
 		Input.parse_input_event(event)
-		await wait(0.05 if pressed else 0.15)
+	await wait(0.2)
 
 
 func shot(label: String) -> String:
